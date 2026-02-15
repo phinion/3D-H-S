@@ -5,8 +5,10 @@ using UnityEngine;
 public class EnemyDummy : MonoBehaviour, IHurtResponder
 {
     [SerializeField] private Rigidbody rb;
+    [SerializeField] private Animator anim;
 
     private List<Hurtbox> hurtboxes = new List<Hurtbox>();
+    private static readonly int _hurt = Animator.StringToHash("Hurt");
 
     private void Start()
     {
@@ -27,5 +29,6 @@ public class EnemyDummy : MonoBehaviour, IHurtResponder
     void IHurtResponder.Response(HitData _data)
     {
         Debug.Log("Hurt Response");
+        anim?.SetTrigger(_hurt);
     }
 }
