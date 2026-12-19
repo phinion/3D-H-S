@@ -40,6 +40,7 @@ public class PlayerFall : PlayerState
 
         if (player.playerLocamotion.isGrounded)
         {
+            player.movesManager.RefreshAirCombo();
             player.anim.SetBool("jump", false);
             player.anim.SetBool(animBoolName, false);
 
@@ -52,6 +53,10 @@ public class PlayerFall : PlayerState
         {
             player.jumpState.canDoubleJump = false;
             stateMachine.ChangeState(player.jumpState);
+        }
+        else if (player.movesManager.TryStartAttack())
+        {
+            stateMachine.ChangeState(player.attackState);
         }
     }
 

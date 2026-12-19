@@ -33,6 +33,7 @@ public class PlayerJump : PlayerState
     {
         base.Enter();
         input.jump = false;
+        player.movesManager.RefreshAirCombo();
 
         if (canDoubleJump)
         {
@@ -52,6 +53,10 @@ public class PlayerJump : PlayerState
     public override void LogicUpdate()
     {
         base.LogicUpdate();
+        if (canCombo && !player.playerLocamotion.isGrounded && player.movesManager.TryStartAttack())
+        {
+            stateMachine.ChangeState(player.attackState);
+        }
     }
 
     public override void PhysicsUpdate()

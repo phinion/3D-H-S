@@ -12,6 +12,7 @@ public class MovesManager : MonoBehaviour
     private int comboCount = -1;
     private AttackSO buffered;
     public AttackSO CurrentAttack { get; private set; }
+    private bool airComboUsed;
 
     public void Initialize(PlayerManager owner) => player = owner;
 
@@ -41,13 +42,33 @@ public class MovesManager : MonoBehaviour
         return best;
     }
 
-    public bool TryStartAttack() => TrySelectAttack(0f, false, true);
+    public void RefreshAirCombo() => airComboUsed = false;
+
+    public bool TryStartAttack()
+    {
+        bool airborne = !player.playerLocamotion.isGrounded;
+        if (player.playerLocamotion.JumpPending || (airborne && airComboUsed)) return false;
+
+        AttackSO first = null;
+        var presses = player.inputManager.AttackPresses;
+        for (int i = 0; i < presses.Count; i++)
+        {
+            if (presses[i].Airborne != airborne) continue;
+            var candidate = Resolve(moves, 0, presses[i]);
+            if (candidate != null && (first == null || candidate.priority >= first.priority))
+                first = candidate;
+        }
+        if (first == null) return false;
+
+        airComboUsed = airborne;
+        if (CurrentAttack != null) ResetAvailableMoves();
+        return Play(first, false);
+    }
 
     public bool TrySelectAttack(float progress, bool inStartup, bool canAdvance)
     {
         AttackSO replacement = null;
-        bool accepting = CurrentAttack == null ||
-            (progress >= CurrentAttack.bufferStart && progress <= CurrentAttack.bufferEnd);
+        bool accepting = progress >= CurrentAttack.bufferStart && progress <= CurrentAttack.bufferEnd;
 
         var presses = player.inputManager.AttackPresses;
         for (int i = 0; i < presses.Count; ++i)

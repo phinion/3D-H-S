@@ -4,20 +4,16 @@ public class PlayerAttack : PlayerState
 {
 
     private bool committed;
+    private Attack.AttackSO attack;
     private int attackHash;
-    private float Progress
-    {
-        get
-        {
-            var state = anim.IsInTransition(0)
-                ? anim.GetNextAnimatorStateInfo(0)
-                : anim.GetCurrentAnimatorStateInfo(0);
-            return state.shortNameHash == attackHash ? Mathf.Clamp01(state.normalizedTime) : 0f;
-        }
-    }
+    private AnimatorStateInfo ActiveAnimation => anim.IsInTransition(0)
+        ? anim.GetNextAnimatorStateInfo(0)
+        : anim.GetCurrentAnimatorStateInfo(0);
 
-    bool useAnimY = false;
-    private Attack.AttackSO launcher;
+    private float ProgressOf(AnimatorStateInfo state) =>
+        state.shortNameHash == attackHash ? Mathf.Clamp01(state.normalizedTime) : 0f;
+
+    private bool ControlsGravity => attack.isLauncher || attack.suspendGravity;
     private bool previousGravity;
     private bool lifting;
     private float takeoffY;
@@ -31,31 +27,31 @@ public class PlayerAttack : PlayerState
     public override void Enter()
     {
         player.objectsHit.Clear();
-        attackHash = Animator.StringToHash(player.movesManager.CurrentAttack.Anim);
+        attack = player.movesManager.CurrentAttack;
+        attackHash = Animator.StringToHash(attack.Anim);
         committed = false;
         base.Enter();
-        committed = player.movesManager.CurrentAttack.damageStart <= 0f;
+        committed = attack.damageStart <= 0f;
+        anim.SetBool("jump", false);
+        anim.SetBool("fall", false);
 
-        var currentAttack = player.movesManager.CurrentAttack;
-        if (currentAttack != null)
+        if (attack.isLauncher)
         {
-            useAnimY = currentAttack.useRootY;
+            lifting = false;
+            riseTime = 0f;
+            approachVelocity = Vector3.zero;
+        }
 
-            if (currentAttack.isLauncher)
-            {
-                launcher = currentAttack;
-                lifting = false;
-                riseTime = 0f;
-                approachVelocity = Vector3.zero;
-                var body = player.playerLocamotion.rb;
-                previousGravity = body.useGravity;
-                body.useGravity = false;
-                body.linearVelocity = Vector3.zero;
-            }
-            else
-            {
-                player.playerLocamotion.DashForward(currentAttack.forwardImpulse);
-            }
+        if (ControlsGravity)
+        {
+            var body = player.playerLocamotion.rb;
+            previousGravity = body.useGravity;
+            body.useGravity = false;
+            body.linearVelocity = Vector3.zero;
+        }
+        else
+        {
+            player.playerLocamotion.DashForward(attack.forwardImpulse);
         }
     }
 
@@ -63,12 +59,11 @@ public class PlayerAttack : PlayerState
     {
         base.Exit();
 
-        if (launcher != null)
+        if (ControlsGravity)
         {
             var body = player.playerLocamotion.rb;
             body.useGravity = previousGravity;
             body.linearVelocity = Vector3.zero;
-            launcher = null;
         }
 
         player.anim.ResetTrigger(animBoolName);
@@ -78,6 +73,12 @@ public class PlayerAttack : PlayerState
     {
         isAnimationFinished = true;
 
+        if (!player.playerLocamotion.isGrounded)
+        {
+            player.movesManager.ResetAvailableMoves();
+            stateMachine.ChangeState(player.fallState);
+            return;
+        }
         stateMachine.ChangeState(player.idleState);
     }
 
@@ -100,7 +101,7 @@ public class PlayerAttack : PlayerState
     public override void PhysicsUpdate()
     {
         base.PhysicsUpdate();
-        if (launcher == null)
+        if (!attack.isLauncher)
         {
             return;
         }
@@ -108,7 +109,7 @@ public class PlayerAttack : PlayerState
         var body = player.playerLocamotion.rb;
         if (!lifting)
         {
-            if (Progress < launcher.launchStart)
+            if (ProgressOf(ActiveAnimation) < attack.launchStart)
             {
                 body.linearVelocity = approachVelocity;
                 return;
@@ -118,23 +119,26 @@ public class PlayerAttack : PlayerState
         }
 
         riseTime += Time.fixedDeltaTime;
-        var duration = Mathf.Max(Time.fixedDeltaTime, launcher.launchDuration);
-        var targetY = takeoffY + Mathf.SmoothStep(0f, launcher.launchHeight, riseTime / duration);
-        var maxSpeed = 2f * launcher.launchHeight / duration;
+        var duration = Mathf.Max(Time.fixedDeltaTime, attack.launchDuration);
+        var targetY = takeoffY + Mathf.SmoothStep(0f, attack.launchHeight, riseTime / duration);
+        var maxSpeed = 2f * attack.launchHeight / duration;
         var speed = Mathf.Clamp((targetY - body.position.y) / Time.fixedDeltaTime, 0f, maxSpeed);
         body.linearVelocity = Vector3.up * speed;
     }
 
     public override void OnAnimatorMove()
     {
-        if (launcher != null)
+        if (attack.isLauncher)
         {
             approachVelocity = player.anim.velocity;
             approachVelocity.y = 0f;
             return;
         }
 
-        player.playerLocamotion.RootAnimMove(player.anim.deltaPosition, useAnimY);
+        if (!attack.suspendGravity)
+        {
+            player.playerLocamotion.RootAnimMove(player.anim.deltaPosition, attack.useRootY);
+        }
     }
 
     public override void LogicUpdate()
@@ -142,10 +146,21 @@ public class PlayerAttack : PlayerState
         base.LogicUpdate();
 
         var moves = player.movesManager;
-        float progress = Progress;
-        committed |= canCombo || progress >= moves.CurrentAttack.damageStart;
+        var state = ActiveAnimation;
+        float progress = ProgressOf(state);
+        if (attack.suspendGravity && (state.shortNameHash != attackHash || progress >= 1f))
+        {
+            AnimationFinishTrigger();
+            return;
+        }
+        committed |= canCombo || progress >= attack.damageStart;
 
-        if (canCombo && input.ConsumeDodge())
+        if (attack.isLauncher && lifting && riseTime >= attack.launchDuration &&
+            !player.playerLocamotion.isGrounded && moves.TryStartAttack())
+        {
+            stateMachine.ChangeState(this);
+        }
+        else if (player.playerLocamotion.isGrounded && canCombo && input.ConsumeDodge())
         {
             stateMachine.ChangeState(player.dodgeState);
         }
@@ -153,7 +168,7 @@ public class PlayerAttack : PlayerState
         {
             stateMachine.ChangeState(this);
         }
-        else if (canCombo && moves.CurrentAttack.MaintainMomentum && input.MovementInput != Vector2.zero)
+        else if (canCombo && attack.MaintainMomentum && input.MovementInput != Vector2.zero)
         {
             anim.CrossFade("Movement", 0.2f);
             stateMachine.ChangeState(player.moveState);

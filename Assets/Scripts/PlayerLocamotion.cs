@@ -22,6 +22,7 @@ public class PlayerLocamotion : MonoBehaviour
     public float jumpForce = 5f;
     [Min(0.01f)] public float fullFallSpeed = 3f;
     private bool jumpQueued;
+    public bool JumpPending => jumpQueued;
     private bool risingFromJump;
     private Vector3? takeoffMomentum;
     private bool jumpInProgress;
@@ -73,7 +74,7 @@ public class PlayerLocamotion : MonoBehaviour
         }
 
         HandleDragAndGravity();
-        if (jumpInProgress && !isGrounded)
+        if (jumpInProgress && !isGrounded && rb.useGravity)
         {
             SteerJump();
             HandleRotation(useDefault: inputManager.MovementInput != Vector2.zero);
