@@ -13,15 +13,35 @@ namespace Attack
         [Header("Attack selection")]
         public int priority;
         
-        [Tooltip("Normalized time when hit checks begin and startup replacement ends.")]
-        [Range(0f, 1f)] public float damageStart;
-        
-        [Tooltip("Normalized interval for accepting the next combo input.")]
-        [Range(0f, 1f)] public float bufferStart = 0.2f;
-        [Range(0f, 1f)] public float bufferEnd = 1f;
+        [Tooltip("Normalized time in the opening clip when higher-priority replacement ends.")]
+        [Range(0f, 1f)] public float commitTime;
+        public AttackTiming timing = new AttackTiming();
+        [Tooltip("Follow-up clips in playback order. Only the last phase can finish the attack.")]
+        [SerializeField] private AttackPhaseTiming[] additionalPhases = System.Array.Empty<AttackPhaseTiming>();
+
+        public AttackTiming FinalTiming => additionalPhases.Length == 0
+            ? timing
+            : additionalPhases[additionalPhases.Length - 1];
+
+        public AttackTiming TimingFor(AnimatorStateInfo state)
+        {
+            if (state.shortNameHash == Animator.StringToHash(Anim))
+            {
+                return timing;
+            }
+            
+            foreach (var phase in additionalPhases)
+            {
+                if (!string.IsNullOrEmpty(phase.animatorTag) && state.IsTag(phase.animatorTag))
+                {
+                    return phase;
+                }
+            }
+            
+            return null;
+        }
 
         [Header("Movement")]
-        public bool MaintainMomentum;
         public float forwardImpulse = 0f;
         public bool useRootY = false;
         [Tooltip("Hold the player in place during this attack and restore gravity on exit.")]

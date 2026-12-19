@@ -65,10 +65,10 @@ public class MovesManager : MonoBehaviour
         return Play(first, false);
     }
 
-    public bool TrySelectAttack(float progress, bool inStartup, bool canAdvance)
+    public bool TrySelectAttack(AttackTiming timing, float progress, bool inStartup)
     {
         AttackSO replacement = null;
-        bool accepting = progress >= CurrentAttack.bufferStart && progress <= CurrentAttack.bufferEnd;
+        bool accepting = timing.buffer.Contains(progress);
 
         var presses = player.inputManager.AttackPresses;
         for (int i = 0; i < presses.Count; ++i)
@@ -104,7 +104,7 @@ public class MovesManager : MonoBehaviour
             return Play(replacement, true);
         }
         
-        return canAdvance && buffered != null && Play(buffered, false);
+        return buffered != null && timing.combo.Contains(progress) && Play(buffered, false);
     }
 
     private bool Play(AttackSO attack, bool replace)

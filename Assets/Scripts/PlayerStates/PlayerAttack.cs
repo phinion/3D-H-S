@@ -3,7 +3,8 @@ using UnityEngine;
 public class PlayerAttack : PlayerState
 {
 
-    private bool committed;
+    private Attack.AttackTiming sampledTiming;
+    private float lastSample;
     private Attack.AttackSO attack;
     private int attackHash;
     private AnimatorStateInfo ActiveAnimation => anim.IsInTransition(0)
@@ -31,9 +32,8 @@ public class PlayerAttack : PlayerState
         player.objectsHit.Clear();
         attack = player.movesManager.CurrentAttack;
         attackHash = Animator.StringToHash(attack.Anim);
-        committed = false;
+        sampledTiming = null;
         base.Enter();
-        committed = attack.damageStart <= 0f;
         anim.SetBool("jump", false);
         anim.SetBool("fall", false);
 
@@ -105,16 +105,6 @@ public class PlayerAttack : PlayerState
     }
 
 
-    public override void DoChecks()
-    {
-        base.DoChecks();
-
-        if (committed && !canCombo && !isExitingState)
-        {
-            player.hitbox.CheckHit();
-        }
-    }
-
     public override void PhysicsUpdate()
     {
         base.PhysicsUpdate();
@@ -167,6 +157,10 @@ public class PlayerAttack : PlayerState
             }
             diving = false;
             smashLanded = true;
+            if (attack.TimingFor(ActiveAnimation)?.damageOnImpact == true)
+            {
+                player.hitbox.CheckHit();
+            }
             var body = player.playerLocamotion.rb;
             body.linearVelocity = Vector3.zero;
             body.useGravity = previousGravity;
@@ -179,17 +173,32 @@ public class PlayerAttack : PlayerState
 
     public override void OnAnimatorMove()
     {
-        if (attack.IsSmash) return;
         if (attack.isLauncher)
         {
             approachVelocity = player.anim.velocity;
             approachVelocity.y = 0f;
+        }
+        else if (!attack.IsSmash && !attack.suspendGravity)
+        {
+            player.playerLocamotion.RootAnimMove(player.anim.deltaPosition, attack.useRootY);
+        }
+
+        // Sample the animated blade after the pose update, including short windows skipped by a frame.
+        var state = ActiveAnimation;
+        var timing = attack.TimingFor(state);
+        if (timing == null)
+        {
             return;
         }
 
-        if (!attack.suspendGravity)
+        float progress = Mathf.Clamp01(state.normalizedTime);
+        float previous = sampledTiming == timing ? lastSample : -1f;
+        sampledTiming = timing;
+        lastSample = progress;
+        
+        if (timing.damage.Contains(progress) || timing.damage.Crossed(previous, progress))
         {
-            player.playerLocamotion.RootAnimMove(player.anim.deltaPosition, attack.useRootY);
+            player.hitbox.CheckHit();
         }
     }
 
@@ -199,38 +208,35 @@ public class PlayerAttack : PlayerState
 
         var moves = player.movesManager;
         var state = ActiveAnimation;
-        float progress = ProgressOf(state);
-        if (attack.IsSmash)
-        {
-            bool landing = state.IsTag("SmashLand");
-            bool descending = state.IsTag("SmashDive");
-            committed |= progress >= attack.damageStart || descending || landing;
-            if ((!descending && !landing && state.shortNameHash != attackHash) ||
-                (landing && state.normalizedTime >= 1f))
-                AnimationFinishTrigger();
-            return;
-        }
-        if (attack.suspendGravity && (state.shortNameHash != attackHash || progress >= 1f))
+        var timing = attack.TimingFor(state);
+        float progress = Mathf.Clamp01(state.normalizedTime);
+        // A non-final phase can hold its last pose while waiting for ground contact.
+        if (ControlsGravity && (timing == null || (timing == attack.FinalTiming && progress >= 1f)))
         {
             AnimationFinishTrigger();
             return;
         }
-        committed |= canCombo || progress >= attack.damageStart;
+        if (timing == null)
+        {
+            return;
+        }
 
+        bool grounded = player.playerLocamotion.isGrounded;
+        bool inStartup = timing == attack.timing && progress < attack.commitTime;
         if (attack.isLauncher && lifting && riseTime >= attack.launchDuration &&
-            !player.playerLocamotion.isGrounded && moves.TryStartAttack())
+            !grounded && timing.combo.Contains(progress) && moves.TryStartAttack())
         {
             stateMachine.ChangeState(this);
         }
-        else if (player.playerLocamotion.isGrounded && canCombo && input.ConsumeDodge())
+        else if (grounded && timing.dodgeCancel.Contains(progress) && input.ConsumeDodge())
         {
             stateMachine.ChangeState(player.dodgeState);
         }
-        else if (moves.TrySelectAttack(progress, !committed, canCombo))
+        else if (moves.TrySelectAttack(timing, progress, inStartup))
         {
             stateMachine.ChangeState(this);
         }
-        else if (canCombo && attack.MaintainMomentum && input.MovementInput != Vector2.zero)
+        else if (grounded && timing.movementCancel.Contains(progress) && input.MovementInput != Vector2.zero)
         {
             anim.CrossFade("Movement", 0.2f);
             stateMachine.ChangeState(player.moveState);

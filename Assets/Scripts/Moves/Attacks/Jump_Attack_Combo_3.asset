@@ -15,10 +15,15 @@ MonoBehaviour:
   Name: Jump Attack 3
   Anim: Jump_Attack_Combo_3
   priority: 10
-  damageStart: 0.2522727
-  bufferStart: 0.3363636
-  bufferEnd: 1
-  MaintainMomentum: 0
+  commitTime: 0.2522727
+  timing:
+    damage: {start: 0.2522727, end: 0.7568182}
+    buffer: {start: 0.3363636, end: 1}
+    combo: {start: 0.7568182, end: 1}
+    dodgeCancel: {start: 0, end: 0}
+    movementCancel: {start: 0, end: 0}
+    damageOnImpact: 0
+  additionalPhases: []
   forwardImpulse: 0
   useRootY: 0
   suspendGravity: 1

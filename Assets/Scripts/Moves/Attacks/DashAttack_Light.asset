@@ -15,10 +15,15 @@ MonoBehaviour:
   Name: Light Dash Attack
   Anim: Light Dash Attack
   priority: 30
-  damageStart: 0
-  bufferStart: 0.2
-  bufferEnd: 1
-  MaintainMomentum: 1
+  commitTime: 0
+  timing:
+    damage: {start: 0, end: 0.5008081}
+    buffer: {start: 0.2, end: 1}
+    combo: {start: 0.5008081, end: 1}
+    dodgeCancel: {start: 0.5008081, end: 1}
+    movementCancel: {start: 0.5008081, end: 1}
+    damageOnImpact: 0
+  additionalPhases: []
   forwardImpulse: 150
   useRootY: 0
   isLauncher: 0

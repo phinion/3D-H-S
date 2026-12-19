@@ -104,11 +104,7 @@ public class AnimatorManager : MonoBehaviour
         }
         if (attack != null)
         {
-            if (attack.IsSmash)
-            {
-                return evt.animatorStateInfo.IsTag("SmashLand");
-            }
-            return source == Animator.StringToHash(attack.Anim);
+            return attack.TimingFor(evt.animatorStateInfo) == attack.FinalTiming;
         }
 
         return active is not PlayerDodge || source != playerManager.dodgeState.InterruptedAttackHash;
@@ -121,7 +117,15 @@ public class AnimatorManager : MonoBehaviour
 
     public void SetAnimationComboTrigger(AnimationEvent evt)
     {
-        if (IsCurrentEvent(evt)) playerManager.SetAnimationComboTrigger();
+        // Attacks use their own windows. Jump and dodge still use the clip event.
+        if (playerManager.movesManager.CurrentAttack != null)
+        {
+            return;
+        }
+        if (IsCurrentEvent(evt))
+        {
+            playerManager.SetAnimationComboTrigger();
+        }
     }
 
 }

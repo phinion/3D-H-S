@@ -15,10 +15,15 @@ MonoBehaviour:
   Name: Attack Combo 3 3
   Anim: Attack Combo 3
   priority: 10
-  damageStart: 0.15
-  bufferStart: 0.2
-  bufferEnd: 1
-  MaintainMomentum: 0
+  commitTime: 0.15
+  timing:
+    damage: {start: 0.15, end: 0.4468726}
+    buffer: {start: 0.2, end: 1}
+    combo: {start: 0.4468726, end: 1}
+    dodgeCancel: {start: 0.4468726, end: 1}
+    movementCancel: {start: 0, end: 0}
+    damageOnImpact: 0
+  additionalPhases: []
   forwardImpulse: 0
   useRootY: 0
   requiredInputs:
