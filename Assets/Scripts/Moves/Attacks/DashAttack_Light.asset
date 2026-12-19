@@ -24,5 +24,6 @@ MonoBehaviour:
   isLauncher: 0
   launchForceY: 0
   requiredInputs:
+  - {fileID: 11400000, guid: a08a39cf049e43ca925e506be2fd120f, type: 2}
   - {fileID: 11400000, guid: 1495759a338380c49bd2839e5238eb82, type: 2}
   - {fileID: 11400000, guid: c234441fe5a375045a481b91eeddb4f6, type: 2}

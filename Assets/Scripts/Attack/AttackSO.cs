@@ -24,6 +24,8 @@ namespace Attack
         public bool MaintainMomentum;
         public float forwardImpulse = 0f;
         public bool useRootY = false;
+        [Tooltip("Hold the player in place during this attack and restore gravity on exit.")]
+        public bool suspendGravity;
         public bool isLauncher = false;
         [Tooltip("Vertical distance above the takeoff point, in world units.")]
         [Min(0f)] public float launchHeight = 4.5f;
@@ -55,6 +57,8 @@ namespace Attack
                         "backward" => press.Direction.y < -0.5f,
                         "run" => press.Running,
                         "dodge" => press.Dodging,
+                        "airborne" => press.Airborne,
+                        "grounded" => !press.Airborne,
                         _ => false
                     };
                     if (!matches)

@@ -11,13 +11,15 @@ public readonly struct AttackPress
     public readonly Vector2 Direction;
     public readonly bool Running;
     public readonly bool Dodging;
+    public readonly bool Airborne;
 
-    public AttackPress(AttackType button, Vector2 direction, bool running, bool dodging)
+    public AttackPress(AttackType button, Vector2 direction, bool running, bool dodging, bool airborne)
     {
         Button = button;
         Direction = direction;
         Running = running;
         Dodging = dodging;
+        Airborne = airborne;
     }
 }
 
@@ -175,7 +177,7 @@ public class InputManager : MonoBehaviour
         if (Mathf.Abs(direction.y) <= movementInputDeadZone) direction.y = 0f;
         Vector2 localDirection = playerLocamotion.GetCharacterRelativeDirection(direction);
         presses.Add(new AttackPress(button, localDirection, playerControls.PlayerMovement.Run.IsPressed(),
-            playerControls.PlayerCombat.Dodge.IsPressed()));
+            playerControls.PlayerCombat.Dodge.IsPressed(), !playerLocamotion.isGrounded));
     }
 
     private void OnDisable()
