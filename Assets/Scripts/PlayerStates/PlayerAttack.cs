@@ -5,6 +5,19 @@ using UnityEngine;
 public class PlayerAttack : PlayerState
 {
 
+    private bool committed;
+    private int attackHash;
+    private float Progress
+    {
+        get
+        {
+            var state = anim.IsInTransition(0)
+                ? anim.GetNextAnimatorStateInfo(0)
+                : anim.GetCurrentAnimatorStateInfo(0);
+            return state.shortNameHash == attackHash ? Mathf.Clamp01(state.normalizedTime) : 0f;
+        }
+    }
+
     bool useAnimY = false;
     bool gravityDisabled = false;
 
@@ -14,11 +27,13 @@ public class PlayerAttack : PlayerState
 
     public override void Enter()
     {
-        base.Enter();
-
         player.objectsHit.Clear();
+        attackHash = Animator.StringToHash(player.movesManager.CurrentAttack.Anim);
+        committed = false;
+        base.Enter();
+        committed = player.movesManager.CurrentAttack.damageStart <= 0f;
 
-        var currentAttack = player.movesManager.CurrentAttack();
+        var currentAttack = player.movesManager.CurrentAttack;
         if (currentAttack != null)
         {
             player.playerLocamotion.DashForward(currentAttack.forwardImpulse);
@@ -51,13 +66,11 @@ public class PlayerAttack : PlayerState
     {
         isAnimationFinished = true;
 
-        player.movesManager.ClearAvailableMoves();
         stateMachine.ChangeState(player.idleState);
     }
 
     public override void AnimationTrigger()
     {
-        base.AnimationTrigger();
         player.anim.SetTrigger(animBoolName);
     }
 
@@ -66,7 +79,7 @@ public class PlayerAttack : PlayerState
     {
         base.DoChecks();
 
-        if (!canCombo)
+        if (committed && !canCombo && !isExitingState)
         {
             player.hitbox.CheckHit();
         }
@@ -74,9 +87,9 @@ public class PlayerAttack : PlayerState
 
     public override void OnAnimatorMove()
     {
-        if (player.movesManager.CurrentAttack() is not null)
+        if (player.movesManager.CurrentAttack is not null)
         {
-            var currentAttack = player.movesManager.CurrentAttack();
+            var currentAttack = player.movesManager.CurrentAttack;
 
             if (currentAttack.isLauncher && gravityDisabled && !canCombo)
             {
@@ -95,24 +108,22 @@ public class PlayerAttack : PlayerState
     {
         base.LogicUpdate();
 
-        if (canCombo)
-        {
-            if (player.movesManager.IsMoveAvailable())
-            {
-                player.movesManager.DoNextMove();
-                stateMachine.ChangeState(this);
-            }
-            else if (player.movesManager.CurrentAttackMaintainsMomentum() && input.MovementInput != Vector2.zero)
-            {
-                player.movesManager.ClearAvailableMoves();
-                anim.CrossFade("Movement", 0.2f);
-                stateMachine.ChangeState(player.moveState);
-            }
-        }
-    }
+        var moves = player.movesManager;
+        float progress = Progress;
+        committed |= canCombo || progress >= moves.CurrentAttack.damageStart;
 
-    public override void PhysicsUpdate()
-    {
-        base.PhysicsUpdate();
+        if (canCombo && input.ConsumeDodge())
+        {
+            stateMachine.ChangeState(player.dodgeState);
+        }
+        else if (moves.TrySelectAttack(progress, !committed, canCombo))
+        {
+            stateMachine.ChangeState(this);
+        }
+        else if (canCombo && moves.CurrentAttack.MaintainMomentum && input.MovementInput != Vector2.zero)
+        {
+            anim.CrossFade("Movement", 0.2f);
+            stateMachine.ChangeState(player.moveState);
+        }
     }
 }

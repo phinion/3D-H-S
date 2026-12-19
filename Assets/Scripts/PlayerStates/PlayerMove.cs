@@ -80,16 +80,13 @@ public class PlayerMove : PlayerState
     {
         base.LogicUpdate();
 
-        //if (!isExitingState)
-        //{
-        if (player.movesManager.IsMoveAvailable())
-        {
-            player.movesManager.DoNextMove();
-            stateMachine.ChangeState(player.attackState);
-        }
-        else if (input.dodge)
+        if (input.ConsumeDodge())
         {
             stateMachine.ChangeState(player.dodgeState);
+        }
+        else if (player.movesManager.TryStartAttack())
+        {
+            stateMachine.ChangeState(player.attackState);
         }
         else if (input.defend)
         {

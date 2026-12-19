@@ -45,13 +45,17 @@ public class PlayerIdle : PlayerState
         {
             stateMachine.ChangeState(player.fallState);
         }
-        else if(input.MovementInput != Vector2.zero)
+        else if (input.ConsumeDodge())
+        {
+            stateMachine.ChangeState(player.dodgeState);
+        }
+        else if (player.movesManager.TryStartAttack())
+        {
+            stateMachine.ChangeState(player.attackState);
+        }
+        else if (input.MovementInput != Vector2.zero)
         {
             stateMachine.ChangeState(player.moveState);
-        }else if (player.movesManager.IsMoveAvailable())
-        {
-            player.movesManager.DoNextMove();
-            stateMachine.ChangeState(player.attackState);
         }
         else if (input.defend)
         {
