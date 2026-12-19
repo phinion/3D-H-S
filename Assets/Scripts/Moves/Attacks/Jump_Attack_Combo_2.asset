@@ -15,8 +15,8 @@ MonoBehaviour:
   Name: Jump Attack 2
   Anim: Jump_Attack_Combo_2
   priority: 10
-  damageStart: 0.15
-  bufferStart: 0.2
+  damageStart: 0.246
+  bufferStart: 0.328
   bufferEnd: 1
   MaintainMomentum: 0
   forwardImpulse: 0
