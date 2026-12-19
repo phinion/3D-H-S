@@ -5,6 +5,7 @@ using UnityEngine;
 public class PlayerManager : MonoBehaviour, IHitResponder
 {
     PlayerStateMachine stateMachine;
+    public PlayerState ActiveState => stateMachine?.CurrentState;
 
     public string CurrentState;
     public bool IsGrounded;

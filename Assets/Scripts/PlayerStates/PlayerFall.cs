@@ -1,37 +1,31 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerFall : PlayerState
 {
+    private static readonly int Land = Animator.StringToHash("Land");
+    private static readonly int JumpEnd = Animator.StringToHash("Jump End");
+    private static readonly int DoubleEnd = Animator.StringToHash("Double Jump End");
+    private static readonly int Idle = Animator.StringToHash("Idle");
+    private bool landing;
+    private float landingStart;
+
+    public static bool IsLanding(int source) => source == Land || source == JumpEnd || source == DoubleEnd;
+
     public PlayerFall(PlayerManager _player, PlayerStateMachine _stateMachine, string _animBoolName) : base(_player, _stateMachine, _animBoolName)
     {
     }
 
     public override void AnimationFinishTrigger()
     {
+        if (!landing || !player.playerLocamotion.isGrounded) return;
         base.AnimationFinishTrigger();
-        
         stateMachine.ChangeState(player.idleState);
-    }
-
-    public override void DoChecks()
-    {
-        base.DoChecks();
     }
 
     public override void Enter()
     {
+        landing = false;
         base.Enter();
-
-        //player.anim.applyRootMotion = true;
-    }
-
-    public override void Exit()
-    {
-        base.Exit();
-        
-        //player.anim.applyRootMotion = false;
     }
 
     public override void LogicUpdate()
@@ -40,11 +34,34 @@ public class PlayerFall : PlayerState
 
         if (player.playerLocamotion.isGrounded)
         {
-            player.jumpState.RefreshOnLanding();
-            player.anim.SetBool("jump", false);
-            player.anim.SetBool(animBoolName, false);
+            if (!landing)
+            {
+                landing = true;
+                landingStart = Time.time;
+                player.jumpState.RefreshOnLanding();
+                anim.SetBool("jump", false);
+                anim.SetBool(animBoolName, false);
+                return;
+            }
+
+            var clip = anim.IsInTransition(0) ? anim.GetNextAnimatorStateInfo(0) : anim.GetCurrentAnimatorStateInfo(0);
+            if (IsLanding(clip.shortNameHash) && clip.normalizedTime < 1f) return;
+            if (clip.shortNameHash != Idle)
+            {
+                if (Time.time - landingStart < 0.15f) return;
+                anim.CrossFadeInFixedTime("Base Layer.Idle", 0.07f, 0, 0f);
+            }
+            AnimationFinishTrigger();
+            return;
         }
-        else if (input.jump && player.jumpState.canDoubleJump)
+
+        if (landing)
+        {
+            landing = false;
+            anim.SetBool(animBoolName, true);
+        }
+
+        if (input.jump && player.jumpState.canDoubleJump)
         {
             player.jumpState.canDoubleJump = false;
             stateMachine.ChangeState(player.jumpState);
@@ -55,8 +72,4 @@ public class PlayerFall : PlayerState
         }
     }
 
-    public override void PhysicsUpdate()
-    {
-        base.PhysicsUpdate();
-    }
 }

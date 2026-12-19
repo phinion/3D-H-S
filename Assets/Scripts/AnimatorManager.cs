@@ -19,7 +19,7 @@ public class AnimatorManager : MonoBehaviour
         magnitude = Animator.StringToHash("moveMagnitude");
     }
 
-    public void UpdateAnimatorValues(float horizontalMovement,float verticalMovement, float moveMagnitude = 0f)
+    public void UpdateAnimatorValues(float horizontalMovement, float verticalMovement, float moveMagnitude = 0f)
     {
         //Animation Snapping
         float snappedHorizontal;
@@ -75,7 +75,7 @@ public class AnimatorManager : MonoBehaviour
         snappedHorizontal = horizontalMovement;
         snappedVertical = verticalMovement;
 
-        animator.SetFloat(horizontal, snappedHorizontal, 0.1f,Time.deltaTime);
+        animator.SetFloat(horizontal, snappedHorizontal, 0.1f, Time.deltaTime);
         animator.SetFloat(vertical, snappedVertical, 0.1f, Time.deltaTime);
         animator.SetFloat(magnitude, moveMagnitude, 0.1f, Time.deltaTime);
     }
@@ -89,6 +89,19 @@ public class AnimatorManager : MonoBehaviour
     {
         var attack = playerManager.movesManager.CurrentAttack;
         int source = evt.animatorStateInfo.shortNameHash;
+        var active = playerManager.ActiveState;
+        if (active is PlayerJump jump)
+        {
+            return jump.IsTakeoff(source);
+        }
+        if (active is PlayerFall)
+        {
+            return PlayerFall.IsLanding(source);
+        }
+        if (PlayerJump.IsJumpStart(source) || PlayerFall.IsLanding(source))
+        {
+            return false;
+        }
         if (attack != null)
         {
             if (attack.IsSmash)
@@ -97,9 +110,8 @@ public class AnimatorManager : MonoBehaviour
             }
             return source == Animator.StringToHash(attack.Anim);
         }
-        
-        return playerManager.CurrentState != nameof(PlayerDodge) ||
-            source != playerManager.dodgeState.InterruptedAttackHash;
+
+        return active is not PlayerDodge || source != playerManager.dodgeState.InterruptedAttackHash;
     }
 
     public void SetAnimationFinishedTrigger(AnimationEvent evt)

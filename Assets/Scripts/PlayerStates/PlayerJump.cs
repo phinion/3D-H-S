@@ -1,10 +1,13 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerJump : PlayerState
 {
     public bool canDoubleJump = true;
+    private static readonly int JumpStart = Animator.StringToHash("Jump Start");
+    private static readonly int DoubleStart = Animator.StringToHash("Double Jump Start");
+
+    public static bool IsJumpStart(int source) => source == JumpStart || source == DoubleStart;
+    public bool IsTakeoff(int source) => source == (canDoubleJump ? JumpStart : DoubleStart);
 
     public void RefreshOnLanding()
     {
@@ -18,6 +21,7 @@ public class PlayerJump : PlayerState
 
     public override void AnimationComboTrigger()
     {
+        if (canCombo) return;
         base.AnimationComboTrigger();
 
         player.playerLocamotion.Jump();
@@ -28,11 +32,6 @@ public class PlayerJump : PlayerState
         isAnimationFinished = true;
 
         stateMachine.ChangeState(player.fallState);
-    }
-
-    public override void DoChecks()
-    {
-        base.DoChecks();
     }
 
     public override void Enter()
@@ -47,26 +46,41 @@ public class PlayerJump : PlayerState
         }
         else
         {
-            player.anim.SetInteger("comboCount", 1);
+            anim.SetTrigger("doubleJump");
         }
     }
 
     public override void Exit()
     {
+        anim.ResetTrigger("doubleJump");
         base.Exit();
     }
 
     public override void LogicUpdate()
     {
         base.LogicUpdate();
-        if (canCombo && !player.playerLocamotion.isGrounded && player.movesManager.TryStartAttack())
+        var movement = player.playerLocamotion;
+        if (movement.JumpPending)
+        {
+            return;
+        }
+
+        var clip = anim.IsInTransition(0) ? anim.GetNextAnimatorStateInfo(0) : anim.GetCurrentAnimatorStateInfo(0);
+        bool missedFinish = IsTakeoff(clip.shortNameHash)
+            ? clip.normalizedTime >= 1f
+            : Time.time - startTime > 0.15f;
+        if ((canCombo && movement.isGrounded) || missedFinish)
+        {
+            if (!IsTakeoff(clip.shortNameHash) && !canCombo)
+            {
+                anim.SetBool(animBoolName, false);
+            }
+            
+            stateMachine.ChangeState(player.fallState);
+        }
+        else if (canCombo && !movement.isGrounded && player.movesManager.TryStartAttack())
         {
             stateMachine.ChangeState(player.attackState);
         }
-    }
-
-    public override void PhysicsUpdate()
-    {
-        base.PhysicsUpdate();
     }
 }
