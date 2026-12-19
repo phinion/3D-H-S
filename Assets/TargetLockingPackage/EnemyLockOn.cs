@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using Cinemachine;
+
 
 public class EnemyLockOn : MonoBehaviour
 {
@@ -9,7 +9,7 @@ public class EnemyLockOn : MonoBehaviour
     public Transform currentTarget;
     //Animator anim;
 
-    [SerializeField] CinemachineFreeLook followCamera;
+    [SerializeField] Unity.Cinemachine.CinemachineFreeLook followCamera;
 
     [SerializeField] LayerMask targetLayers;
     [SerializeField] Transform enemyTarget_Locator;

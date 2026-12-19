@@ -95,15 +95,15 @@ public class PlayerLocamotion : MonoBehaviour
         if (isGrounded)
         {
             // Apply ground drag
-            rb.drag = groundDrag;
+            rb.linearDamping = groundDrag;
         }
         else
         {
             // Apply air drag
-            rb.drag = airDrag;
+            rb.linearDamping = airDrag;
 
             // Apply additional gravity when falling
-            if (rb.velocity.y < 0)
+            if (rb.linearVelocity.y < 0)
             {
                 rb.AddForce(Vector3.down * (fallMultiplier - 1) * Physics.gravity.magnitude, ForceMode.Acceleration);
             }
@@ -194,12 +194,12 @@ public class PlayerLocamotion : MonoBehaviour
 
         rb.AddForce(_force * movementMultiplier * _normalizedTargetDirection, ForceMode.Acceleration);
 
-        rb.velocity = Vector3.ClampMagnitude(rb.velocity, 5f);
+        rb.linearVelocity = Vector3.ClampMagnitude(rb.linearVelocity, 5f);
     }
 
     public void Jump()
     {
-        rb.velocity = new Vector3(rb.velocity.x, 0f, rb.velocity.z); // Reset y velocity before jumping
+        rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z); // Reset y velocity before jumping
         rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
     }
 
@@ -223,9 +223,9 @@ public class PlayerLocamotion : MonoBehaviour
 
         moveDir = transform.InverseTransformDirection(moveDir);
 
-        moveDir *= (rb.velocity.magnitude * animatorSpeedModifier);
+        moveDir *= (rb.linearVelocity.magnitude * animatorSpeedModifier);
 
-        animatorManager.UpdateAnimatorValues(moveDir.x, moveDir.z, rb.velocity.magnitude);
+        animatorManager.UpdateAnimatorValues(moveDir.x, moveDir.z, rb.linearVelocity.magnitude);
     }
 
     public void RootAnimMove(Vector3 animDeltaPosition, bool useY = false)

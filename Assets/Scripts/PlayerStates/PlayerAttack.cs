@@ -29,7 +29,7 @@ public class PlayerAttack : PlayerState
             {
                 gravityDisabled = true;
                 player.playerLocamotion.rb.useGravity = false;
-                player.playerLocamotion.rb.velocity = Vector3.zero;
+                player.playerLocamotion.rb.linearVelocity = Vector3.zero;
             }
         }
     }
@@ -82,7 +82,7 @@ public class PlayerAttack : PlayerState
             {
                 Vector3 launchVelocity = new Vector3(0, currentAttack.launchForceY, 0);
                 float verticalCurveValue = player.anim.GetFloat("VerticalCurve");
-                player.playerLocamotion.rb.velocity = launchVelocity * verticalCurveValue;
+                player.playerLocamotion.rb.linearVelocity = launchVelocity * verticalCurveValue;
             }
         }
 
