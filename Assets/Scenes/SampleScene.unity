@@ -4561,7 +4561,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2888728660263822409, guid: 2a3ce65c965a4ff4d807d3c146a3fb65, type: 3}
       propertyPath: moves.Array.size
-      value: 6
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 2888728660263822409, guid: 2a3ce65c965a4ff4d807d3c146a3fb65, type: 3}
       propertyPath: Moves.Array.data[0].name
@@ -4594,6 +4594,10 @@ PrefabInstance:
     - target: {fileID: 2888728660263822409, guid: 2a3ce65c965a4ff4d807d3c146a3fb65, type: 3}
       propertyPath: moves.Array.data[5].name
       value: 3 Hit Light Attack Combo
+      objectReference: {fileID: 0}
+    - target: {fileID: 2888728660263822409, guid: 2a3ce65c965a4ff4d807d3c146a3fb65, type: 3}
+      propertyPath: moves.Array.data[6].name
+      value: 3 Hit Aerial Light Combo
       objectReference: {fileID: 0}
     - target: {fileID: 2888728660263822409, guid: 2a3ce65c965a4ff4d807d3c146a3fb65, type: 3}
       propertyPath: availableMoves.Array.size
@@ -4633,6 +4637,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2888728660263822409, guid: 2a3ce65c965a4ff4d807d3c146a3fb65, type: 3}
       propertyPath: moves.Array.data[5].combo.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 2888728660263822409, guid: 2a3ce65c965a4ff4d807d3c146a3fb65, type: 3}
+      propertyPath: moves.Array.data[6].combo.Array.size
       value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 2888728660263822409, guid: 2a3ce65c965a4ff4d807d3c146a3fb65, type: 3}
@@ -4708,13 +4716,25 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 11400000, guid: 051a8490aee232544bd31dc30e5935e9, type: 2}
     - target: {fileID: 2888728660263822409, guid: 2a3ce65c965a4ff4d807d3c146a3fb65, type: 3}
+      propertyPath: 'moves.Array.data[6].combo.Array.data[0]'
+      value:
+      objectReference: {fileID: 11400000, guid: 3eec52b4798e4e049492bd0e05ff0f5d, type: 2}
+    - target: {fileID: 2888728660263822409, guid: 2a3ce65c965a4ff4d807d3c146a3fb65, type: 3}
       propertyPath: moves.Array.data[5].combo.Array.data[1]
       value: 
       objectReference: {fileID: 11400000, guid: 7ffe94fbcef0a894999d0e2389155847, type: 2}
     - target: {fileID: 2888728660263822409, guid: 2a3ce65c965a4ff4d807d3c146a3fb65, type: 3}
+      propertyPath: 'moves.Array.data[6].combo.Array.data[1]'
+      value:
+      objectReference: {fileID: 11400000, guid: 53a61ccf10f74eed8af21f3885eb5907, type: 2}
+    - target: {fileID: 2888728660263822409, guid: 2a3ce65c965a4ff4d807d3c146a3fb65, type: 3}
       propertyPath: moves.Array.data[5].combo.Array.data[2]
       value: 
       objectReference: {fileID: 11400000, guid: 1e05e235c9a74b3409264fa88b90613a, type: 2}
+    - target: {fileID: 2888728660263822409, guid: 2a3ce65c965a4ff4d807d3c146a3fb65, type: 3}
+      propertyPath: 'moves.Array.data[6].combo.Array.data[2]'
+      value:
+      objectReference: {fileID: 11400000, guid: 0638dd862a5d4f05a83c007815ee922b, type: 2}
     - target: {fileID: 2888728660263822409, guid: 2a3ce65c965a4ff4d807d3c146a3fb65, type: 3}
       propertyPath: Moves.Array.data[0].attackCombo.Array.size
       value: 1
