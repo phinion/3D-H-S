@@ -6,6 +6,8 @@ public class PlayerDodge : PlayerState
 {
     Vector3 normalizedMoveDir;
     bool isRun = false;
+    public int InterruptedAttackHash { get; private set; }
+
 
     public PlayerDodge(PlayerManager _player, PlayerStateMachine _stateMachine, string _animBoolName) : base(_player, _stateMachine, _animBoolName)
     {
@@ -13,7 +15,7 @@ public class PlayerDodge : PlayerState
 
     public override void AnimationFinishTrigger()
     {
-        base.AnimationFinishTrigger();
+        isAnimationFinished = true;
 
         anim.ResetTrigger("dodge");
 
@@ -30,15 +32,21 @@ public class PlayerDodge : PlayerState
 
     public override void AnimationTrigger()
     {
-        base.AnimationTrigger();
+        anim.SetTrigger(animBoolName);
     }
 
     public override void Enter()
     {
+        var interrupted = player.movesManager.CurrentAttack;
+        InterruptedAttackHash = interrupted == null ? 0 : Animator.StringToHash(interrupted.Anim);
+        player.movesManager.ResetAvailableMoves();
         base.Enter();
 
         //inputDir = new Vector2(player.inputManager.horizontalInput, player.inputManager.verticalInput);
         normalizedMoveDir = player.playerLocamotion.GetNormalizedMoveDirection();
+
+        if (normalizedMoveDir == Vector3.zero)
+            normalizedMoveDir = -player.transform.forward;
 
         Vector3 dodgeDir = player.gameObject.transform.InverseTransformDirection(normalizedMoveDir);
 

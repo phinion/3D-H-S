@@ -85,7 +85,27 @@ public class AnimatorManager : MonoBehaviour
         playerManager.OnAnimatorMove();
     }
 
-    public void SetAnimationFinishedTrigger() => playerManager.SetAnimationFinishedTrigger();
-    public void SetAnimationComboTrigger() => playerManager.SetAnimationComboTrigger();
+    private bool IsCurrentEvent(AnimationEvent evt)
+    {
+        var attack = playerManager.movesManager.CurrentAttack;
+        int source = evt.animatorStateInfo.shortNameHash;
+        if (attack != null)
+        {
+            return source == Animator.StringToHash(attack.Anim);
+        }
+        
+        return playerManager.CurrentState != nameof(PlayerDodge) ||
+            source != playerManager.dodgeState.InterruptedAttackHash;
+    }
+
+    public void SetAnimationFinishedTrigger(AnimationEvent evt)
+    {
+        if (IsCurrentEvent(evt)) playerManager.SetAnimationFinishedTrigger();
+    }
+
+    public void SetAnimationComboTrigger(AnimationEvent evt)
+    {
+        if (IsCurrentEvent(evt)) playerManager.SetAnimationComboTrigger();
+    }
 
 }
