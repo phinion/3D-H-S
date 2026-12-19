@@ -1,200 +1,118 @@
-using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using Attack;
-using Moves;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 public class MovesManager : MonoBehaviour
 {
-    [SerializeField] private List<AttackCombo> moves; // All available moves
-    [SerializeField] private List<AttackCombo> availableMoves; // Currently available moves during a combo
+    [SerializeField] private List<AttackCombo> moves = new List<AttackCombo>();
+    [SerializeField] private List<AttackCombo> availableMoves = new List<AttackCombo>();
 
-    private InputManager input;
+    private readonly List<AttackCombo> previousMoves = new List<AttackCombo>();
     private PlayerManager player;
     private int comboCount = -1;
-    private bool inCombo = false;
+    private AttackSO buffered;
+    public AttackSO CurrentAttack { get; private set; }
 
-    void Start()
-    {
-        availableMoves = new List<AttackCombo>();
-        player = GetComponent<PlayerManager>();
-        input = GetComponent<InputManager>();
-        input.OnAttack += HandleAttackInput;
-        ResetAvailableMoves();
-    }
+    public void Initialize(PlayerManager owner) => player = owner;
 
-    private void OnDestroy()
-    {
-        input.OnAttack -= HandleAttackInput;
-    }
+    public void DiscardBuffer() => buffered = null;
 
     public void ResetAvailableMoves()
     {
-        ClearAvailableMoves();
-        availableMoves.AddRange(moves);
-    }
-
-    public void ClearAvailableMoves()
-    {
+        DiscardBuffer();
+        CurrentAttack = null;
+        previousMoves.Clear();
         availableMoves.Clear();
+        availableMoves.AddRange(moves);
         comboCount = -1;
-        inCombo = false;
         player.anim.SetInteger("comboCount", comboCount);
     }
 
-    private void FilterAvailableMoves(AttackSO _attack)
+    private static AttackSO Resolve(List<AttackCombo> branches, int step, AttackPress press)
     {
-        var modifiedList = availableMoves.ToList();
-
-        // TODO LINQ this
-        for (var i = modifiedList.Count - 1; i >= 0; i--)
+        AttackSO best = null;
+        foreach (var branch in branches)
         {
-            var attackCombo = modifiedList[i];
-            if (attackCombo.combo[comboCount] != _attack)
+            var candidate = branch?.CurrentComboInput(step);
+            if (candidate != null && (best == null || candidate.priority > best.priority)
+                && candidate.ExistsIn(press))
+                best = candidate;
+        }
+        return best;
+    }
+
+    public bool TryStartAttack() => TrySelectAttack(0f, false, true);
+
+    public bool TrySelectAttack(float progress, bool inStartup, bool canAdvance)
+    {
+        AttackSO replacement = null;
+        bool accepting = CurrentAttack == null ||
+            (progress >= CurrentAttack.bufferStart && progress <= CurrentAttack.bufferEnd);
+
+        var presses = player.inputManager.AttackPresses;
+        for (int i = 0; i < presses.Count; ++i)
+        {
+            if (inStartup)
             {
-                modifiedList.Remove(attackCombo);
+                var alternative = Resolve(previousMoves, comboCount, presses[i]);
+                if (alternative != null && alternative.priority > CurrentAttack.priority)
+                {
+                    if (replacement == null || alternative.priority >= replacement.priority)
+                    {
+                        replacement = alternative;
+                    }
+                    
+                    continue;
+                }
+            }
+
+            if (!accepting)
+            {
+                continue;
+            }
+            
+            var next = Resolve(availableMoves, comboCount + 1, presses[i]);
+            if (next != null && (buffered == null || next.priority >= buffered.priority))
+            {
+                buffered = next;
             }
         }
 
-        availableMoves = modifiedList;
+        if (replacement != null)
+        {
+            return Play(replacement, true);
+        }
+        
+        return canAdvance && buffered != null && Play(buffered, false);
     }
 
-    private void HandleAttackInput()
+    private bool Play(AttackSO attack, bool replace)
     {
-        if (CheckAvailableMoves())
+        if (!replace)
         {
-            //DoNextMove(); we let the states decide
-        }
-        else
-        {
-            ClearAvailableMoves();
-        }
-    }
-
-    private bool CheckAvailableMoves()
-    {
-        var currentInputs = GetInputs();
-
-        availableMoves = availableMoves
-            .Where(move => move.CurrentComboInput(comboCount + 1)?.ExistsIn(currentInputs) == true)
-            .ToList();
-
-        if (availableMoves.Count > 0)
-        {
-            inCombo = true;
-            return true;
-        }
-
-        return false;
-    }
-
-    public List<BaseInputType> GetInputs()
-    {
-        List<BaseInputType> currentInputs = new List<BaseInputType>();
-
-        if (input.MovementInput.y < 0)
-        {
-            var inputType = ScriptableObject.CreateInstance<InputType>();
-            inputType.RequiredValue = "south";
-            currentInputs.Add(inputType);
-        }
-
-        if (input.attack)
-        {
-            var attackInputType = ScriptableObject.CreateInstance<AttackInput>();
-            attackInputType.requiredAttackType = AttackType.light;
-            currentInputs.Add(attackInputType);
-        }
-
-        if (input.heavyAttack)
-        {
-            var attackInputType = ScriptableObject.CreateInstance<AttackInput>();
-            attackInputType.requiredAttackType = AttackType.heavy;
-            currentInputs.Add(attackInputType);
-        }
-
-        if (input.run)
-        {
-            var inputType = ScriptableObject.CreateInstance<InputType>();
-            inputType.RequiredValue = "run";
-            currentInputs.Add(inputType);
-        }
-
-        if (input.dodge)
-        {
-            var inputType = ScriptableObject.CreateInstance<InputType>();
-            inputType.RequiredValue = "dodge";
-            currentInputs.Add(inputType);
-        }
-
-        return currentInputs;
-    }
-
-    public bool IsMoveAvailable()
-    {
-        bool moveAvailable = availableMoves.Count > 0 && inCombo;
-        return moveAvailable;
-    }
-
-    public void DoNextMove()
-    {
-        if (availableMoves.Count > 0 && comboCount + 1 < availableMoves[0].combo.Count)
-        {
+            previousMoves.Clear();
+            previousMoves.AddRange(availableMoves);
             comboCount++;
+        }
 
-            var attack = availableMoves[0].combo[comboCount];
-            string anim = attack.Anim;
-            if (!string.IsNullOrEmpty(anim))
+        availableMoves.Clear();
+        foreach (var branch in previousMoves)
+        {
+            if (branch?.CurrentComboInput(comboCount) == attack)
             {
-                player.anim.CrossFade(anim, 0.1f, 0, 0f);
+                availableMoves.Add(branch);
             }
-            player.anim.SetInteger("comboCount", comboCount);
-
-            FilterAvailableMoves(attack);
-
-            inCombo = false;
-
         }
-    }
 
-    public bool CurrentAttackMaintainsMomentum()
-    {
-        if (availableMoves.Count > 0)
+        CurrentAttack = attack;
+        DiscardBuffer();
+        player.anim.SetInteger("comboCount", comboCount);
+        
+        if (!string.IsNullOrEmpty(attack.Anim))
         {
-            bool currentAttackMaintainsMomentum = availableMoves[0].combo[comboCount].MaintainMomentum;
-            return currentAttackMaintainsMomentum;
+            player.anim.CrossFade(attack.Anim, 0.1f, 0, 0f);
         }
-        return false;
+        
+        return true;
     }
-
-    public AttackSO CurrentAttack()
-    {
-        if (availableMoves.Count > 0)
-        {
-            return availableMoves[0].combo[comboCount];
-        }
-        return null;
-    }
-
-    #region comboReset Timer
-
-    private float comboResetTime = 1.0f; // Customize as needed
-    private Coroutine comboResetCoroutine;
-
-    private void StartComboResetTimer()
-    {
-        if (comboResetCoroutine != null) StopCoroutine(comboResetCoroutine);
-        comboResetCoroutine = StartCoroutine(ResetComboAfterDelay(comboResetTime));
-    }
-
-    private IEnumerator ResetComboAfterDelay(float delay)
-    {
-        yield return new WaitForSeconds(delay);
-        ClearAvailableMoves();
-    }
-
-    #endregion
-
 }

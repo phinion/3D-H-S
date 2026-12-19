@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using Moves;
 using UnityEngine;
 
@@ -10,6 +9,18 @@ namespace Attack
     {
         public string Name;
         public string Anim;
+        
+        [Header("Attack selection")]
+        public int priority;
+        
+        [Tooltip("Normalized time when hit checks begin and startup replacement ends.")]
+        [Range(0f, 1f)] public float damageStart;
+        
+        [Tooltip("Normalized interval for accepting the next combo input.")]
+        [Range(0f, 1f)] public float bufferStart = 0.2f;
+        [Range(0f, 1f)] public float bufferEnd = 1f;
+
+        [Header("Movement")]
         public bool MaintainMomentum;
         public float forwardImpulse = 0f;
         public bool useRootY = false;
@@ -17,12 +28,38 @@ namespace Attack
         public float launchForceY = 0f;
         [SerializeField] private List<BaseInputType> requiredInputs;
 
-        // Checks if all required inputs are met in the current inputs, ignoring extra inputs
-        public bool ExistsIn(List<BaseInputType> currentInputs)
+        public bool ExistsIn(AttackPress press)
         {
-            return requiredInputs.All(
-                inputType => currentInputs.Exists(
-                    input => input.Matches(inputType)));
+            if (requiredInputs == null || requiredInputs.Count == 0)
+            {
+                return false;
+            }
+            foreach (var requirement in requiredInputs)
+            {
+                if (requirement is AttackInput button)
+                {
+                    if (button.requiredAttackType != press.Button)
+                    {
+                        return false;
+                    }
+                }
+                else if (requirement is InputType modifier)
+                {
+                    bool matches = modifier.RequiredValue switch
+                    {
+                        "south" => press.Direction.y < 0f,
+                        "run" => press.Running,
+                        "dodge" => press.Dodging,
+                        _ => false
+                    };
+                    if (!matches)
+                    {
+                        return false;
+                    }
+                }
+                else return false;
+            }
+            return true;
         }
     }
 }

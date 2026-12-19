@@ -3,7 +3,23 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.Interactions;
+using Moves;
+
+public readonly struct AttackPress
+{
+    public readonly AttackType Button;
+    public readonly Vector2 Direction;
+    public readonly bool Running;
+    public readonly bool Dodging;
+
+    public AttackPress(AttackType button, Vector2 direction, bool running, bool dodging)
+    {
+        Button = button;
+        Direction = direction;
+        Running = running;
+        Dodging = dodging;
+    }
+}
 
 public class InputManager : MonoBehaviour
 {
@@ -33,7 +49,18 @@ public class InputManager : MonoBehaviour
     }
     public Vector2 CameraInput => new Vector2(cameraInputX, cameraInputY);
 
-    public event Action OnAttack;
+    private readonly List<AttackPress> presses = new List<AttackPress>(4);
+    public IReadOnlyList<AttackPress> AttackPresses => presses;
+    public void EndInputFrame() => presses.Clear();
+
+    [SerializeField, Min(0)] private float dodgeBufferSeconds = 0.15f;
+    private float dodgeUntil = float.NegativeInfinity;
+    public bool ConsumeDodge()
+    {
+        if (Time.time > dodgeUntil) return false;
+        dodgeUntil = float.NegativeInfinity;
+        return true;
+    }
     public event Action OnRun;
     public event Action OnWalk;
 
@@ -71,7 +98,7 @@ public class InputManager : MonoBehaviour
             playerControls.PlayerMovement.Movement.performed += i => movementInput = i.ReadValue<Vector2>();
             playerControls.PlayerMovement.Camera.performed += i => cameraInput = i.ReadValue<Vector2>();
 
-            playerControls.PlayerCombat.Dodge.performed += i => dodge = true;
+            playerControls.PlayerCombat.Dodge.performed += i => { dodge = true; dodgeUntil = Time.time + dodgeBufferSeconds; };
             playerControls.PlayerCombat.Dodge.canceled += i => dodge = false;
 
             playerControls.PlayerMovement.Jump.performed += i => jump = true;
@@ -119,7 +146,7 @@ public class InputManager : MonoBehaviour
         if (context.performed)
         {
             attack = true;
-            OnAttack?.Invoke();
+            CaptureAttack(AttackType.light);
         }
         else if (context.canceled)
         {
@@ -132,7 +159,7 @@ public class InputManager : MonoBehaviour
         if (context.performed)
         {
             heavyAttack = true;
-            OnAttack?.Invoke();
+            CaptureAttack(AttackType.heavy);
         }
         else if (context.canceled)
         {
@@ -141,9 +168,21 @@ public class InputManager : MonoBehaviour
     }
 
 
+    private void CaptureAttack(AttackType button)
+    {
+        Vector2 direction = playerControls.PlayerMovement.Movement.ReadValue<Vector2>();
+        if (Mathf.Abs(direction.x) <= movementInputDeadZone) direction.x = 0f;
+        if (Mathf.Abs(direction.y) <= movementInputDeadZone) direction.y = 0f;
+        presses.Add(new AttackPress(button, direction, playerControls.PlayerMovement.Run.IsPressed(),
+            playerControls.PlayerCombat.Dodge.IsPressed()));
+    }
+
     private void OnDisable()
     {
         playerControls.Disable();
+        presses.Clear();
+        dodgeUntil = float.NegativeInfinity;
+        movesManager?.DiscardBuffer();
     }
 
     public void HandleAllInput()

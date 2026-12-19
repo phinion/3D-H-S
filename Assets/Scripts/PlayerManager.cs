@@ -59,6 +59,7 @@ public class PlayerManager : MonoBehaviour, IHitResponder
 
     private void Start()
     {
+        movesManager.Initialize(this);
         stateMachine.Initialize(idleState);
 
         hitbox = GetComponentInChildren<Hitbox>();
@@ -68,10 +69,11 @@ public class PlayerManager : MonoBehaviour, IHitResponder
     private void Update()
     {
         inputManager.HandleAllInput();
+        IsGrounded = playerLocamotion.isGrounded;
         stateMachine.CurrentState.LogicUpdate();
+        inputManager.EndInputFrame();
 
         CurrentState = stateMachine.CurrentState.ToString();
-        IsGrounded = playerLocamotion.isGrounded;
     }
     private void FixedUpdate()
     {
