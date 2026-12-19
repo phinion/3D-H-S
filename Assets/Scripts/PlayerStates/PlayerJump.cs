@@ -6,6 +6,12 @@ public class PlayerJump : PlayerState
 {
     public bool canDoubleJump = true;
 
+    public void RefreshOnLanding()
+    {
+        canDoubleJump = true;
+        player.movesManager.RefreshAirCombo();
+    }
+
     public PlayerJump(PlayerManager _player, PlayerStateMachine _stateMachine, string _animBoolName) : base(_player, _stateMachine, _animBoolName)
     {
     }

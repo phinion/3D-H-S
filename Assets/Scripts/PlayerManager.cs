@@ -80,6 +80,17 @@ public class PlayerManager : MonoBehaviour, IHitResponder
         stateMachine.CurrentState.PhysicsUpdate();
     }
 
+    private void OnCollisionEnter(Collision contact) => CheckSmashImpact(contact);
+    private void OnCollisionStay(Collision contact) => CheckSmashImpact(contact);
+
+    private void CheckSmashImpact(Collision contact)
+    {
+        if (stateMachine.CurrentState == attackState)
+        {
+            attackState.CheckSmashImpact(contact);
+        }
+    }
+
     private void LateUpdate()
     {
         //cameraManager.HandleAllCameraMovement();

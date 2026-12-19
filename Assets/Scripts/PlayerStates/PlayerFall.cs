@@ -40,14 +40,9 @@ public class PlayerFall : PlayerState
 
         if (player.playerLocamotion.isGrounded)
         {
-            player.movesManager.RefreshAirCombo();
+            player.jumpState.RefreshOnLanding();
             player.anim.SetBool("jump", false);
             player.anim.SetBool(animBoolName, false);
-
-            if (!player.jumpState.canDoubleJump)
-            {
-                player.jumpState.canDoubleJump = true;
-            }
         }
         else if (input.jump && player.jumpState.canDoubleJump)
         {

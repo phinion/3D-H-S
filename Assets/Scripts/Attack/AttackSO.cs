@@ -26,6 +26,9 @@ namespace Attack
         public bool useRootY = false;
         [Tooltip("Hold the player in place during this attack and restore gravity on exit.")]
         public bool suspendGravity;
+        [Tooltip("Downward speed during a ground smash. Zero disables the dive.")]
+        [Min(0f)] public float smashSpeed;
+        public bool IsSmash => smashSpeed > 0f;
         public bool isLauncher = false;
         [Tooltip("Vertical distance above the takeoff point, in world units.")]
         [Min(0f)] public float launchHeight = 4.5f;
@@ -55,6 +58,7 @@ namespace Attack
                     bool matches = modifier.RequiredValue switch
                     {
                         "backward" => press.Direction.y < -0.5f,
+                        "forward" => press.Direction.y > 0.5f,
                         "run" => press.Running,
                         "dodge" => press.Dodging,
                         "airborne" => press.Airborne,

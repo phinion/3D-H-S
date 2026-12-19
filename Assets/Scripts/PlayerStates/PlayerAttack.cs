@@ -13,7 +13,9 @@ public class PlayerAttack : PlayerState
     private float ProgressOf(AnimatorStateInfo state) =>
         state.shortNameHash == attackHash ? Mathf.Clamp01(state.normalizedTime) : 0f;
 
-    private bool ControlsGravity => attack.isLauncher || attack.suspendGravity;
+    private bool ControlsGravity => attack.isLauncher || attack.suspendGravity || attack.IsSmash;
+    private bool diving;
+    private bool smashLanded;
     private bool previousGravity;
     private bool lifting;
     private float takeoffY;
@@ -34,6 +36,13 @@ public class PlayerAttack : PlayerState
         committed = attack.damageStart <= 0f;
         anim.SetBool("jump", false);
         anim.SetBool("fall", false);
+
+        if (attack.IsSmash)
+        {
+            diving = false;
+            smashLanded = false;
+            anim.SetBool("smashLanded", false);
+        }
 
         if (attack.isLauncher)
         {
@@ -58,6 +67,11 @@ public class PlayerAttack : PlayerState
     public override void Exit()
     {
         base.Exit();
+        if (attack.IsSmash)
+        {
+            diving = false;
+            anim.SetBool("smashLanded", false);
+        }
 
         if (ControlsGravity)
         {
@@ -84,7 +98,10 @@ public class PlayerAttack : PlayerState
 
     public override void AnimationTrigger()
     {
-        player.anim.SetTrigger(animBoolName);
+        if (!attack.IsSmash)
+        {
+            player.anim.SetTrigger(animBoolName);
+        }
     }
 
 
@@ -101,6 +118,15 @@ public class PlayerAttack : PlayerState
     public override void PhysicsUpdate()
     {
         base.PhysicsUpdate();
+        if (attack.IsSmash)
+        {
+            if (!smashLanded && ActiveAnimation.IsTag("SmashDive"))
+            {
+                diving = true;
+                player.playerLocamotion.rb.linearVelocity = Vector3.down * attack.smashSpeed;
+            }
+            return;
+        }
         if (!attack.isLauncher)
         {
             return;
@@ -126,8 +152,34 @@ public class PlayerAttack : PlayerState
         body.linearVelocity = Vector3.up * speed;
     }
 
+    public void CheckSmashImpact(Collision contact)
+    {
+        if (!diving)
+        {
+            return;
+        }
+        
+        for (var i = 0; i < contact.contactCount; i++)
+        {
+            if (contact.GetContact(i).normal.y < 0.5f)
+            {
+                continue;
+            }
+            diving = false;
+            smashLanded = true;
+            var body = player.playerLocamotion.rb;
+            body.linearVelocity = Vector3.zero;
+            body.useGravity = previousGravity;
+            player.jumpState.RefreshOnLanding();
+            anim.SetBool("smashLanded", true);
+            return;
+        }
+
+    }
+
     public override void OnAnimatorMove()
     {
+        if (attack.IsSmash) return;
         if (attack.isLauncher)
         {
             approachVelocity = player.anim.velocity;
@@ -148,6 +200,16 @@ public class PlayerAttack : PlayerState
         var moves = player.movesManager;
         var state = ActiveAnimation;
         float progress = ProgressOf(state);
+        if (attack.IsSmash)
+        {
+            bool landing = state.IsTag("SmashLand");
+            bool descending = state.IsTag("SmashDive");
+            committed |= progress >= attack.damageStart || descending || landing;
+            if ((!descending && !landing && state.shortNameHash != attackHash) ||
+                (landing && state.normalizedTime >= 1f))
+                AnimationFinishTrigger();
+            return;
+        }
         if (attack.suspendGravity && (state.shortNameHash != attackHash || progress >= 1f))
         {
             AnimationFinishTrigger();

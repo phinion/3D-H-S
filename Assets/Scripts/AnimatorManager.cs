@@ -91,6 +91,10 @@ public class AnimatorManager : MonoBehaviour
         int source = evt.animatorStateInfo.shortNameHash;
         if (attack != null)
         {
+            if (attack.IsSmash)
+            {
+                return evt.animatorStateInfo.IsTag("SmashLand");
+            }
             return source == Animator.StringToHash(attack.Anim);
         }
         
