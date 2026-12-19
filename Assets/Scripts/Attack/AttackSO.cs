@@ -47,7 +47,7 @@ namespace Attack
                 {
                     bool matches = modifier.RequiredValue switch
                     {
-                        "south" => press.Direction.y < 0f,
+                        "backward" => press.Direction.y < -0.5f,
                         "run" => press.Running,
                         "dodge" => press.Dodging,
                         _ => false

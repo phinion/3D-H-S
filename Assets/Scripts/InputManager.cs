@@ -173,7 +173,8 @@ public class InputManager : MonoBehaviour
         Vector2 direction = playerControls.PlayerMovement.Movement.ReadValue<Vector2>();
         if (Mathf.Abs(direction.x) <= movementInputDeadZone) direction.x = 0f;
         if (Mathf.Abs(direction.y) <= movementInputDeadZone) direction.y = 0f;
-        presses.Add(new AttackPress(button, direction, playerControls.PlayerMovement.Run.IsPressed(),
+        Vector2 localDirection = playerLocamotion.GetCharacterRelativeDirection(direction);
+        presses.Add(new AttackPress(button, localDirection, playerControls.PlayerMovement.Run.IsPressed(),
             playerControls.PlayerCombat.Dodge.IsPressed()));
     }
 

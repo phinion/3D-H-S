@@ -68,6 +68,13 @@ public class PlayerLocamotion : MonoBehaviour
         HandleRotation();
     }
 
+    public Vector2 GetCharacterRelativeDirection(Vector2 input)
+    {
+        var relativeYaw = cameraObject.eulerAngles.y - transform.eulerAngles.y;
+        var localDirection = Quaternion.AngleAxis(relativeYaw, Vector3.up) * new Vector3(input.x, 0f, input.y);
+        return new Vector2(localDirection.x, localDirection.z).normalized;
+    }
+
     public Vector3 GetNormalizedMoveDirection()
     {
         Vector3 moveDir;
