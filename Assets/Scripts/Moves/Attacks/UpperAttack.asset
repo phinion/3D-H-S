@@ -14,6 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Attack
   Name: Upper Attack
   Anim: Upper Attack
+  priority: 50
+  damageStart: 0
+  bufferStart: 0.2
+  bufferEnd: 1
   MaintainMomentum: 0
   forwardImpulse: 0
   useRootY: 1
