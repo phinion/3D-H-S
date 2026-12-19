@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerAttack : PlayerState
@@ -19,7 +17,12 @@ public class PlayerAttack : PlayerState
     }
 
     bool useAnimY = false;
-    bool gravityDisabled = false;
+    private Attack.AttackSO launcher;
+    private bool previousGravity;
+    private bool lifting;
+    private float takeoffY;
+    private float riseTime;
+    private Vector3 approachVelocity;
 
     public PlayerAttack(PlayerManager _player, PlayerStateMachine _stateMachine, string _animBoolName) : base(_player, _stateMachine, _animBoolName)
     {
@@ -36,15 +39,22 @@ public class PlayerAttack : PlayerState
         var currentAttack = player.movesManager.CurrentAttack;
         if (currentAttack != null)
         {
-            player.playerLocamotion.DashForward(currentAttack.forwardImpulse);
-
             useAnimY = currentAttack.useRootY;
 
             if (currentAttack.isLauncher)
             {
-                gravityDisabled = true;
-                player.playerLocamotion.rb.useGravity = false;
-                player.playerLocamotion.rb.linearVelocity = Vector3.zero;
+                launcher = currentAttack;
+                lifting = false;
+                riseTime = 0f;
+                approachVelocity = Vector3.zero;
+                var body = player.playerLocamotion.rb;
+                previousGravity = body.useGravity;
+                body.useGravity = false;
+                body.linearVelocity = Vector3.zero;
+            }
+            else
+            {
+                player.playerLocamotion.DashForward(currentAttack.forwardImpulse);
             }
         }
     }
@@ -53,10 +63,12 @@ public class PlayerAttack : PlayerState
     {
         base.Exit();
 
-        if (gravityDisabled)
+        if (launcher != null)
         {
-            gravityDisabled = false;
-            player.playerLocamotion.rb.useGravity = true;
+            var body = player.playerLocamotion.rb;
+            body.useGravity = previousGravity;
+            body.linearVelocity = Vector3.zero;
+            launcher = null;
         }
 
         player.anim.ResetTrigger(animBoolName);
@@ -85,23 +97,44 @@ public class PlayerAttack : PlayerState
         }
     }
 
-    public override void OnAnimatorMove()
+    public override void PhysicsUpdate()
     {
-        if (player.movesManager.CurrentAttack is not null)
+        base.PhysicsUpdate();
+        if (launcher == null)
         {
-            var currentAttack = player.movesManager.CurrentAttack;
-
-            if (currentAttack.isLauncher && gravityDisabled && !canCombo)
-            {
-                Vector3 launchVelocity = new Vector3(0, currentAttack.launchForceY, 0);
-                float verticalCurveValue = player.anim.GetFloat("VerticalCurve");
-                player.playerLocamotion.rb.linearVelocity = launchVelocity * verticalCurveValue;
-            }
+            return;
         }
 
-        Vector3 movement = player.anim.deltaPosition;
-        movement.y = useAnimY ? movement.y : 0;
-        player.playerLocamotion.RootAnimMove(movement, useAnimY);
+        var body = player.playerLocamotion.rb;
+        if (!lifting)
+        {
+            if (Progress < launcher.launchStart)
+            {
+                body.linearVelocity = approachVelocity;
+                return;
+            }
+            lifting = true;
+            takeoffY = body.position.y;
+        }
+
+        riseTime += Time.fixedDeltaTime;
+        var duration = Mathf.Max(Time.fixedDeltaTime, launcher.launchDuration);
+        var targetY = takeoffY + Mathf.SmoothStep(0f, launcher.launchHeight, riseTime / duration);
+        var maxSpeed = 2f * launcher.launchHeight / duration;
+        var speed = Mathf.Clamp((targetY - body.position.y) / Time.fixedDeltaTime, 0f, maxSpeed);
+        body.linearVelocity = Vector3.up * speed;
+    }
+
+    public override void OnAnimatorMove()
+    {
+        if (launcher != null)
+        {
+            approachVelocity = player.anim.velocity;
+            approachVelocity.y = 0f;
+            return;
+        }
+
+        player.playerLocamotion.RootAnimMove(player.anim.deltaPosition, useAnimY);
     }
 
     public override void LogicUpdate()

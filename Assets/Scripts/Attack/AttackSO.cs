@@ -25,7 +25,12 @@ namespace Attack
         public float forwardImpulse = 0f;
         public bool useRootY = false;
         public bool isLauncher = false;
-        public float launchForceY = 0f;
+        [Tooltip("Vertical distance above the takeoff point, in world units.")]
+        [Min(0f)] public float launchHeight = 4.5f;
+        [Tooltip("Normalized attack time when the player leaves the ground.")]
+        [Range(0f, 1f)] public float launchStart = 0.234f;
+        [Tooltip("Time in seconds from takeoff to the peak.")]
+        [Min(0.02f)] public float launchDuration = 0.28f;
         [SerializeField] private List<BaseInputType> requiredInputs;
 
         public bool ExistsIn(AttackPress press)
