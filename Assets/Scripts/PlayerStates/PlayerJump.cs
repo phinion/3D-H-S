@@ -34,7 +34,11 @@ public class PlayerJump : PlayerState
         base.Enter();
         input.jump = false;
 
-        if (!canDoubleJump)
+        if (canDoubleJump)
+        {
+            player.playerLocamotion.CaptureTakeoffMomentum();
+        }
+        else
         {
             player.anim.SetInteger("comboCount", 1);
         }

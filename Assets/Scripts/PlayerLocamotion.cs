@@ -23,6 +23,9 @@ public class PlayerLocamotion : MonoBehaviour
     [Min(0.01f)] public float fullFallSpeed = 3f;
     private bool jumpQueued;
     private bool risingFromJump;
+    private Vector3? takeoffMomentum;
+    private bool jumpInProgress;
+    private float airSpeed;
 
     public float dodgeForce = 20f;
 
@@ -30,6 +33,11 @@ public class PlayerLocamotion : MonoBehaviour
     public float groundDrag = 6f;
     public float airDrag = 0.5f;
     public float fallMultiplier = 2.5f;
+
+    [Header("Jump Steering")]
+    [Tooltip("How quickly input changes horizontal velocity in the air, in units per second squared.")]
+    [Min(0f)] public float airAcceleration = 18f;
+    [Min(0f)] public float airRotationSpeed = 6f;
 
     [Header("Ground Check Settings")] public float groundedDistanceCheck = 0.2f;
     public bool isGrounded = false;
@@ -52,13 +60,24 @@ public class PlayerLocamotion : MonoBehaviour
         {
             jumpQueued = false;
             risingFromJump = true;
-            Vector3 velocity = rb.linearVelocity;
+            
+            Vector3 velocity = takeoffMomentum ?? rb.linearVelocity;
+            takeoffMomentum = null;
+            velocity.y = 0f;
+            
+            airSpeed = Mathf.Max(movementSpeed, velocity.magnitude);
+            jumpInProgress = true;
             velocity.y = jumpForce / rb.mass;
             rb.linearVelocity = velocity;
             isGrounded = false;
         }
 
         HandleDragAndGravity();
+        if (jumpInProgress && !isGrounded)
+        {
+            SteerJump();
+            HandleRotation(useDefault: inputManager.MovementInput != Vector2.zero);
+        }
         HandleMovementAnimation();
     }
 
@@ -81,6 +100,10 @@ public class PlayerLocamotion : MonoBehaviour
         );
         
         isGrounded = !risingFromJump && touchingGround;
+        if (isGrounded)
+        {
+            jumpInProgress = false;
+        }
     }
 
     public void HandleAllMovement(float _speed)
@@ -159,11 +182,7 @@ public class PlayerLocamotion : MonoBehaviour
             targetDirection = transform.forward;
         }
 
-        Quaternion targetRotation = Quaternion.LookRotation(targetDirection);
-        Quaternion playerRotation =
-            Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
-
-        transform.rotation = playerRotation;
+        TurnTowards(targetDirection);
     }
 
     private void LockedRotation()
@@ -171,10 +190,24 @@ public class PlayerLocamotion : MonoBehaviour
         Vector3 targetDirection = (enemyTargetting.currentTarget.transform.position - transform.position).normalized;
         targetDirection.y = 0;
 
-        Quaternion targetRotation = Quaternion.LookRotation(targetDirection);
-        Quaternion playerRotation =
-            Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
+        TurnTowards(targetDirection);
+    }
 
+    private void TurnTowards(Vector3 targetDirection)
+    {
+        if (targetDirection == Vector3.zero)
+        {
+            return;
+        }
+        
+        var targetRotation = Quaternion.LookRotation(targetDirection);
+        if (jumpInProgress && !isGrounded)
+        {
+            rb.MoveRotation(Quaternion.Slerp(rb.rotation, targetRotation, airRotationSpeed * Time.fixedDeltaTime));
+            return;
+        }
+
+        var playerRotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
         transform.rotation = playerRotation;
     }
 
@@ -223,6 +256,26 @@ public class PlayerLocamotion : MonoBehaviour
         rb.AddForce(_force * movementMultiplier * _normalizedTargetDirection, ForceMode.Acceleration);
 
         rb.linearVelocity = Vector3.ClampMagnitude(rb.linearVelocity, 5f);
+    }
+
+    public void CaptureTakeoffMomentum()
+    {
+        takeoffMomentum = rb.linearVelocity;
+    }
+
+    private void SteerJump()
+    {
+        var strength = Mathf.Clamp01(inputManager.MovementInput.magnitude);
+        if (strength == 0f)
+        {
+            return;
+        }
+
+        var velocity = rb.linearVelocity;
+        var horizontal = new Vector3(velocity.x, 0f, velocity.z);
+        var target = GetNormalizedMoveDirection() * airSpeed;
+        var change = Vector3.ClampMagnitude(target - horizontal, airAcceleration * strength * Time.fixedDeltaTime);
+        rb.linearVelocity = velocity + change;
     }
 
     public void Jump()
