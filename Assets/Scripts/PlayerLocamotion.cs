@@ -20,6 +20,9 @@ public class PlayerLocamotion : MonoBehaviour
     public float rotationSpeed = 15f;
 
     public float jumpForce = 5f;
+    [Min(0.01f)] public float fullFallSpeed = 3f;
+    private bool jumpQueued;
+    private bool risingFromJump;
 
     public float dodgeForce = 20f;
 
@@ -45,6 +48,16 @@ public class PlayerLocamotion : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (jumpQueued)
+        {
+            jumpQueued = false;
+            risingFromJump = true;
+            Vector3 velocity = rb.linearVelocity;
+            velocity.y = jumpForce / rb.mass;
+            rb.linearVelocity = velocity;
+            isGrounded = false;
+        }
+
         HandleDragAndGravity();
         HandleMovementAnimation();
     }
@@ -57,9 +70,17 @@ public class PlayerLocamotion : MonoBehaviour
 
     public void DoPhysicsChecks()
     {
-        isGrounded = Physics.Raycast(
-            transform.position + (Vector3.up * 0.5f), Vector3.down,
-            0.5f + groundedDistanceCheck);
+        if (rb.linearVelocity.y <= 0f)
+        {
+            risingFromJump = false;
+        }
+
+        var touchingGround = Physics.Raycast(
+            rb.position + (Vector3.up * 0.5f), Vector3.down,
+            0.5f + groundedDistanceCheck
+        );
+        
+        isGrounded = !risingFromJump && touchingGround;
     }
 
     public void HandleAllMovement(float _speed)
@@ -109,10 +130,10 @@ public class PlayerLocamotion : MonoBehaviour
             // Apply air drag
             rb.linearDamping = airDrag;
 
-            // Apply additional gravity when falling
-            if (rb.linearVelocity.y < 0)
+            if (rb.useGravity && rb.linearVelocity.y < 0f)
             {
-                rb.AddForce(Vector3.down * (fallMultiplier - 1) * Physics.gravity.magnitude, ForceMode.Acceleration);
+                float blend = Mathf.SmoothStep(0f, 1f, -rb.linearVelocity.y / Mathf.Max(0.01f, fullFallSpeed));
+                rb.AddForce(Physics.gravity * ((fallMultiplier - 1f) * blend), ForceMode.Acceleration);
             }
         }
     }
@@ -206,8 +227,7 @@ public class PlayerLocamotion : MonoBehaviour
 
     public void Jump()
     {
-        rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z); // Reset y velocity before jumping
-        rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+        jumpQueued = true;
     }
 
     private void HandleMovementAnimation()

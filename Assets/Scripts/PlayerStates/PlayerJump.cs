@@ -32,6 +32,7 @@ public class PlayerJump : PlayerState
     public override void Enter()
     {
         base.Enter();
+        input.jump = false;
 
         if (!canDoubleJump)
         {
