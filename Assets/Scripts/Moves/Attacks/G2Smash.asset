@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3bae03b7a2c6417cbc92b6f74e82243a, type: 3}
+  m_Name: G2Smash
+  m_EditorClassIdentifier: Assembly-CSharp::Attack.AttackSO
+  Name: G2 Aerial Smash
+  Anim: G2 Smash
+  priority: 50
+  damageStart: 0.75
+  bufferStart: 0.2
+  bufferEnd: 1
+  MaintainMomentum: 0
+  forwardImpulse: 0
+  useRootY: 0
+  suspendGravity: 1
+  smashSpeed: 24
+  requiredInputs:
+  - {fileID: 11400000, guid: 9b6a132192764d68aca56598639dbda8, type: 2}
+  - {fileID: 11400000, guid: c4e5597952d84883b0da50f5b27a1045, type: 2}
+  - {fileID: 11400000, guid: 5ecd0c610f32c1b45bf41f5407eb112b, type: 2}
