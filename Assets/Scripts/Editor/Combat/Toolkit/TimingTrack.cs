@@ -20,19 +20,18 @@ namespace CombatAuthoring
         int undo;
         bool linked;
 
-        public TimingTrack(ToolkitTimeline owner, string key, string title, string property,
-            bool single = false, string overridePath = null)
+        public TimingTrack(ToolkitTimeline owner, AttackTracks.Row row)
         {
-            name = "track-" + key;
+            name = "track-" + row.Key;
             timeline = owner;
-            path = property;
-            this.single = single;
-            this.overridePath = overridePath;
+            path = row.Path;
+            single = row.Single;
+            overridePath = row.OverridePath;
             AddToClassList("timing-row");
-            AddToClassList(overridePath != null ? "shape-track" : key);
+            AddToClassList(overridePath != null ? "shape-track" : row.Key);
             var heading = new VisualElement();
             heading.AddToClassList("track-heading");
-            heading.Add(new Label(title) { tooltip = title });
+            heading.Add(new Label(row.Title) { tooltip = row.Title });
             if (overridePath != null)
             {
                 link = new Button(ToggleLink) { tooltip = "Switch between phase damage and independent timing" };
@@ -66,12 +65,8 @@ namespace CombatAuthoring
         {
             var data = timeline.Data;
             data.UpdateIfRequiredOrScript();
-            var custom = data.FindProperty(overridePath);
-            custom.boolValue = !custom.boolValue;
-            var window = data.FindProperty(path);
-            if (custom.boolValue && window.FindPropertyRelative("start").floatValue ==
-                window.FindPropertyRelative("end").floatValue)
-                window.boxedValue = data.FindProperty(timeline.DamagePath).boxedValue;
+            AttackTracks.ToggleLink(data.FindProperty(overridePath), data.FindProperty(path),
+                data.FindProperty(timeline.DamagePath));
             timeline.Apply();
         }
 

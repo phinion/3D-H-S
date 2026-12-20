@@ -270,8 +270,7 @@ namespace CombatAuthoring
             GUILayout.EndArea();
 
             GUI.Label(new Rect(left, h - 197, width, 20), "TIMING    /    Drag endpoints to edit frames", EditorStyles.boldLabel);
-            timeline.Draw(new Rect(left, h - 174, w - left - 8, 170), phase,
-                phaseIndex == 0 ? data.FindProperty("commitTime") : null, progress, clip);
+            timeline.Draw(new Rect(left, h - 174, w - left - 8, 170), phase, progress, clip);
 
             DrawInspector(new Rect(w - 301, 28, 294, h - 231), phase);
             if (data.ApplyModifiedProperties() || GUI.changed) Repaint();
@@ -289,9 +288,10 @@ namespace CombatAuthoring
             if (phaseIndex == 0) EditorGUILayout.PropertyField(data.FindProperty("commitTime"));
             GUILayout.Space(6);
             GUILayout.Label("Selected phase", EditorStyles.boldLabel);
-            foreach (string field in new[] { "damage", "buffer", "combo", "dodgeCancel", "movementCancel",
-                "hitboxes", "damageOnImpact" })
-                EditorGUILayout.PropertyField(phase.FindPropertyRelative(field), true);
+            foreach (var window in AttackTracks.Windows)
+                EditorGUILayout.PropertyField(phase.FindPropertyRelative(window.Key), true);
+            EditorGUILayout.PropertyField(phase.FindPropertyRelative("hitboxes"), true);
+            EditorGUILayout.PropertyField(phase.FindPropertyRelative("damageOnImpact"));
             if (phase.FindPropertyRelative("damageOnImpact").boolValue)
                 EditorGUILayout.PropertyField(phase.FindPropertyRelative("impactHitboxes"), true);
             GUILayout.Space(6);

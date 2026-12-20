@@ -34,8 +34,8 @@ namespace CombatAuthoring
             Field(general, "requiredInputs");
 
             var timing = Section("Phase timing", true);
-            foreach (string key in new[] { "damage", "buffer", "combo", "dodgeCancel", "movementCancel" })
-                Field(timing, key, phase);
+            foreach (var window in AttackTracks.Windows)
+                Field(timing, window.Key, phase);
 
             var hitboxes = Section("Hitboxes", true);
             Field(hitboxes, "hitboxes", phase);

@@ -177,23 +177,12 @@ namespace CombatAuthoring
                 shapeSignature = signature;
                 rows.Clear();
                 tracks.Clear();
-                void Add(string key, string title, string path = null, string link = null)
+                foreach (var track in AttackTracks.Rows(phasePath, shapes, labels))
                 {
-                    var row = new TimingTrack(this, key, title, path ?? phasePath + "." + key, key == "commit", link);
+                    var row = new TimingTrack(this, track);
                     rows.Add(row);
                     tracks.Add(row);
                 }
-                if (phasePath == "timing") Add("commit", "Commit", "commitTime");
-                Add("damage", "Damage");
-                for (int i = 0; i < shapes.arraySize; i++)
-                {
-                    var path = shapes.GetArrayElementAtIndex(i).propertyPath;
-                    Add("shape-" + i, labels[i + 1], path + ".damageWindow", path + ".overrideDamageWindow");
-                }
-                Add("buffer", "Input buffer");
-                Add("combo", "Combo");
-                Add("dodgeCancel", "Dodge cancel");
-                Add("movementCancel", "Move cancel");
             }
             UpdateRuler();
             foreach (var track in tracks) track.Refresh();
