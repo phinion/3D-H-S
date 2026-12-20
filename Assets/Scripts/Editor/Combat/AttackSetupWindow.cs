@@ -17,43 +17,43 @@ namespace CombatAuthoring
 
         void OnGUI()
         {
-            if (!draft || data == null || EditorApplication.isPlayingOrWillChangePlaymode)
+            if (setup == null || !setup.Draft || setup.Data == null || EditorApplication.isPlayingOrWillChangePlaymode)
             {
                 EditorGUILayout.HelpBox("Reopen attack setup in Edit Mode.", MessageType.Info);
                 return;
             }
 
             scroll = EditorGUILayout.BeginScrollView(scroll);
-            EditorGUILayout.LabelField(original ? original.Name : "New attack", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField(setup.Original ? setup.Original.Name : "New attack", EditorStyles.boldLabel);
             using (new EditorGUI.DisabledScope(true))
-                EditorGUILayout.ObjectField("Animator", controller, typeof(AnimatorController), false);
+                EditorGUILayout.ObjectField("Animator", setup.Controller, typeof(AnimatorController), false);
 
-            if (manual)
+            if (setup.Manual)
                 EditorGUILayout.HelpBox("This attack uses hand-authored states. Duplicate it to build a separate sequence. Registration leaves its Animator unchanged.", MessageType.Info);
             else
             {
-                data.Update();
-                EditorGUILayout.PropertyField(data.FindProperty("Name"));
-                if (original && !string.IsNullOrEmpty(original.Anim))
-                    EditorGUILayout.LabelField("Opening state", original.Anim);
-                EditorGUILayout.PropertyField(data.FindProperty("priority"));
-                EditorGUILayout.PropertyField(data.FindProperty("requiredInputs"), true);
-                EditorGUILayout.PropertyField(data.FindProperty("smashSpeed"));
-                data.ApplyModifiedProperties();
+                setup.Data.Update();
+                EditorGUILayout.PropertyField(setup.Data.FindProperty("Name"));
+                if (setup.Original && !string.IsNullOrEmpty(setup.Original.Anim))
+                    EditorGUILayout.LabelField("Opening state", setup.Original.Anim);
+                EditorGUILayout.PropertyField(setup.Data.FindProperty("priority"));
+                EditorGUILayout.PropertyField(setup.Data.FindProperty("requiredInputs"), true);
+                EditorGUILayout.PropertyField(setup.Data.FindProperty("smashSpeed"));
+                setup.Data.ApplyModifiedProperties();
                 DrawSequence();
-                destination = EditorGUILayout.Popup("Return to", destination, new[] { "Idle", "Fall" });
+                setup.Destination = EditorGUILayout.Popup("Return to", setup.Destination, new[] { "Idle", "Fall" });
                 EditorGUILayout.HelpBox("Apply writes the attack and its generated states. The opening plays by crossfade. Follow-up clips play in order.", MessageType.Info);
-                register = EditorGUILayout.ToggleLeft("Register in moveset", register);
+                setup.Register = EditorGUILayout.ToggleLeft("Register in moveset", setup.Register);
             }
 
-            if (register)
+            if (setup.Register)
             {
-                var next = (MovesManager)EditorGUILayout.ObjectField("Scene moveset", manager, typeof(MovesManager), true);
-                if (next != manager) { manager = next; LoadPaths(); }
-                selectedPath = EditorGUILayout.Popup("Combo path", selectedPath, paths);
+                var next = (MovesManager)EditorGUILayout.ObjectField("Scene moveset", setup.Manager, typeof(MovesManager), true);
+                if (next != setup.Manager) setup.SetManager(next);
+                setup.SelectedPath = EditorGUILayout.Popup("Combo path", setup.SelectedPath, setup.Paths);
                 EditorGUILayout.HelpBox("Adds a new branch. Save the scene to keep the registration.", MessageType.Info);
             }
-            string problem = ValidateSetup();
+            string problem = setup.ValidateSetup();
             if (problem != null) EditorGUILayout.HelpBox(problem, MessageType.Warning);
             if (!string.IsNullOrEmpty(error)) EditorGUILayout.HelpBox(error, MessageType.Error);
             EditorGUILayout.EndScrollView();
@@ -71,24 +71,24 @@ namespace CombatAuthoring
         {
             GUILayout.Space(8);
             EditorGUILayout.LabelField("Phase sequence", "Clip                                         Speed", EditorStyles.boldLabel);
-            for (int i = 0; i < phases.Count; i++)
+            for (int i = 0; i < setup.Phases.Count; i++)
             {
-                var phase = phases[i];
+                var phase = setup.Phases[i];
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    GUILayout.Label(PhaseLabel(i), GUILayout.Width(65));
+                    GUILayout.Label(setup.PhaseLabel(i), GUILayout.Width(65));
                     phase.clip = (AnimationClip)EditorGUILayout.ObjectField(phase.clip, typeof(AnimationClip), false);
                     phase.speed = EditorGUILayout.FloatField(phase.speed, GUILayout.Width(45));
                     using (new EditorGUI.DisabledScope(i <= 1))
-                        if (GUILayout.Button("Up", GUILayout.Width(36))) Swap(i, i - 1);
-                    using (new EditorGUI.DisabledScope(i == 0 || i == phases.Count - 1))
-                        if (GUILayout.Button("Down", GUILayout.Width(48))) Swap(i, i + 1);
+                        if (GUILayout.Button("Up", GUILayout.Width(36))) setup.Swap(i, i - 1);
+                    using (new EditorGUI.DisabledScope(i == 0 || i == setup.Phases.Count - 1))
+                        if (GUILayout.Button("Down", GUILayout.Width(48))) setup.Swap(i, i + 1);
                     using (new EditorGUI.DisabledScope(i == 0))
-                        if (GUILayout.Button("-", GUILayout.Width(24))) phases.RemoveAt(i);
+                        if (GUILayout.Button("-", GUILayout.Width(24))) setup.Phases.RemoveAt(i);
                 }
             }
-            if (GUILayout.Button("+ Add follow-up clip")) phases.Add(new AnimationPhase());
-            if (draft.IsSmash) EditorGUILayout.HelpBox("The dive holds until ground contact. Enable Damage On Impact in the dive timing for an impact hit.", MessageType.Info);
+            if (GUILayout.Button("+ Add follow-up clip")) setup.Phases.Add(new AnimationPhase());
+            if (setup.Draft.IsSmash) EditorGUILayout.HelpBox("The dive holds until ground contact. Enable Damage On Impact in the dive timing for an impact hit.", MessageType.Info);
         }
 
     }
