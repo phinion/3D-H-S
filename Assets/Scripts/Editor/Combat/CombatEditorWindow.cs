@@ -98,6 +98,7 @@ namespace CombatAuthoring
 
         void SetPhase(int index)
         {
+            preview?.Hitboxes.ClearSelection();
             phaseIndex = index;
             audition = null;
             progress = 0;
@@ -199,7 +200,7 @@ namespace CombatAuthoring
             }
             var state = ResolveState(states, names[phaseIndex], phaseIndex > 0);
             var mapped = state ? state.motion as AnimationClip : null;
-            var canvas = new Rect(left, 57, width, h - 336);
+            var canvas = new Rect(left, 82, width, h - 361);
             var chosenClip = (AnimationClip)EditorGUI.ObjectField(new Rect(left + 177, 30, width - 246, 20),
                 audition ? audition : mapped, typeof(AnimationClip), false);
             var e = Event.current;
@@ -227,13 +228,16 @@ namespace CombatAuthoring
             {
                 string hint = !rig ? "Open SampleScene and refresh, or assign an Animator above." :
                     "Select a non-legacy AnimationClip above to preview this phase.";
-                EditorGUI.HelpBox(new Rect(left + 10, 70, width - 20, 46), hint, MessageType.Info);
+                EditorGUI.HelpBox(new Rect(left + 10, 92, width - 20, 46), hint, MessageType.Info);
             }
             else
             {
                 preview ??= new CombatPreview(rig);
+                using (new EditorGUI.DisabledScope(!showShapes))
+                    preview.Hitboxes.Toolbar(new Rect(left, 56, width, 20), phase, impact);
                 preview.Draw(canvas, clip, progress, timing, showShapes, showInactive, impact);
-                GUI.Label(new Rect(left + 9, 63, width - 15, 20),
+                if (preview.Hitboxes.Dragging) playing = false;
+                GUI.Label(new Rect(canvas.x + 9, canvas.y + 6, canvas.width - 18, 20),
                     audition ? "PREVIEW ONLY    /    Restore returns to the Animator clip" :
                         $"IN PLACE    /    {clip.name}    /    State speed {stateSpeed:0.##}x",
                     EditorStyles.whiteMiniLabel);
@@ -246,7 +250,12 @@ namespace CombatAuthoring
             {
                 showShapes = GUILayout.Toggle(showShapes, "Hitboxes");
                 showInactive = GUILayout.Toggle(showInactive, "Inactive");
-                if (timing.damageOnImpact) impact = GUILayout.Toggle(impact, "Impact only");
+                if (timing.damageOnImpact)
+                {
+                    bool nextImpact = GUILayout.Toggle(impact, "Impact only");
+                    if (impact != nextImpact) preview?.Hitboxes.ClearSelection();
+                    impact = nextImpact;
+                }
                 GUILayout.FlexibleSpace();
                 if (GUILayout.Button("Reset view")) preview?.ResetCamera();
             }

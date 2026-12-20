@@ -17,6 +17,7 @@ namespace CombatAuthoring
         readonly Vector3 origin;
         readonly Quaternion facing;
         readonly Hitbox weapon;
+        public HitboxEditor Hitboxes { get; }
         PlayableGraph graph;
         AnimationClipPlayable playable;
         AnimationClip current;
@@ -43,6 +44,7 @@ namespace CombatAuthoring
                 foreach (var body in model.GetComponentsInChildren<Rigidbody>(true)) body.isKinematic = true;
                 foreach (var collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
                 weapon = model.GetComponentInChildren<Hitbox>(true);
+                Hitboxes = new HitboxEditor(holder, weapon, player);
                 animator = useOwner ? model.GetComponent<PlayerManager>().anim : model.GetComponent<Animator>();
                 origin = animator.transform.localPosition;
                 facing = animator.transform.localRotation;
@@ -106,6 +108,13 @@ namespace CombatAuthoring
         {
             var e = Event.current;
             var id = GUIUtility.GetControlID(FocusType.Passive);
+            // Handle picking gets first refusal before the orbit controls.
+            if (showShapes && e.type != EventType.Repaint)
+            {
+                GUI.BeginGroup(rect);
+                Hitboxes.Manipulate(camera, rect);
+                GUI.EndGroup();
+            }
             if (e.type == EventType.MouseDown && rect.Contains(e.mousePosition))
             {
                 GUIUtility.hotControl = id;
@@ -150,22 +159,27 @@ namespace CombatAuthoring
             Line(Vector3.forward, new Vector3(0.08f, 0, 0.83f));
             Line(Vector3.forward, new Vector3(-0.08f, 0, 0.83f));
 
+            Hitboxes.BeginFrame();
             if (showShapes && weapon)
             {
                 var shapes = impact ? timing.ImpactShapes : timing.hitboxes;
-                if (shapes == null || shapes.Length == 0) DrawShape(default);
-                else foreach (var shape in shapes) DrawShape(shape);
+                if (shapes == null || shapes.Length == 0) DrawShape(default, 0);
+                else for (int i = 0; i < shapes.Length; i++) DrawShape(shapes[i], i);
+                Hitboxes.DrawTarget(rect, DrawVolume);
+                Hitboxes.Manipulate(camera, rect);
             }
-            else if (showShapes) GUI.Label(new Rect(10, 10, rect.width - 20, 24), "No Hitbox on this rig");
+            else if (showShapes) GUI.Label(new Rect(10, 30, rect.width - 20, 24), "No Hitbox on this rig");
             Handles.color = old;
             GUI.EndGroup();
 
-            void DrawShape(HitboxShape shape)
+            void DrawShape(HitboxShape shape, int index)
             {
                 bool active = impact || shape.DamageWindowFor(timing.damage).Contains(progress);
-                if (!active && !showInactive) return;
                 if (!weapon.TryResolveShape(ref shape, player, out var center, out var orientation)) return;
-                Handles.color = !active ? new Color(0.7f, 0.76f, 0.82f, 0.4f) :
+                bool overlap = Hitboxes.CheckTarget(shape, center, orientation, active);
+                if (!active && !showInactive && !Hitboxes.IsSelected(index) && !overlap) return;
+                Handles.color = overlap ? (active ? Color.green : new Color(1, 0.65f, 0.2f)) :
+                    !active ? new Color(0.7f, 0.76f, 0.82f, 0.55f) :
                     impact ? Color.magenta : shape.kind == HitboxKind.WeaponCollider ? Color.yellow : Color.cyan;
                 DrawVolume(shape, center, orientation);
             }
