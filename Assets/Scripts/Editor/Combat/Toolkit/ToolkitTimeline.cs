@@ -29,7 +29,7 @@ namespace CombatAuthoring
         public float Zoom { get; private set; } = 1;
         public Action Pause { get; }
         float Offset => pan.value * (1 - 1 / Zoom);
-        float Frames => clip ? clip.length * clip.frameRate : 0;
+        public float Frames => clip ? clip.length * clip.frameRate : 0;
 
         public ToolkitTimeline(VisualElement root, Action pause, Action<float> scrub, Action repaint)
         {
@@ -79,7 +79,7 @@ namespace CombatAuthoring
         }
 
         public float Position(float t) => (t - Offset) * Zoom;
-        public float Snap(float t) => Frames <= 0 || t >= 1 ? t : Mathf.Round(t * Frames) / Frames;
+        float Snap(float t) => Frames <= 0 || t >= 1 ? t : Mathf.Round(t * Frames) / Frames;
         public string Format(float t) => !clip ? t.ToString("0.00") : units.index == 1 ?
             (t * clip.length).ToString(clip.length / Zoom < 0.05f ? "0.000" : "0.00") : Mathf.RoundToInt(t * Frames).ToString();
 

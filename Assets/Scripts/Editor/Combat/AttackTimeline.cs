@@ -6,9 +6,8 @@ namespace CombatAuthoring
     internal sealed class AttackTimeline
     {
         Vector2 scroll;
-        enum DragPart { None, Start, End, Body, Collapsed }
-        DragPart drag;
-        float pressX, originalStart, originalEnd;
+        TimingDrag drag;
+        float pressX;
 
         public void Draw(Rect area, SerializedProperty phase, float progress,
             AnimationClip clip)
@@ -86,45 +85,26 @@ namespace CombatAuthoring
             if (e.type == EventType.MouseDown && e.button == 0 && GUI.enabled && GUIUtility.hotControl == 0)
             {
                 var mouse = e.mousePosition;
-                drag = range && first.Contains(mouse) ? DragPart.Start :
+                var part = range && first.Contains(mouse) ? DragPart.Start :
                     last.Contains(mouse) ? DragPart.End :
                     range && body.Contains(mouse) ? DragPart.Body : DragPart.None;
-                if (drag == DragPart.None) return;
-                if (range && a == b) drag = DragPart.Collapsed;
+                if (part == DragPart.None) return;
+                drag = new TimingDrag(range && a == b ? DragPart.Closed : part, a, b);
                 GUIUtility.hotControl = id;
                 pressX = mouse.x;
-                originalStart = a;
-                originalEnd = b;
                 e.Use();
             }
             if (GUIUtility.hotControl != id) return;
             if (e.type == EventType.MouseUp || e.type == EventType.Ignore)
             {
                 GUIUtility.hotControl = 0;
-                drag = DragPart.None;
+                drag = default;
                 e.Use();
             }
             if (e.type != EventType.MouseDrag) return;
 
             float delta = (e.mousePosition.x - pressX) / bar.width;
-            float Snap(float t) => frames > 0 && t > 0 && t < 1 ? Mathf.Round(t * frames) / frames : t;
-            if (drag == DragPart.Body)
-            {
-                // Snap the displacement so an off-frame window keeps its exact duration.
-                if (frames > 0 && delta > -originalStart && delta < 1 - originalEnd)
-                    delta = Mathf.Round(delta * frames) / frames;
-                delta = Mathf.Clamp(delta, -originalStart, 1 - originalEnd);
-                start.floatValue = originalStart + delta;
-                end.floatValue = originalEnd + delta;
-            }
-            else
-            {
-                if (drag == DragPart.Collapsed && delta != 0) drag = delta < 0 ? DragPart.Start : DragPart.End;
-                if (drag == DragPart.Start)
-                    start.floatValue = delta == 0 ? originalStart : Mathf.Clamp(Snap(originalStart + delta), 0, originalEnd);
-                if (drag == DragPart.End)
-                    end.floatValue = delta == 0 ? originalEnd : Mathf.Clamp(Snap(originalEnd + delta), originalStart, 1);
-            }
+            drag.Apply(delta, frames, start, end);
             GUI.changed = true;
             e.Use();
         }

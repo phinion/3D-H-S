@@ -8,15 +8,14 @@ namespace CombatAuthoring
     // A row owns pointer capture. Changes are measured from the original press, never the last paint.
     internal sealed class TimingTrack : VisualElement
     {
-        enum Part { None, Start, End, Body, Closed }
         readonly VisualElement lane, bar, left, right, playhead;
         readonly Label value;
         readonly Button link;
         readonly ToolkitTimeline timeline;
         readonly string path, overridePath;
         readonly bool single;
-        Part drag;
-        float a, b, start, end, pressX;
+        TimingDrag drag;
+        float a, b, pressX;
         int undo;
         bool linked;
 
@@ -51,7 +50,7 @@ namespace CombatAuthoring
             lane.RegisterCallback<PointerMoveEvent>(Move);
             lane.RegisterCallback<PointerUpEvent>(e => { if (e.button == 0) Finish(e.pointerId); });
             lane.RegisterCallback<PointerCancelEvent>(e => Finish(e.pointerId));
-            lane.RegisterCallback<PointerCaptureOutEvent>(_ => drag = Part.None);
+            lane.RegisterCallback<PointerCaptureOutEvent>(_ => drag = default);
         }
 
         VisualElement Element(string id)
@@ -94,28 +93,26 @@ namespace CombatAuthoring
 
         public void Seek() => playhead.style.left = Length.Percent(timeline.Position(timeline.Time) * 100);
 
-        Part HitTest(Vector2 point)
+        DragPart HitTest(Vector2 point)
         {
-            if (linked) return Part.None;
+            if (linked) return DragPart.None;
             float x = point.x, w = lane.contentRect.width;
             float l = timeline.Position(a) * w, r = timeline.Position(b) * w;
             float grip = single ? 5 : Mathf.Min(4, Mathf.Max(0, r - l) * 0.25f);
-            if (!single && a == b && Mathf.Abs(x - l) <= 5) return Part.Closed;
-            if (!single && x >= l - 5 && x <= l + grip) return Part.Start;
-            if (x >= r - grip && x <= r + 5) return Part.End;
+            if (!single && a == b && Mathf.Abs(x - l) <= 5) return DragPart.Closed;
+            if (!single && x >= l - 5 && x <= l + grip) return DragPart.Start;
+            if (x >= r - grip && x <= r + 5) return DragPart.End;
             if (!single && x > l && x < r && Mathf.Abs(point.y - lane.contentRect.height / 2) <= 6)
-                return Part.Body;
-            return Part.None;
+                return DragPart.Body;
+            return DragPart.None;
         }
 
         void Press(PointerDownEvent e)
         {
-            if (e.button != 0 || drag != Part.None) return;
-            drag = HitTest(e.localPosition);
-            if (drag == Part.None) return;
+            if (e.button != 0 || drag.Part != DragPart.None) return;
+            drag = new TimingDrag(HitTest(e.localPosition), a, b);
+            if (drag.Part == DragPart.None) return;
             pressX = e.position.x;
-            start = a;
-            end = b;
             timeline.Pause();
             Undo.IncrementCurrentGroup();
             undo = Undo.GetCurrentGroup();
@@ -126,40 +123,28 @@ namespace CombatAuthoring
 
         void Move(PointerMoveEvent e)
         {
-            if (drag == Part.None)
+            if (drag.Part == DragPart.None)
             {
                 var part = HitTest(e.localPosition);
-                lane.EnableInClassList("move-window", part == Part.Body);
-                lane.EnableInClassList("resize-window", part != Part.None && part != Part.Body);
+                lane.EnableInClassList("move-window", part == DragPart.Body);
+                lane.EnableInClassList("resize-window", part != DragPart.None && part != DragPart.Body);
                 return;
             }
             if (!lane.HasPointerCapture(e.pointerId)) return;
             float delta = (e.position.x - pressX) / (lane.contentRect.width * timeline.Zoom);
-            if (drag == Part.Closed && delta != 0) drag = delta < 0 ? Part.Start : Part.End;
             var data = timeline.Data;
             data.UpdateIfRequiredOrScript();
             var p = data.FindProperty(path);
-            if (drag == Part.Body)
-            {
-                if (delta > -start && delta < 1 - end) delta = timeline.Snap(delta);
-                delta = Mathf.Clamp(delta, -start, 1 - end);
-                p.FindPropertyRelative("start").floatValue = start + delta;
-                p.FindPropertyRelative("end").floatValue = end + delta;
-            }
-            else if (drag == Part.Start)
-                p.FindPropertyRelative("start").floatValue = delta == 0 ? start :
-                    Mathf.Clamp(timeline.Snap(start + delta), 0, end);
-            else if (drag == Part.End)
-                (single ? p : p.FindPropertyRelative("end")).floatValue = delta == 0 ? end :
-                    Mathf.Clamp(timeline.Snap(end + delta), start, 1);
+            drag.Apply(delta, timeline.Frames, single ? null : p.FindPropertyRelative("start"),
+                single ? p : p.FindPropertyRelative("end"));
             timeline.Apply();
             e.StopPropagation();
         }
 
         void Finish(int pointer)
         {
-            if (drag == Part.None) return;
-            drag = Part.None;
+            if (drag.Part == DragPart.None) return;
+            drag = default;
             Undo.CollapseUndoOperations(undo);
             lane.ReleasePointer(pointer);
         }
