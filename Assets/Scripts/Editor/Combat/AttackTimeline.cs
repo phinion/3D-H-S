@@ -14,7 +14,7 @@ namespace CombatAuthoring
             AnimationClip clip)
         {
             var shapes = phase.FindPropertyRelative("hitboxes");
-            var labels = HitboxEditor.Labels(shapes, false);
+            var labels = HitboxProperties.Labels(shapes, false);
             int rows = AttackTracks.Windows.Length + shapes.arraySize + (phase.propertyPath == "timing" ? 1 : 0);
             float width = area.width - 18;
             scroll = GUI.BeginScrollView(area, scroll, new Rect(0, 0, width, rows * 23));

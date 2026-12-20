@@ -170,7 +170,7 @@ namespace CombatAuthoring
             Data.UpdateIfRequiredOrScript();
             var shapes = Data.FindProperty(phasePath + ".hitboxes");
             if (shapes == null) return;
-            var labels = HitboxEditor.Labels(shapes, false);
+            var labels = HitboxProperties.Labels(shapes, false);
             string signature = shapes.arraySize + string.Join("|", labels);
             if (signature != shapeSignature)
             {

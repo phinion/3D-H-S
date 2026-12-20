@@ -13,17 +13,15 @@ namespace CombatAuthoring
         readonly PreviewRenderUtility view = new PreviewRenderUtility();
         readonly Camera camera;
         readonly Animator animator;
-        readonly Transform player;
         readonly Vector3 origin;
         readonly Quaternion facing;
-        readonly Hitbox weapon;
+        readonly HitboxOverlay overlay;
         public HitboxEditor Hitboxes { get; }
         PlayableGraph graph;
         AnimationClipPlayable playable;
         AnimationClip current;
         Vector3 pivot;
         float yaw, pitch, distance;
-        Rect viewport;
 
         public CombatPreview(Animator source)
         {
@@ -37,14 +35,15 @@ namespace CombatAuthoring
                 var owner = source.GetComponentInParent<PlayerManager>();
                 bool useOwner = owner && owner.anim == source;
                 var model = Object.Instantiate(useOwner ? owner.gameObject : source.gameObject, holder.transform, false);
-                player = model.transform;
+                var player = model.transform;
                 player.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
                 foreach (var script in model.GetComponentsInChildren<MonoBehaviour>(true))
                     if (script) script.enabled = false;
                 foreach (var body in model.GetComponentsInChildren<Rigidbody>(true)) body.isKinematic = true;
                 foreach (var collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
-                weapon = model.GetComponentInChildren<Hitbox>(true);
-                Hitboxes = new HitboxEditor(holder, weapon, player);
+                var weapon = model.GetComponentInChildren<Hitbox>(true);
+                Hitboxes = new HitboxEditor(weapon, player);
+                overlay = new HitboxOverlay(holder, view.camera, weapon, player, Hitboxes);
                 animator = useOwner ? model.GetComponent<PlayerManager>().anim : model.GetComponent<Animator>();
                 origin = animator.transform.localPosition;
                 facing = animator.transform.localRotation;
@@ -151,83 +150,13 @@ namespace CombatAuthoring
             try { view.Render(true); }
             finally { GUI.DrawTexture(rect, view.EndPreview(), ScaleMode.StretchToFill, false); }
 
-            viewport = rect;
             GUI.BeginGroup(rect);
-            var old = Handles.color;
-            Handles.color = new Color(0.25f, 0.85f, 1f);
-            Line(Vector3.zero, Vector3.forward);
-            Line(Vector3.forward, new Vector3(0.08f, 0, 0.83f));
-            Line(Vector3.forward, new Vector3(-0.08f, 0, 0.83f));
-
-            Hitboxes.BeginFrame();
-            if (showShapes && weapon)
+            try
             {
-                var shapes = impact ? timing.ImpactShapes : timing.hitboxes;
-                if (shapes == null || shapes.Length == 0) DrawShape(default, 0);
-                else for (int i = 0; i < shapes.Length; i++) DrawShape(shapes[i], i);
-                Hitboxes.DrawTarget(rect, DrawVolume);
-                Hitboxes.Manipulate(camera, rect);
+                overlay.Draw(rect, timing, progress, showShapes, showInactive, impact);
+                if (showShapes) Hitboxes.Manipulate(camera, rect);
             }
-            else if (showShapes) GUI.Label(new Rect(10, 30, rect.width - 20, 24), "No Hitbox on this rig");
-            Handles.color = old;
-            GUI.EndGroup();
-
-            void DrawShape(HitboxShape shape, int index)
-            {
-                bool active = impact || shape.DamageWindowFor(timing.damage).Contains(progress);
-                if (!weapon.TryResolveShape(ref shape, player, out var center, out var orientation)) return;
-                bool overlap = Hitboxes.CheckTarget(shape, center, orientation, active);
-                if (!active && !showInactive && !Hitboxes.IsSelected(index) && !overlap) return;
-                Handles.color = overlap ? (active ? Color.green : new Color(1, 0.65f, 0.2f)) :
-                    !active ? new Color(0.7f, 0.76f, 0.82f, 0.55f) :
-                    impact ? Color.magenta : shape.kind == HitboxKind.WeaponCollider ? Color.yellow : Color.cyan;
-                DrawVolume(shape, center, orientation);
-            }
-        }
-
-        void Line(Vector3 a, Vector3 b)
-        {
-            var p = camera.WorldToViewportPoint(a);
-            var q = camera.WorldToViewportPoint(b);
-            if (p.z <= 0 || q.z <= 0) return;
-            Handles.DrawLine(new Vector3(p.x * viewport.width, (1 - p.y) * viewport.height),
-                new Vector3(q.x * viewport.width, (1 - q.y) * viewport.height));
-        }
-
-        void DrawVolume(HitboxShape shape, Vector3 center, Quaternion rotation)
-        {
-            void Edge(Vector3 a, Vector3 b) => Line(center + rotation * a, center + rotation * b);
-            if (shape.kind == HitboxKind.Box || shape.kind == HitboxKind.WeaponCollider)
-            {
-                var half = shape.size * 0.5f;
-                for (int i = 0; i < 8; i++)
-                {
-                    var corner = new Vector3((i & 1) == 0 ? -half.x : half.x,
-                        (i & 2) == 0 ? -half.y : half.y, (i & 4) == 0 ? -half.z : half.z);
-                    if ((i & 1) == 0) Edge(corner, corner + Vector3.right * shape.size.x);
-                    if ((i & 2) == 0) Edge(corner, corner + Vector3.up * shape.size.y);
-                    if ((i & 4) == 0) Edge(corner, corner + Vector3.forward * shape.size.z);
-                }
-                return;
-            }
-
-            float r = shape.radius;
-            float h = shape.kind == HitboxKind.Capsule ? Mathf.Max(0, shape.height * 0.5f - r) : 0;
-            for (int side = -1; side <= 1; side += 2)
-            {
-                var end = Vector3.up * (side * h);
-                for (int i = 0; i < 32; i++)
-                {
-                    float a = i * Mathf.PI / 16, b = (i + 1) * Mathf.PI / 16;
-                    Vector3 Ring(float t) => new Vector3(Mathf.Cos(t), 0, Mathf.Sin(t)) * r;
-                    if (side == 1 || h > 0) Edge(end + Ring(a), end + Ring(b));
-                    if (i % 8 == 0 && side == 1 && h > 0) Edge(end + Ring(a), -end + Ring(a));
-                    if (i >= 16) continue;
-                    Vector3 Arc(float t, Vector3 axis) => end + (axis * Mathf.Cos(t) + Vector3.up * (side * Mathf.Sin(t))) * r;
-                    Edge(Arc(a, Vector3.right), Arc(b, Vector3.right));
-                    Edge(Arc(a, Vector3.forward), Arc(b, Vector3.forward));
-                }
-            }
+            finally { GUI.EndGroup(); }
         }
 
         public void Dispose()

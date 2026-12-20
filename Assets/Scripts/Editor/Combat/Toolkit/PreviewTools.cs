@@ -56,7 +56,7 @@ namespace CombatAuthoring
             inactive.RegisterValueChangedCallback(_ => repaint());
         }
 
-        SerializedProperty Shapes() => HitboxEditor.Shapes(current(), Impact, out _);
+        SerializedProperty Shapes() => HitboxProperties.Shapes(current(), Impact, out _);
 
         public void Refresh(bool clearSelection)
         {
@@ -64,8 +64,8 @@ namespace CombatAuthoring
             bool canImpact = phase.FindPropertyRelative("damageOnImpact").boolValue;
             impact.style.display = canImpact ? DisplayStyle.Flex : DisplayStyle.None;
             if (!canImpact) impact.SetValueWithoutNotify(false);
-            var shapes = HitboxEditor.Shapes(phase, Impact, out bool shared);
-            var labels = HitboxEditor.Labels(shapes, shared);
+            var shapes = HitboxProperties.Shapes(phase, Impact, out bool shared);
+            var labels = HitboxProperties.Labels(shapes, shared);
             int choice = clearSelection || shape.index >= labels.Length ? 0 : Math.Max(0, shape.index);
             if (!shape.choices.SequenceEqual(labels)) shape.choices = labels.ToList();
             shape.SetValueWithoutNotify(labels[choice]);
