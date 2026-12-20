@@ -23,6 +23,10 @@ namespace Attack
             ? timing
             : additionalPhases[additionalPhases.Length - 1];
 
+        // A smash holds the phase immediately before its landing clip until ground contact.
+        public AttackPhaseTiming DiveTiming => IsSmash && additionalPhases.Length >= 2
+            ? additionalPhases[additionalPhases.Length - 2] : null;
+
         public AttackTiming TimingFor(AnimatorStateInfo state)
         {
             if (state.shortNameHash == Animator.StringToHash(Anim))

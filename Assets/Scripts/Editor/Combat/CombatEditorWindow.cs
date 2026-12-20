@@ -87,6 +87,13 @@ namespace CombatAuthoring
             Repaint();
         }
 
+        internal void ShowAttack(AttackSO next)
+        {
+            search = "";
+            Select(next);
+            Refresh();
+        }
+
         void Select(AttackSO next)
         {
             data?.Dispose();
@@ -148,6 +155,15 @@ namespace CombatAuthoring
             {
                 GUILayout.Label("COMBAT", EditorStyles.boldLabel, GUILayout.Width(90));
                 if (GUILayout.Button("Refresh", EditorStyles.toolbarButton)) Refresh();
+                if (GUILayout.Button("New", EditorStyles.toolbarButton))
+                    AttackSetupWindow.Open(this, rig, null, true, audition, 0);
+                using (new EditorGUI.DisabledScope(!attack))
+                {
+                    if (GUILayout.Button("Duplicate", EditorStyles.toolbarButton))
+                        AttackSetupWindow.Open(this, rig, attack, true, audition, phaseIndex);
+                    if (GUILayout.Button("Setup", EditorStyles.toolbarButton))
+                        AttackSetupWindow.Open(this, rig, attack, false, audition, phaseIndex);
+                }
                 GUILayout.FlexibleSpace();
                 GUILayout.Label("Preview rig", GUILayout.Width(74));
                 var next = (Animator)EditorGUILayout.ObjectField(rig, typeof(Animator), true, GUILayout.Width(210));
@@ -188,7 +204,9 @@ namespace CombatAuthoring
                 names[i] = phases.GetArrayElementAtIndex(i - 1).FindPropertyRelative("animatorTag").stringValue;
 
             float left = 190, width = w - left - 313;
-            int chosen = EditorGUI.Popup(new Rect(left, 30, 170, 20), phaseIndex, names);
+            string Label(string key, int i) => i > 0 && key.StartsWith("CombatEditor_", StringComparison.Ordinal)
+                ? $"Phase {i + 1}" : key;
+            int chosen = EditorGUI.Popup(new Rect(left, 30, 170, 20), phaseIndex, names.Select(Label).ToArray());
             if (chosen != phaseIndex) SetPhase(chosen);
             var phase = phaseIndex == 0 ? data.FindProperty("timing") : phases.GetArrayElementAtIndex(phaseIndex - 1);
             var timing = (AttackTiming)phase.boxedValue;
