@@ -30,7 +30,19 @@ MonoBehaviour:
     combo: {start: 0, end: 0}
     dodgeCancel: {start: 0, end: 0}
     movementCancel: {start: 0, end: 0}
+    hitboxes:
+    - kind: 0
+    - kind: 3
+      anchor: 0
+      offset: {x: 0, y: 0.55, z: 0.7}
+      radius: 0.45
+      height: 1.9
     damageOnImpact: 1
+    impactHitboxes:
+    - kind: 2
+      anchor: 0
+      offset: {x: 0, y: 0.15, z: 0.55}
+      radius: 1.6
   - animatorTag: SmashLand
     damage: {start: 0, end: 0.17142857}
     buffer: {start: 0, end: 0}
