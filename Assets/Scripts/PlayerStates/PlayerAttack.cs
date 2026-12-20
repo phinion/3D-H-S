@@ -157,9 +157,10 @@ public class PlayerAttack : PlayerState
             }
             diving = false;
             smashLanded = true;
-            if (attack.TimingFor(ActiveAnimation)?.damageOnImpact == true)
+            var timing = attack.TimingFor(ActiveAnimation);
+            if (timing?.damageOnImpact == true)
             {
-                player.hitbox.CheckHit();
+                player.hitbox.CheckHit(timing.ImpactShapes, player.transform);
             }
             var body = player.playerLocamotion.rb;
             body.linearVelocity = Vector3.zero;
@@ -183,7 +184,6 @@ public class PlayerAttack : PlayerState
             player.playerLocamotion.RootAnimMove(player.anim.deltaPosition, attack.useRootY);
         }
 
-        // Sample the animated blade after the pose update, including short windows skipped by a frame.
         var state = ActiveAnimation;
         var timing = attack.TimingFor(state);
         if (timing == null)
@@ -198,7 +198,7 @@ public class PlayerAttack : PlayerState
         
         if (timing.damage.Contains(progress) || timing.damage.Crossed(previous, progress))
         {
-            player.hitbox.CheckHit();
+            player.hitbox.CheckHit(timing.hitboxes, player.transform);
         }
     }
 
@@ -210,7 +210,6 @@ public class PlayerAttack : PlayerState
         var state = ActiveAnimation;
         var timing = attack.TimingFor(state);
         float progress = Mathf.Clamp01(state.normalizedTime);
-        // A non-final phase can hold its last pose while waiting for ground contact.
         if (ControlsGravity && (timing == null || (timing == attack.FinalTiming && progress >= 1f)))
         {
             AnimationFinishTrigger();

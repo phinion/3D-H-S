@@ -33,8 +33,15 @@ namespace Attack
         public AttackWindow combo = new AttackWindow(0.5f, 1f);
         public AttackWindow dodgeCancel = new AttackWindow(0.5f, 1f);
         public AttackWindow movementCancel;
-        [Tooltip("Check the current hitbox once on ground impact, even outside the damage window.")]
+        [Tooltip("Shapes active during damage. An empty list uses the weapon collider.")]
+        public HitboxShape[] hitboxes = Array.Empty<HitboxShape>();
+        [Tooltip("Check once on ground impact, even outside the damage window.")]
         public bool damageOnImpact;
+        [Tooltip("Optional replacement shapes for impact. Empty uses this phase's regular shapes.")]
+        public HitboxShape[] impactHitboxes = Array.Empty<HitboxShape>();
+
+        public HitboxShape[] ImpactShapes => impactHitboxes != null && impactHitboxes.Length > 0
+            ? impactHitboxes : hitboxes;
     }
 
     [Serializable]
