@@ -59,6 +59,12 @@ namespace CombatAuthoring
             select(current);
         }
 
+        public void UpdateTitles()
+        {
+            library = library.Where(a => a).OrderBy(Title, StringComparer.OrdinalIgnoreCase).ThenBy(a => a.name).ToArray();
+            Filter();
+        }
+
         void Filter()
         {
             string query = search.value?.Trim() ?? "";

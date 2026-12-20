@@ -3,43 +3,78 @@ using System.Linq;
 using Attack;
 using UnityEditor;
 using UnityEditor.Animations;
+using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace CombatAuthoring
 {
-    // Bridge the existing preview and timing controls while the panels migrate independently.
     internal sealed class CombatWorkspace : IDisposable
     {
         readonly VisualElement root;
-        readonly DropdownField phase;
+        readonly DropdownField phase, rate;
         readonly IMGUIContainer canvas, tracks;
-        readonly Button play;
+        readonly Button play, restore;
+        readonly Toggle loop;
         readonly Slider scrub;
         readonly Label frame;
+        readonly ObjectField clipField;
+        readonly AttackInspector inspector;
+        readonly PreviewTools tools;
         readonly AttackTimeline timeline = new AttackTimeline();
+        readonly Action renamed;
+        static readonly float[] Rates = { 0.25f, 0.5f, 1, 2 };
         SerializedObject data;
         Animator rig;
         AttackSO attack;
         CombatPreview preview;
         AnimatorState[] states = Array.Empty<AnimatorState>();
-        AnimationClip clip;
+        AnimationClip mapped, clip;
         bool playing;
-        float progress, speed;
+        float progress, stateSpeed;
         double lastTick;
+        public AnimationClip Audition => clip != mapped ? clip : null;
+        public int PhaseIndex => Mathf.Max(0, phase.index);
 
-        public CombatWorkspace(VisualElement root)
+        public CombatWorkspace(VisualElement root, Action renamed)
         {
             this.root = root;
+            this.renamed = renamed;
             phase = root.Q<DropdownField>("phase");
             canvas = root.Q<IMGUIContainer>("preview");
             tracks = root.Q<IMGUIContainer>("timeline");
             play = root.Q<Button>("play");
             scrub = root.Q<Slider>("scrub");
             frame = root.Q<Label>("frame");
+            loop = root.Q<Toggle>("loop");
+            rate = root.Q<DropdownField>("rate");
+            rate.choices = new() { "0.25x", "0.5x", "1x", "2x" };
+            rate.SetValueWithoutNotify(rate.choices[2]);
+            inspector = new AttackInspector(root, Changed);
+            tools = new PreviewTools(root, CurrentPhase, canvas.MarkDirtyRepaint, MakeBox,
+                () => { preview?.Hitboxes.ResetEnemy(); canvas.MarkDirtyRepaint(); });
             canvas.onGUIHandler = DrawPreview;
             tracks.onGUIHandler = DrawTimeline;
-            phase.RegisterValueChangedCallback(_ => SetPhase());
+            phase.RegisterValueChangedCallback(_ => SetPhase(null));
+            root.Q<Button>("reset-camera").clicked += () => { preview?.ResetCamera(); canvas.MarkDirtyRepaint(); };
+            clipField = root.Q<ObjectField>("clip");
+            clipField.objectType = typeof(AnimationClip);
+            clipField.RegisterValueChangedCallback(e => SetClip(e.newValue as AnimationClip));
+            restore = root.Q<Button>("restore");
+            restore.clicked += () => SetClip(null);
+            canvas.RegisterCallback<DragUpdatedEvent>(e =>
+            {
+                if (!attack || !(DragAndDrop.objectReferences.FirstOrDefault() is AnimationClip)) return;
+                DragAndDrop.visualMode = DragAndDropVisualMode.Link;
+                e.StopPropagation();
+            });
+            canvas.RegisterCallback<DragPerformEvent>(e =>
+            {
+                if (!attack || !(DragAndDrop.objectReferences.FirstOrDefault() is AnimationClip dropped)) return;
+                DragAndDrop.AcceptDrag();
+                SetClip(dropped);
+                e.StopPropagation();
+            });
             play.clicked += () =>
             {
                 playing = !playing;
@@ -47,67 +82,94 @@ namespace CombatAuthoring
                 lastTick = EditorApplication.timeSinceStartup;
                 if (playing && progress >= 1) Seek(0);
             };
+            root.Q<Button>("rewind").clicked += () => { Pause(); Seek(0); };
+            root.Q<Button>("previous").clicked += () => Step(-1);
+            root.Q<Button>("next").clicked += () => Step(1);
             scrub.RegisterValueChangedCallback(e => { Pause(); Seek(e.newValue); });
         }
 
         public void Bind(AttackSO next, Animator animator)
         {
-            var previousClip = attack == next ? clip : null;
+            bool same = attack == next && animator == rig;
+            int index = same ? PhaseIndex : 0;
+            var previousClip = same ? clip : null;
+            var audition = same ? Audition : null;
             float previousProgress = progress;
-            int index = attack == next ? Mathf.Max(0, phase.index) : 0;
             if (animator != rig || !animator || !next) Release();
+            inspector.Clear();
             data?.Dispose();
             attack = next;
             rig = animator;
             data = attack ? new SerializedObject(attack) : null;
+            root.Q("stage").SetEnabled(attack);
             root.Q<Label>("title").text = attack ? AttackBrowser.Title(attack) : "Select an attack";
             root.Q<Label>("asset").text = attack ? attack.name : "-";
             root.Q<Label>("asset").tooltip = attack ? AssetDatabase.GetAssetPath(attack) : "";
             root.Q<Label>("state").text = attack ? attack.Anim : "-";
-            root.Q<Label>("priority").text = attack ? attack.priority.ToString() : "-";
-            var inputs = data?.FindProperty("requiredInputs");
-            root.Q<Label>("inputs").text = inputs == null || inputs.arraySize == 0 ? "-" :
-                string.Join(", ", Enumerable.Range(0, inputs.arraySize)
-                    .Select(i => inputs.GetArrayElementAtIndex(i).objectReferenceValue)
-                    .Select(input => input ? input.name : "Missing"));
-
             var controller = rig ? rig.runtimeAnimatorController as AnimatorController : null;
             states = CombatEditorWindow.States(controller);
-            int count = data?.FindProperty("additionalPhases").arraySize ?? 0;
-            phase.choices = Enumerable.Range(0, count + 1).Select(i =>
-                i == 0 ? "Opening" : attack.IsSmash && i == count ? "Landing" :
-                attack.IsSmash && i == count - 1 ? "Dive" : $"Phase {i + 1}").ToList();
-            phase.SetValueWithoutNotify(phase.choices[Mathf.Min(index, count)]);
-            phase.SetEnabled(count > 0);
-            SetPhase();
-            if (clip && clip == previousClip && phase.index == index) Seek(previousProgress);
+            UpdatePhases(index);
+            SetPhase(audition);
+            if (clip && clip == previousClip && PhaseIndex == index) Seek(previousProgress);
         }
 
-        SerializedProperty CurrentPhase() => phase.index <= 0 ? data.FindProperty("timing") :
-            data.FindProperty("additionalPhases").GetArrayElementAtIndex(phase.index - 1);
+        void UpdatePhases(int index)
+        {
+            int count = data?.FindProperty("additionalPhases").arraySize ?? 0;
+            var names = Enumerable.Range(0, count + 1).Select(i =>
+                i == 0 ? "Opening" : attack.IsSmash && i == count ? "Landing" :
+                attack.IsSmash && i == count - 1 ? "Dive" : $"Phase {i + 1}").ToList();
+            if (!phase.choices.SequenceEqual(names)) phase.choices = names;
+            phase.SetValueWithoutNotify(names[Mathf.Min(index, count)]);
+            phase.SetEnabled(count > 0);
+        }
 
-        void SetPhase()
+        SerializedProperty CurrentPhase() => PhaseIndex == 0 ? data.FindProperty("timing") :
+            data.FindProperty("additionalPhases").GetArrayElementAtIndex(PhaseIndex - 1);
+
+        void SetPhase(AnimationClip audition)
+        {
+            preview?.Hitboxes.ClearSelection();
+            string key = !attack ? "" : PhaseIndex == 0 ? attack.Anim :
+                CurrentPhase().FindPropertyRelative("animatorTag").stringValue;
+            var state = CombatEditorWindow.ResolveState(states, key, PhaseIndex > 0);
+            mapped = state ? state.motion as AnimationClip : null;
+            stateSpeed = state && state.speed > 0 ? state.speed : 1;
+            if (attack)
+            {
+                inspector.Bind(data, CurrentPhase(), PhaseIndex == 0);
+                tools.Refresh(true);
+            }
+            SetClip(audition);
+        }
+
+        void SetClip(AnimationClip candidate)
         {
             Pause();
-            string key = !attack ? "" : phase.index <= 0 ? attack.Anim :
-                CurrentPhase().FindPropertyRelative("animatorTag").stringValue;
-            var state = CombatEditorWindow.ResolveState(states, key, phase.index > 0);
-            clip = state ? state.motion as AnimationClip : null;
-            speed = state && state.speed > 0 ? state.speed : 1;
+            clip = candidate ? candidate : mapped;
+            clipField.SetValueWithoutNotify(clip);
+            clipField.EnableInClassList("audition", Audition);
+            restore.SetEnabled(Audition);
+            root.Q<Label>("speed").text = Audition ? "Preview only" : clip ? $"State {stateSpeed:0.##}x" : "";
             bool valid = clip && !clip.legacy && clip.length > 0;
-            if (!valid) clip = null;
-            root.Q<Label>("clip").text = clip ? clip.name : "-";
-            play.SetEnabled(valid);
-            scrub.SetEnabled(valid);
+            foreach (var name in new[] { "rewind", "previous", "play", "next", "scrub", "loop", "rate" })
+                root.Q(name).SetEnabled(valid);
             Seek(0);
+        }
+
+        void Step(int delta)
+        {
+            Pause();
+            float frames = clip.length * clip.frameRate;
+            if (frames > 0) Seek((Mathf.Round(progress * frames) + delta) / frames);
         }
 
         void Seek(float t)
         {
-            progress = t;
-            scrub.SetValueWithoutNotify(t);
+            progress = Mathf.Clamp01(t);
+            scrub.SetValueWithoutNotify(progress);
             float frames = clip ? clip.frameRate * clip.length : 0;
-            frame.text = clip ? $"{Mathf.RoundToInt(t * frames)} / {Mathf.RoundToInt(frames)}" : "-";
+            frame.text = clip ? $"{Mathf.RoundToInt(progress * frames)} / {Mathf.RoundToInt(frames)}    {progress * clip.length:0.000}s" : "-";
             canvas.MarkDirtyRepaint();
             tracks.MarkDirtyRepaint();
         }
@@ -122,31 +184,59 @@ namespace CombatAuthoring
         {
             if (!playing || !clip) return;
             double now = EditorApplication.timeSinceStartup;
-            Seek((progress + (float)(now - lastTick) * speed / clip.length) % 1);
+            float speed = Rates[rate.index] * (Audition ? 1 : stateSpeed);
+            float t = progress + (float)(now - lastTick) * speed / clip.length;
             lastTick = now;
+            if (t >= 1 && !loop.value) Pause();
+            Seek(loop.value ? t % 1 : t);
+        }
+
+        void Changed()
+        {
+            if (!attack) return;
+            var title = root.Q<Label>("title");
+            if (title.text != AttackBrowser.Title(attack))
+            {
+                title.text = AttackBrowser.Title(attack);
+                renamed();
+            }
+            UpdatePhases(PhaseIndex);
+            tools.Refresh(false);
+            canvas.MarkDirtyRepaint();
+            tracks.MarkDirtyRepaint();
+        }
+
+        void MakeBox()
+        {
+            if (preview == null) return;
+            data.UpdateIfRequiredOrScript();
+            if (tools.MakeBox(preview.Hitboxes) && data.ApplyModifiedProperties()) Changed();
         }
 
         void DrawPreview()
         {
             var rect = canvas.contentRect;
             if (rect.width < 1 || rect.height < 1) return;
-            if (!rig || !clip || !attack)
+            if (!rig || !clip || !attack || clip.legacy || clip.length <= 0)
             {
                 GUI.Label(rect, !attack ? "Select an attack" : !rig ? "Assign a preview rig in the toolbar" :
-                    "No compatible clip on this rig", EditorStyles.centeredGreyMiniLabel);
+                    "Choose a non-legacy clip to preview", EditorStyles.centeredGreyMiniLabel);
                 return;
             }
             data.UpdateIfRequiredOrScript();
             preview ??= new CombatPreview(rig);
-            preview.Draw(rect, clip, progress, (AttackTiming)CurrentPhase().boxedValue, true, false, false);
-            if (GUI.changed) canvas.MarkDirtyRepaint();
+            tools.Configure(preview.Hitboxes);
+            preview.Draw(rect, clip, progress, (AttackTiming)CurrentPhase().boxedValue,
+                tools.Visible, tools.Inactive, tools.Impact);
+            if (preview.Hitboxes.Dragging) Pause();
+            if (data.ApplyModifiedProperties() || GUI.changed) canvas.MarkDirtyRepaint();
         }
 
         void DrawTimeline()
         {
             if (!attack || tracks.contentRect.width < 280) return;
             data.UpdateIfRequiredOrScript();
-            timeline.Draw(tracks.contentRect, CurrentPhase(), phase.index <= 0 ? data.FindProperty("commitTime") : null,
+            timeline.Draw(tracks.contentRect, CurrentPhase(), PhaseIndex == 0 ? data.FindProperty("commitTime") : null,
                 progress, clip);
             if (data.ApplyModifiedProperties()) Seek(progress);
         }
@@ -161,6 +251,7 @@ namespace CombatAuthoring
         public void Dispose()
         {
             Release();
+            inspector.Clear();
             data?.Dispose();
         }
     }

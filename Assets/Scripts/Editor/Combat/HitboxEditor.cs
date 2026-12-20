@@ -34,7 +34,7 @@ namespace CombatAuthoring
             ResetEnemy();
         }
 
-        void ResetEnemy()
+        public void ResetEnemy()
         {
             enemy = new HitboxShape
             {
@@ -45,14 +45,28 @@ namespace CombatAuthoring
         public void ClearSelection()
         {
             index = -1;
+            selected = null;
             editDummy = false;
         }
 
-        public void Toolbar(Rect rect, SerializedProperty phase, bool impact)
+        public void Configure(SerializedProperty shapes, int choice, ShapeHandles.Mode tool, int targetMode)
+        {
+            index = choice;
+            selected = index >= 0 && index < shapes.arraySize ? shapes.GetArrayElementAtIndex(index) : null;
+            handles.Tool = tool;
+            dummy = targetMode > 0;
+            editDummy = targetMode == 2;
+        }
+
+        public static SerializedProperty Shapes(SerializedProperty phase, bool impact, out bool inherited)
         {
             var shapes = phase.FindPropertyRelative(impact ? "impactHitboxes" : "hitboxes");
-            bool inherited = impact && shapes.arraySize == 0;
-            if (inherited) shapes = phase.FindPropertyRelative("hitboxes");
+            inherited = impact && shapes.arraySize == 0;
+            return inherited ? phase.FindPropertyRelative("hitboxes") : shapes;
+        }
+
+        public static string[] Labels(SerializedProperty shapes, bool inherited)
+        {
             int count = Mathf.Max(1, shapes.arraySize);
             var labels = new string[count + 1];
             labels[0] = "View only";
@@ -63,6 +77,30 @@ namespace CombatAuthoring
                 labels[i + 1] = $"{i + 1}   {kind}" + (inherited ? " (shared)" : "");
             }
 
+            return labels;
+        }
+
+        public bool MakeBox(SerializedProperty shapes)
+        {
+            if (!weapon || index < 0 || index >= Mathf.Max(1, shapes.arraySize)) return false;
+            var shape = selected == null ? default : (HitboxShape)selected.boxedValue;
+            if (shape.kind != HitboxKind.WeaponCollider ||
+                !weapon.TryResolveShape(ref shape, player, out var center, out var rotation)) return false;
+            shape.kind = HitboxKind.Box;
+            shape.anchor = HitboxAnchor.Weapon;
+            Quaternion inverse = Quaternion.Inverse(weapon.transform.rotation);
+            shape.offset = inverse * (center - weapon.transform.position);
+            shape.rotation = (inverse * rotation).eulerAngles;
+            if (shapes.arraySize == 0) shapes.arraySize = 1;
+            selected = shapes.GetArrayElementAtIndex(index);
+            selected.boxedValue = shape;
+            return true;
+        }
+
+        public void Toolbar(Rect rect, SerializedProperty phase, bool impact)
+        {
+            var shapes = Shapes(phase, impact, out bool inherited);
+            var labels = Labels(shapes, inherited);
             float x = rect.x;
             Rect Next(float width)
             {
@@ -71,7 +109,7 @@ namespace CombatAuthoring
                 return r;
             }
 
-            if (index >= count) ClearSelection();
+            if (index >= labels.Length - 1) ClearSelection();
             EditorGUI.BeginChangeCheck();
             int choice = EditorGUI.Popup(Next(rect.width - 339), editDummy ? 0 : index + 1, labels);
             if (EditorGUI.EndChangeCheck())
@@ -87,18 +125,8 @@ namespace CombatAuthoring
             {
                 using (new EditorGUI.DisabledScope(!weapon))
                 {
-                    if (GUI.Button(tools, new GUIContent("Make box", "Replace the shared blade with an editable weapon-relative box for this phase."), EditorStyles.miniButton)
-                        && weapon.TryResolveShape(ref shape, player, out var center, out var rotation))
-                    {
-                        shape.kind = HitboxKind.Box;
-                        shape.anchor = HitboxAnchor.Weapon;
-                        Quaternion inverse = Quaternion.Inverse(weapon.transform.rotation);
-                        shape.offset = inverse * (center - weapon.transform.position);
-                        shape.rotation = (inverse * rotation).eulerAngles;
-                        if (shapes.arraySize == 0) shapes.arraySize = 1;
-                        selected = shapes.GetArrayElementAtIndex(index);
-                        selected.boxedValue = shape;
-                    }
+                    if (GUI.Button(tools, new GUIContent("Make box", "Replace the shared blade with an editable weapon-relative box for this phase."), EditorStyles.miniButton))
+                        MakeBox(shapes);
                 }
             }
             else

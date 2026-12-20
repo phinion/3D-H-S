@@ -50,10 +50,10 @@
 .combat #frame { min-width: 70px; -unity-text-align: middle-right; }
 .combat #library { min-width: 175px; }
 .combat #library-split { flex-grow: 1; }
-.combat #timing-split { min-width: 610px; }
-.combat #details-split { min-height: 210px; }
-.combat #details { min-width: 185px; }
-.combat #stage { min-width: 350px; }
+.combat #timing-split { min-width: 660px; }
+.combat #details-split { min-height: 324px; }
+.combat #details { min-width: 240px; }
+.combat #stage { min-width: 404px; }
 .combat #timing { min-height: 108px; }
 .combat.light-theme #timeline { background-color: rgb(200, 200, 200); }
 .combat #preview { background-color: rgb(27, 32, 40); }
@@ -78,3 +78,18 @@
 .message { padding: 14px; white-space: normal; }
 .combat .unity-two-pane-split-view__dragline { background-color: var(--edge); }
 .combat .unity-two-pane-split-view__dragline:hover { background-color: var(--highlight); }
+.combat .compact { min-height: 28px; padding: 2px 5px; }
+.combat .compact > Button { margin: 0 2px; padding: 3px 6px; }
+.combat .compact > Button.selected { background-color: rgb(40, 104, 92); color: white; }
+.combat #target { width: 109px; }
+.combat #rate { width: 65px; }
+.combat #clip { flex-basis: auto; }
+.combat #clip.audition { border-left-width: 3px; border-left-color: var(--highlight); }
+.combat #speed { white-space: nowrap; }
+.combat #properties { padding: 5px 11px 10px 10px; }
+.combat #properties > Foldout { margin-top: 8px; }
+.combat #properties > Foldout > Toggle { background-color: var(--raised); padding: 5px; -unity-font-style: bold; }
+.combat #properties .unity-base-field__label { min-width: 72px; width: 39%; white-space: normal; }
+.combat #properties .unity-composite-field__field .unity-base-field__label { min-width: 10px; width: 12px; }
+.combat.light-theme #properties { background-color: rgb(200, 200, 200); color: rgb(35, 38, 42); }
+.combat.light-theme #properties > Foldout > Toggle { background-color: rgb(180, 180, 180); }

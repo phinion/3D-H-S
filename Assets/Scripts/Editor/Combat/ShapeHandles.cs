@@ -7,7 +7,8 @@ namespace CombatAuthoring
     // The preview renders to a texture, so picking and drawing share the same GUI projection.
     internal sealed class ShapeHandles
     {
-        enum Mode { Move, Rotate, Size }
+        internal enum Mode { Move, Rotate, Size }
+        public Mode Tool { get => mode; set => mode = value; }
         static readonly string[] Modes = { "Move", "Rotate", "Size" };
         static readonly Vector3[] Axes = { Vector3.right, Vector3.up, Vector3.forward };
         static readonly Color[] Colors = { new Color(1, 0.35f, 0.28f), new Color(0.4f, 1, 0.36f), new Color(0.3f, 0.63f, 1) };

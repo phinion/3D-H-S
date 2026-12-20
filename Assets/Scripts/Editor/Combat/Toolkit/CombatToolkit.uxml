@@ -25,32 +25,54 @@
                 <ui:Label name="empty" class="message" />
             </ui:VisualElement>
             <ui:TwoPaneSplitView name="timing-split" fixed-pane-index="1" fixed-pane-initial-dimension="210" orientation="Vertical" view-data-key="combat-timing">
-                <ui:TwoPaneSplitView name="details-split" fixed-pane-index="1" fixed-pane-initial-dimension="252" orientation="Horizontal" view-data-key="combat-details">
+                <ui:TwoPaneSplitView name="details-split" fixed-pane-index="1" fixed-pane-initial-dimension="302" orientation="Horizontal" view-data-key="combat-details">
                     <ui:VisualElement name="stage" class="panel">
                         <ui:VisualElement class="heading">
                             <ui:Label name="title" class="title fill" />
                             <ui:DropdownField name="phase" />
                         </ui:VisualElement>
-                        <ui:IMGUIContainer name="preview" class="fill" />
-                        <ui:VisualElement class="bar">
+                        <ui:VisualElement class="bar compact">
+                            <uie:ObjectField name="clip" class="fill" allow-scene-objects="false" tooltip="Try a clip without changing the Animator" />
+                            <ui:Button name="restore" text="Restore" />
+                            <ui:Button name="reset-camera" text="Reset view" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="hitbox-tools" class="bar compact">
+                            <ui:DropdownField name="shape" class="fill" />
+                            <ui:Button name="move-shape" text="Move" />
+                            <ui:Button name="rotate-shape" text="Rotate" />
+                            <ui:Button name="size-shape" text="Size" />
+                            <ui:Button name="make-box" text="Make box" tooltip="Copy the blade geometry into an editable box on this phase" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="bar compact">
+                            <ui:Toggle name="shapes" text="Hitboxes" value="true" />
+                            <ui:Toggle name="inactive" text="Inactive" />
+                            <ui:Toggle name="impact" text="Impact" tooltip="Show only ground contact shapes" />
+                            <ui:VisualElement class="spacer" />
+                            <ui:DropdownField name="target" />
+                            <ui:Button name="reset-target" text="Reset" tooltip="Reset the target capsule" />
+                        </ui:VisualElement>
+                        <ui:IMGUIContainer name="preview" class="fill" tooltip="Drag to orbit, Shift-drag to pan, scroll to zoom. Drop an animation clip here to try it." />
+                        <ui:VisualElement class="bar compact">
+                            <ui:Button name="rewind" text="|&lt;" tooltip="First frame" />
+                            <ui:Button name="previous" text="&lt;" tooltip="Previous frame" />
                             <ui:Button name="play" text="Play" />
+                            <ui:Button name="next" text="&gt;" tooltip="Next frame" />
+                            <ui:Toggle name="loop" text="Loop" value="true" />
+                            <ui:DropdownField name="rate" />
+                            <ui:VisualElement class="spacer" />
+                            <ui:Label name="speed" class="subtle" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="bar compact">
                             <ui:Slider name="scrub" low-value="0" high-value="1" class="fill" />
                             <ui:Label name="frame" class="subtle" />
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement name="details" class="panel">
                         <ui:VisualElement class="heading"><ui:Label class="title" text="ATTACK DETAILS" /></ui:VisualElement>
-                        <ui:ScrollView class="fill">
-                            <ui:Label class="key" text="Asset" />
-                            <ui:Label name="asset" class="value" />
-                            <ui:Label class="key" text="Opening state" />
+                        <ui:ScrollView name="inspector" class="fill">
+                            <ui:Label name="asset" class="key" />
                             <ui:Label name="state" class="value" />
-                            <ui:Label class="key" text="Selected clip" />
-                            <ui:Label name="clip" class="value" />
-                            <ui:Label class="key" text="Priority" />
-                            <ui:Label name="priority" class="value" />
-                            <ui:Label class="key" text="Required inputs" />
-                            <ui:Label name="inputs" class="value" />
+                            <ui:VisualElement name="properties" />
                         </ui:ScrollView>
                         <ui:Button name="legacy" text="Open in original editor" />
                     </ui:VisualElement>

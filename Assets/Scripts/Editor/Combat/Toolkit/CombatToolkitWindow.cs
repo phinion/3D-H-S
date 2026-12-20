@@ -27,7 +27,7 @@ namespace CombatAuthoring
 
         void OnEnable()
         {
-            minSize = new Vector2(930, 540);
+            minSize = new Vector2(1010, 620);
             Undo.undoRedoPerformed += Refresh;
             EditorApplication.playModeStateChanged += ModeChanged;
         }
@@ -58,7 +58,7 @@ namespace CombatAuthoring
             layout.CloneTree(rootVisualElement);
             var root = rootVisualElement;
             root.Q("workspace").EnableInClassList("light-theme", !EditorGUIUtility.isProSkin);
-            workspace = new CombatWorkspace(root);
+            workspace = new CombatWorkspace(root, () => browser?.UpdateTitles());
             browser = new AttackBrowser(root.Q("workspace"), filter, SelectAttack);
             root.Q<ToolbarSearchField>("search").RegisterValueChangedCallback(e => filter = e.newValue);
             rigField = root.Q<ObjectField>("rig");
@@ -91,7 +91,8 @@ namespace CombatAuthoring
         void Setup(AttackSO source, bool create)
         {
             workspace.Pause();
-            AttackSetupWindow.OpenFor(ShowAttack, rig, source, create);
+            AttackSetupWindow.OpenFor(ShowAttack, rig, source, create, workspace.Audition,
+                source ? workspace.PhaseIndex : 0);
         }
 
         void ShowAttack(AttackSO attack)
