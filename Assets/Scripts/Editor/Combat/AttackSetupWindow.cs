@@ -11,7 +11,7 @@ namespace CombatAuthoring
 {
     internal sealed class AttackSetupWindow : EditorWindow
     {
-        CombatEditorWindow editor;
+        Action<AttackSO> onSaved;
         AnimatorController controller;
         MovesManager manager;
         AttackSO draft, original;
@@ -27,8 +27,14 @@ namespace CombatAuthoring
         public static void Open(CombatEditorWindow editor, Animator rig, AttackSO source, bool create,
             AnimationClip audition, int phaseIndex)
         {
+            OpenFor(asset => { if (editor) editor.ShowAttack(asset); }, rig, source, create, audition, phaseIndex);
+        }
+
+        internal static void OpenFor(Action<AttackSO> onSaved, Animator rig, AttackSO source, bool create,
+            AnimationClip audition = null, int phaseIndex = 0)
+        {
             var setup = CreateInstance<AttackSetupWindow>();
-            setup.editor = editor;
+            setup.onSaved = onSaved;
             setup.controller = rig ? rig.runtimeAnimatorController as AnimatorController : null;
             var player = rig ? rig.GetComponentInParent<PlayerManager>() : null;
             setup.manager = player ? player.movesManager : null;
@@ -228,7 +234,7 @@ namespace CombatAuthoring
                 Debug.LogException(ex);
                 return;
             }
-            if (editor) editor.ShowAttack(asset);
+            onSaved?.Invoke(asset);
             Close();
         }
     }
