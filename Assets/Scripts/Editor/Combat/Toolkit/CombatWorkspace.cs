@@ -101,7 +101,7 @@ namespace CombatAuthoring
             rig = animator;
             data = attack ? new SerializedObject(attack) : null;
             root.Q("stage").SetEnabled(attack);
-            root.Q<Label>("title").text = attack ? AttackBrowser.Title(attack) : "Select an attack";
+            root.Q<Label>("title").text = attack ? AttackLibrary.Title(attack) : "Select an attack";
             root.Q<Label>("asset").text = attack ? attack.name : "-";
             root.Q<Label>("asset").tooltip = attack ? AssetDatabase.GetAssetPath(attack) : "";
             root.Q<Label>("state").text = attack ? attack.Anim : "-";
@@ -114,23 +114,20 @@ namespace CombatAuthoring
 
         void UpdatePhases(int index)
         {
-            int count = data?.FindProperty("additionalPhases").arraySize ?? 0;
-            var names = Enumerable.Range(0, count + 1).Select(i =>
-                i == 0 ? "Opening" : attack.IsSmash && i == count ? "Landing" :
-                attack.IsSmash && i == count - 1 ? "Dive" : $"Phase {i + 1}").ToList();
+            int count = attack ? new AttackPhases(data).Count : 1;
+            var names = Enumerable.Range(0, count)
+                .Select(i => AttackPhases.Label(i, count, attack && attack.IsSmash)).ToList();
             if (!phase.choices.SequenceEqual(names)) phase.choices = names;
-            phase.SetValueWithoutNotify(names[Mathf.Min(index, count)]);
-            phase.SetEnabled(count > 0);
+            phase.SetValueWithoutNotify(names[Mathf.Clamp(index, 0, count - 1)]);
+            phase.SetEnabled(count > 1);
         }
 
-        SerializedProperty CurrentPhase() => PhaseIndex == 0 ? data.FindProperty("timing") :
-            data.FindProperty("additionalPhases").GetArrayElementAtIndex(PhaseIndex - 1);
+        SerializedProperty CurrentPhase() => new AttackPhases(data)[PhaseIndex];
 
         void SetPhase(AnimationClip audition)
         {
             preview?.Hitboxes.ClearSelection();
-            string key = !attack ? "" : PhaseIndex == 0 ? attack.Anim :
-                CurrentPhase().FindPropertyRelative("animatorTag").stringValue;
+            string key = attack ? new AttackPhases(data).StateKey(PhaseIndex) : "";
             var state = animations.Resolve(key, PhaseIndex > 0);
             mapped = state ? state.motion as AnimationClip : null;
             stateSpeed = state && state.speed > 0 ? state.speed : 1;
@@ -201,9 +198,9 @@ namespace CombatAuthoring
         {
             if (!attack) return;
             var title = root.Q<Label>("title");
-            if (title.text != AttackBrowser.Title(attack))
+            if (title.text != AttackLibrary.Title(attack))
             {
-                title.text = AttackBrowser.Title(attack);
+                title.text = AttackLibrary.Title(attack);
                 renamed();
             }
             UpdatePhases(PhaseIndex);

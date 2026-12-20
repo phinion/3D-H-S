@@ -46,13 +46,9 @@ namespace CombatAuthoring
             }, TrickleDown.TrickleDown);
         }
 
-        public static string Title(AttackSO attack) => string.IsNullOrWhiteSpace(attack.Name) ? attack.name : attack.Name;
-
         public void Refresh(AttackSO preferred, bool clearFilter)
         {
-            library = AssetDatabase.FindAssets("t:AttackSO")
-                .Select(g => AssetDatabase.LoadAssetAtPath<AttackSO>(AssetDatabase.GUIDToAssetPath(g)))
-                .Where(a => a).OrderBy(Title, StringComparer.OrdinalIgnoreCase).ThenBy(a => a.name).ToArray();
+            library = AttackLibrary.ByTitle(AttackLibrary.Load());
             current = preferred && library.Contains(preferred) ? preferred : library.FirstOrDefault();
             if (clearFilter) search.SetValueWithoutNotify("");
             Filter();
@@ -61,7 +57,7 @@ namespace CombatAuthoring
 
         public void UpdateTitles()
         {
-            library = library.Where(a => a).OrderBy(Title, StringComparer.OrdinalIgnoreCase).ThenBy(a => a.name).ToArray();
+            library = AttackLibrary.ByTitle(library);
             Filter();
         }
 
@@ -70,7 +66,7 @@ namespace CombatAuthoring
             string query = search.value?.Trim() ?? "";
             results.Clear();
             foreach (var a in library)
-                if (a && $"{Title(a)} {a.name} {a.Anim}".IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+                if (a && AttackLibrary.Matches(a, query))
                     results.Add(a);
 
             count.text = results.Count == library.Length ? $"{library.Length}" : $"{results.Count} / {library.Length}";
@@ -100,7 +96,7 @@ namespace CombatAuthoring
         {
             var a = results[index];
             if (!a) return;
-            ((Label)row[0]).text = Title(a);
+            ((Label)row[0]).text = AttackLibrary.Title(a);
             ((Label)row[1]).text = a.name;
             row.tooltip = AssetDatabase.GetAssetPath(a);
         }

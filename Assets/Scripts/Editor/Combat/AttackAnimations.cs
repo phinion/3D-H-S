@@ -34,12 +34,10 @@ namespace CombatAuthoring
         {
             var result = new List<AnimationPhase>();
             using var data = new SerializedObject(attack);
-            var phases = data.FindProperty("additionalPhases");
-            for (int i = 0; i <= phases.arraySize; i++)
+            var phases = new AttackPhases(data);
+            for (int i = 0; i < phases.Count; i++)
             {
-                string key = i == 0 ? attack.Anim :
-                    phases.GetArrayElementAtIndex(i - 1).FindPropertyRelative("animatorTag").stringValue;
-                var state = Resolve(key, i > 0);
+                var state = Resolve(phases.StateKey(i), i > 0);
                 result.Add(new AnimationPhase { clip = state ? state.motion as AnimationClip : null,
                     speed = state ? state.speed : 1, source = i });
             }

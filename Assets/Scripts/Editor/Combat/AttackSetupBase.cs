@@ -99,12 +99,7 @@ namespace CombatAuthoring
             return problem;
         }
 
-        protected string PhaseLabel(int i)
-        {
-            bool smash = draft.IsSmash && phases.Count >= 3;
-            return i == 0 ? "Opening" : smash && i == phases.Count - 2 ? "Dive" :
-                smash && i == phases.Count - 1 ? "Landing" : $"Phase {i + 1}";
-        }
+        protected string PhaseLabel(int i) => AttackPhases.Label(i, phases.Count, draft.IsSmash);
 
         protected void Swap(int i, int j) => (phases[i], phases[j]) = (phases[j], phases[i]);
 

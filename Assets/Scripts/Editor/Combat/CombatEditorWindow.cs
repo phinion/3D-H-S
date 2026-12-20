@@ -73,9 +73,7 @@ namespace CombatAuthoring
 
         void Refresh()
         {
-            library = AssetDatabase.FindAssets("t:AttackSO")
-                .Select(g => AssetDatabase.LoadAssetAtPath<AttackSO>(AssetDatabase.GUIDToAssetPath(g)))
-                .Where(a => a).OrderBy(a => a.name).ToArray();
+            library = AttackLibrary.Load();
             if (!attack) Select(library.FirstOrDefault());
             if (!rig && !EditorApplication.isPlayingOrWillChangePlaymode)
             {
@@ -178,8 +176,8 @@ namespace CombatAuthoring
             foreach (var item in library)
             {
                 if (!item) continue;
-                string title = string.IsNullOrEmpty(item.Name) ? item.name : item.Name;
-                if ((title + " " + item.name).IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (!AttackLibrary.Matches(item, search)) continue;
+                string title = AttackLibrary.Title(item);
                 if (GUILayout.Toggle(item == attack, new GUIContent(title, item.name), "Button",
                     GUILayout.Height(27)) && item != attack) Select(item);
             }
@@ -189,19 +187,16 @@ namespace CombatAuthoring
 
             data ??= new SerializedObject(attack);
             data.Update();
-            var phases = data.FindProperty("additionalPhases");
-            if (phaseIndex > phases.arraySize) SetPhase(0);
-            string[] names = new string[phases.arraySize + 1];
-            names[0] = attack.Anim;
-            for (int i = 1; i < names.Length; i++)
-                names[i] = phases.GetArrayElementAtIndex(i - 1).FindPropertyRelative("animatorTag").stringValue;
+            var phases = new AttackPhases(data);
+            if (phaseIndex >= phases.Count) SetPhase(0);
+            var names = Enumerable.Range(0, phases.Count).Select(phases.StateKey).ToArray();
 
             float left = 190, width = w - left - 313;
             string Label(string key, int i) => i > 0 && key.StartsWith("CombatEditor_", StringComparison.Ordinal)
                 ? $"Phase {i + 1}" : key;
             int chosen = EditorGUI.Popup(new Rect(left, 30, 170, 20), phaseIndex, names.Select(Label).ToArray());
             if (chosen != phaseIndex) SetPhase(chosen);
-            var phase = phaseIndex == 0 ? data.FindProperty("timing") : phases.GetArrayElementAtIndex(phaseIndex - 1);
+            var phase = phases[phaseIndex];
             var timing = (AttackTiming)phase.boxedValue;
             var nextController = rig ? rig.runtimeAnimatorController as AnimatorController : null;
             if (animations == null || nextController != controller)
