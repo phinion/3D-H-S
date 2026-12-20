@@ -80,9 +80,19 @@
                 <ui:VisualElement name="timing" class="panel">
                     <ui:VisualElement class="heading">
                         <ui:Label class="title" text="TIMING" />
-                        <ui:Label class="subtle" text="Drag ends to resize or the bar to move" />
+                        <ui:DropdownField name="units" />
+                        <ui:Slider name="pan" low-value="0" high-value="1" class="fill" tooltip="Pan the zoomed timeline" />
+                        <ui:Button name="zoom-out" text="-" tooltip="Zoom out" />
+                        <ui:Label name="zoom" />
+                        <ui:Button name="zoom-in" text="+" tooltip="Zoom in around the playhead" />
+                        <ui:Button name="fit" text="Fit" />
                     </ui:VisualElement>
-                    <ui:IMGUIContainer name="timeline" class="fill" />
+                    <ui:VisualElement name="ruler-row">
+                        <ui:Label text="Drag ruler to scrub" class="track-heading" />
+                        <ui:VisualElement name="ruler" />
+                        <ui:Label class="track-value" text="Range" />
+                    </ui:VisualElement>
+                    <ui:ScrollView name="timeline" vertical-scroller-visibility="AlwaysVisible" horizontal-scroller-visibility="Hidden" class="fill" />
                 </ui:VisualElement>
             </ui:TwoPaneSplitView>
         </ui:TwoPaneSplitView>

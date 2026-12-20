@@ -54,8 +54,8 @@
 .combat #details-split { min-height: 324px; }
 .combat #details { min-width: 240px; }
 .combat #stage { min-width: 404px; }
-.combat #timing { min-height: 108px; }
-.combat.light-theme #timeline { background-color: rgb(200, 200, 200); }
+.combat #timing { min-height: 125px; }
+
 .combat #preview { background-color: rgb(27, 32, 40); }
 .combat #search { margin: 10px; width: auto; }
 .combat #legacy { margin: 12px; }
@@ -93,3 +93,61 @@
 .combat #properties .unity-composite-field__field .unity-base-field__label { min-width: 10px; width: 12px; }
 .combat.light-theme #properties { background-color: rgb(200, 200, 200); color: rgb(35, 38, 42); }
 .combat.light-theme #properties > Foldout > Toggle { background-color: rgb(180, 180, 180); }
+.combat #timing { --track: rgb(189, 199, 209); }
+.combat #timing .heading > Button { margin: 0 3px; padding: 2px 8px; }
+.combat #units { width: 93px; }
+.combat #pan { margin: 0 18px; }
+.combat #zoom { width: 35px; -unity-text-align: middle-center; }
+.combat #ruler-row, .combat .timing-row {
+    height: 24px;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    font-size: 11px;
+}
+.combat #ruler-row { padding-right: 13px; color: var(--muted); }
+.combat .timing-row:hover { background-color: var(--raised); }
+.combat .track-heading {
+    width: 194px;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 8px;
+    margin: 0;
+}
+.combat .track-heading Label { flex-grow: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.combat .track-heading Button { width: 56px; font-size: 10px; padding: 2px; }
+.combat .track-value { width: 84px; margin: 0; -unity-text-align: middle-center; }
+.combat #lane, .combat #ruler {
+    flex-grow: 1;
+    height: 20px;
+    background-color: rgb(30, 34, 39);
+    overflow: hidden;
+    margin: 0 5px;
+}
+.combat #ruler { overflow: visible; background-color: transparent; cursor: slide-arrow; }
+.combat #ruler Label { position: absolute; top: 1px; }
+.combat #lane.linked { opacity: 0.45; }
+.combat .damage { --track: rgb(240, 109, 88); }
+.combat .shape-track { --track: rgb(76, 196, 211); }
+.combat .buffer { --track: rgb(102, 166, 254); }
+.combat .combo { --track: rgb(90, 213, 135); }
+.combat .dodgeCancel { --track: rgb(188, 139, 255); }
+.combat .movementCancel { --track: rgb(255, 194, 85); }
+.combat #interval, .combat #start, .combat #end { position: absolute; background-color: var(--track); }
+.combat #interval { top: 4px; height: 12px; opacity: 0.67; }
+.combat #start, .combat #end { top: 1px; height: 18px; width: 8px; margin-left: -4px; border-radius: 2px; }
+.combat #playhead, .combat #needle { position: absolute; width: 1px; top: 0; bottom: 0; background-color: white; }
+.combat #needle { width: 5px; top: 14px; margin-left: -2px; }
+.combat.setup #setup-scroll { padding: 12px 15px; }
+.combat.setup .section { margin: 14px 0 5px; -unity-font-style: bold; color: var(--highlight); }
+.combat.setup .hint { color: var(--muted); white-space: normal; margin: 5px 0 9px; }
+.combat.setup .phase-row { flex-direction: row; align-items: center; min-height: 29px; }
+.combat.setup .phase-row > Label { width: 64px; }
+.combat.setup .phase-row #motion { flex-grow: 1; flex-basis: 0; min-width: 60px; }
+.combat.setup .phase-row #speed { width: 48px; }
+.combat.setup .phase-row > Button { padding: 3px 5px; margin: 0 2px; font-size: 11px; }
+.combat.setup #add-phase { margin: 7px 0; }
+.combat.setup #register { margin: 10px 0 4px; }
+.combat.setup #problem { margin: 7px 12px; white-space: normal; }
+.combat.setup.light-theme #setup-scroll { background-color: rgb(210, 210, 210); color: rgb(30, 35, 40); }
+.combat.setup.light-theme .section, .combat.setup.light-theme .hint { color: rgb(35, 70, 75); }

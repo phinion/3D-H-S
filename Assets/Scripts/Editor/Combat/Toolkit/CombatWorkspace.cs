@@ -13,7 +13,7 @@ namespace CombatAuthoring
     {
         readonly VisualElement root;
         readonly DropdownField phase, rate;
-        readonly IMGUIContainer canvas, tracks;
+        readonly IMGUIContainer canvas;
         readonly Button play, restore;
         readonly Toggle loop;
         readonly Slider scrub;
@@ -21,7 +21,7 @@ namespace CombatAuthoring
         readonly ObjectField clipField;
         readonly AttackInspector inspector;
         readonly PreviewTools tools;
-        readonly AttackTimeline timeline = new AttackTimeline();
+        readonly ToolkitTimeline timeline;
         readonly Action renamed;
         static readonly float[] Rates = { 0.25f, 0.5f, 1, 2 };
         SerializedObject data;
@@ -42,7 +42,7 @@ namespace CombatAuthoring
             this.renamed = renamed;
             phase = root.Q<DropdownField>("phase");
             canvas = root.Q<IMGUIContainer>("preview");
-            tracks = root.Q<IMGUIContainer>("timeline");
+            timeline = new ToolkitTimeline(root, Pause, Seek, canvas.MarkDirtyRepaint);
             play = root.Q<Button>("play");
             scrub = root.Q<Slider>("scrub");
             frame = root.Q<Label>("frame");
@@ -54,7 +54,6 @@ namespace CombatAuthoring
             tools = new PreviewTools(root, CurrentPhase, canvas.MarkDirtyRepaint, MakeBox,
                 () => { preview?.Hitboxes.ResetEnemy(); canvas.MarkDirtyRepaint(); });
             canvas.onGUIHandler = DrawPreview;
-            tracks.onGUIHandler = DrawTimeline;
             phase.RegisterValueChangedCallback(_ => SetPhase(null));
             root.Q<Button>("reset-camera").clicked += () => { preview?.ResetCamera(); canvas.MarkDirtyRepaint(); };
             clipField = root.Q<ObjectField>("clip");
@@ -154,6 +153,7 @@ namespace CombatAuthoring
             bool valid = clip && !clip.legacy && clip.length > 0;
             foreach (var name in new[] { "rewind", "previous", "play", "next", "scrub", "loop", "rate" })
                 root.Q(name).SetEnabled(valid);
+            timeline.Bind(data, attack ? CurrentPhase() : null, clip);
             Seek(0);
         }
 
@@ -171,7 +171,7 @@ namespace CombatAuthoring
             float frames = clip ? clip.frameRate * clip.length : 0;
             frame.text = clip ? $"{Mathf.RoundToInt(progress * frames)} / {Mathf.RoundToInt(frames)}    {progress * clip.length:0.000}s" : "-";
             canvas.MarkDirtyRepaint();
-            tracks.MarkDirtyRepaint();
+            timeline.Seek(progress);
         }
 
         public void Pause()
@@ -203,7 +203,7 @@ namespace CombatAuthoring
             UpdatePhases(PhaseIndex);
             tools.Refresh(false);
             canvas.MarkDirtyRepaint();
-            tracks.MarkDirtyRepaint();
+            timeline.Refresh();
         }
 
         void MakeBox()
@@ -230,15 +230,6 @@ namespace CombatAuthoring
                 tools.Visible, tools.Inactive, tools.Impact);
             if (preview.Hitboxes.Dragging) Pause();
             if (data.ApplyModifiedProperties() || GUI.changed) canvas.MarkDirtyRepaint();
-        }
-
-        void DrawTimeline()
-        {
-            if (!attack || tracks.contentRect.width < 280) return;
-            data.UpdateIfRequiredOrScript();
-            timeline.Draw(tracks.contentRect, CurrentPhase(), PhaseIndex == 0 ? data.FindProperty("commitTime") : null,
-                progress, clip);
-            if (data.ApplyModifiedProperties()) Seek(progress);
         }
 
         public void Release()

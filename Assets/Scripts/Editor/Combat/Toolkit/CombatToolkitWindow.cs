@@ -91,7 +91,7 @@ namespace CombatAuthoring
         void Setup(AttackSO source, bool create)
         {
             workspace.Pause();
-            AttackSetupWindow.OpenFor(ShowAttack, rig, source, create, workspace.Audition,
+            ToolkitSetupWindow.Open(ShowAttack, rig, source, create, workspace.Audition,
                 source ? workspace.PhaseIndex : 0);
         }
 

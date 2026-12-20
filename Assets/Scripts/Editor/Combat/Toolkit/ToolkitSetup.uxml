@@ -1,0 +1,40 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="True">
+    <Style src="CombatToolkit.uss" />
+    <ui:VisualElement class="combat setup" name="setup-root">
+        <ui:VisualElement class="heading">
+            <ui:Label class="brand" text="COMBAT" />
+            <ui:Label name="heading" class="title fill" />
+        </ui:VisualElement>
+        <ui:ScrollView class="fill" name="setup-scroll">
+            <uie:ObjectField name="controller" label="Animator" allow-scene-objects="false" />
+            <ui:Label name="manual" class="hint" text="Hand-authored states are preserved. Duplicate this attack to build an independent sequence." />
+            <ui:VisualElement name="configure">
+                <ui:VisualElement name="settings">
+                    <uie:PropertyField name="name" binding-path="Name" />
+                    <uie:PropertyField name="priority" binding-path="priority" />
+                    <uie:PropertyField name="inputs" binding-path="requiredInputs" />
+                    <uie:PropertyField name="smash-speed" binding-path="smashSpeed" />
+                </ui:VisualElement>
+                <ui:Label class="section" text="PHASE SEQUENCE" />
+                <ui:Label name="state-name" class="hint" />
+                <ui:VisualElement name="sequence" />
+                <ui:Button name="add-phase" text="+ Add follow-up clip" />
+                <ui:DropdownField name="destination" label="Return to" />
+                <ui:Label name="sequence-info" class="hint" />
+                <ui:Toggle name="register" text="Register in moveset" />
+            </ui:VisualElement>
+            <ui:VisualElement name="registration">
+                <ui:Label class="section" text="MOVESET" />
+                <uie:ObjectField name="manager" label="Scene moveset" allow-scene-objects="true" />
+                <ui:DropdownField name="path" label="Combo path" />
+                <ui:Label class="hint" text="Adds a separate branch. Save the scene to keep it." />
+            </ui:VisualElement>
+        </ui:ScrollView>
+        <ui:HelpBox name="problem" message-type="Warning" />
+        <ui:VisualElement class="bar">
+            <ui:Button name="cancel" text="Cancel" />
+            <ui:VisualElement class="spacer" />
+            <ui:Button class="primary" name="submit" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
