@@ -28,8 +28,7 @@ namespace CombatAuthoring
             var setup = CreateInstance<T>();
             setup.onSaved = onSaved;
             setup.controller = rig ? rig.runtimeAnimatorController as AnimatorController : null;
-            var player = rig ? rig.GetComponentInParent<PlayerManager>() : null;
-            setup.manager = player ? player.movesManager : null;
+            setup.manager = CombatRig.MovesFor(rig);
             setup.original = create ? null : source;
             setup.draft = source ? Instantiate(source) : CreateInstance<AttackSO>();
             setup.draft.hideFlags = HideFlags.HideAndDontSave;

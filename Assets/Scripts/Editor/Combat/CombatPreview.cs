@@ -4,7 +4,6 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
-using Object = UnityEngine.Object;
 
 namespace CombatAuthoring
 {
@@ -31,28 +30,11 @@ namespace CombatAuthoring
                 var holder = new GameObject("Combat preview") { hideFlags = HideFlags.HideAndDontSave };
                 holder.SetActive(false);
                 view.AddSingleGO(holder);
-                // The player's scale lives above the Animator. Preserve that hierarchy for the blade.
-                var owner = source.GetComponentInParent<PlayerManager>();
-                bool useOwner = owner && owner.anim == source;
-                var model = Object.Instantiate(useOwner ? owner.gameObject : source.gameObject, holder.transform, false);
-                var player = model.transform;
-                player.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-                foreach (var script in model.GetComponentsInChildren<MonoBehaviour>(true))
-                    if (script) script.enabled = false;
-                foreach (var body in model.GetComponentsInChildren<Rigidbody>(true)) body.isKinematic = true;
-                foreach (var collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
-                var weapon = model.GetComponentInChildren<Hitbox>(true);
+                animator = CombatRig.Clone(source, holder, out var player, out var weapon);
                 Hitboxes = new HitboxEditor(weapon, player);
                 overlay = new HitboxOverlay(holder, view.camera, weapon, player, Hitboxes);
-                animator = useOwner ? model.GetComponent<PlayerManager>().anim : model.GetComponent<Animator>();
                 origin = animator.transform.localPosition;
                 facing = animator.transform.localRotation;
-                animator.runtimeAnimatorController = null;
-                animator.applyRootMotion = false;
-                animator.fireEvents = false;
-                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                animator.enabled = true;
-                model.SetActive(true);
                 holder.SetActive(true);
 
                 camera = view.camera;

@@ -75,11 +75,7 @@ namespace CombatAuthoring
         {
             library = AttackLibrary.Load();
             if (!attack) Select(library.FirstOrDefault());
-            if (!rig && !EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                var player = FindAnyObjectByType<PlayerManager>();
-                if (player) rig = player.anim ? player.anim : player.GetComponent<Animator>();
-            }
+            if (!rig && !EditorApplication.isPlayingOrWillChangePlaymode) rig = CombatRig.FindDefault();
             animations = null;
             Release();
             Repaint();

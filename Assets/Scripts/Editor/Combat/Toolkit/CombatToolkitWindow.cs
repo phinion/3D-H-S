@@ -108,11 +108,7 @@ namespace CombatAuthoring
         void Refresh()
         {
             if (browser == null || EditorApplication.isPlayingOrWillChangePlaymode) return;
-            if (!rig)
-            {
-                var player = FindAnyObjectByType<PlayerManager>();
-                if (player) rig = player.anim ? player.anim : player.GetComponent<Animator>();
-            }
+            if (!rig) rig = CombatRig.FindDefault();
             rigField.SetValueWithoutNotify(rig);
             browser.Refresh(selected, false);
         }
