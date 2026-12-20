@@ -81,6 +81,9 @@ namespace CombatAuthoring
             linked = overridePath != null && !data.FindProperty(overridePath).boolValue;
             if (link != null) link.text = linked ? "Linked" : "Custom";
             lane.EnableInClassList("linked", linked);
+            lane.tooltip = linked ? "Choose Custom to edit this hitbox separately." :
+                single ? "Drag the handle to set the commit time." :
+                "Drag either end to resize. Drag the bar to move it. Drag a closed handle to reopen the window.";
             var property = data.FindProperty(linked ? timeline.DamagePath : path);
             a = single ? 0 : property.FindPropertyRelative("start").floatValue;
             b = single ? property.floatValue : property.FindPropertyRelative("end").floatValue;
@@ -96,18 +99,25 @@ namespace CombatAuthoring
 
         public void Seek() => playhead.style.left = Length.Percent(timeline.Position(timeline.Time) * 100);
 
-        void Press(PointerDownEvent e)
+        Part HitTest(Vector2 point)
         {
-            if (linked || e.button != 0 || drag != Part.None) return;
-            float x = e.localPosition.x, w = lane.contentRect.width;
+            if (linked) return Part.None;
+            float x = point.x, w = lane.contentRect.width;
             float l = timeline.Position(a) * w, r = timeline.Position(b) * w;
             float grip = single ? 5 : Mathf.Min(4, Mathf.Max(0, r - l) * 0.25f);
-            if (!single && x >= l - 5 && x <= l + grip) drag = Part.Start;
-            else if (x >= r - grip && x <= r + 5) drag = Part.End;
-            else if (!single && x > l && x < r && Mathf.Abs(e.localPosition.y - lane.contentRect.height / 2) <= 6)
-                drag = Part.Body;
-            else return;
-            if (!single && a == b) drag = Part.Closed;
+            if (!single && a == b && Mathf.Abs(x - l) <= 5) return Part.Closed;
+            if (!single && x >= l - 5 && x <= l + grip) return Part.Start;
+            if (x >= r - grip && x <= r + 5) return Part.End;
+            if (!single && x > l && x < r && Mathf.Abs(point.y - lane.contentRect.height / 2) <= 6)
+                return Part.Body;
+            return Part.None;
+        }
+
+        void Press(PointerDownEvent e)
+        {
+            if (e.button != 0 || drag != Part.None) return;
+            drag = HitTest(e.localPosition);
+            if (drag == Part.None) return;
             pressX = e.position.x;
             start = a;
             end = b;
@@ -121,7 +131,14 @@ namespace CombatAuthoring
 
         void Move(PointerMoveEvent e)
         {
-            if (drag == Part.None || !lane.HasPointerCapture(e.pointerId)) return;
+            if (drag == Part.None)
+            {
+                var part = HitTest(e.localPosition);
+                lane.EnableInClassList("move-window", part == Part.Body);
+                lane.EnableInClassList("resize-window", part != Part.None && part != Part.Body);
+                return;
+            }
+            if (!lane.HasPointerCapture(e.pointerId)) return;
             float delta = (e.position.x - pressX) / (lane.contentRect.width * timeline.Zoom);
             if (drag == Part.Closed && delta != 0) drag = delta < 0 ? Part.Start : Part.End;
             var data = timeline.Data;

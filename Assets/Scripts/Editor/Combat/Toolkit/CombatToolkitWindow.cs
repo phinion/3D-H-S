@@ -76,7 +76,7 @@ namespace CombatAuthoring
             root.Q<Button>("legacy").clicked += () =>
             {
                 var original = GetWindow<CombatEditorWindow>("Combat Editor");
-                original.ShowAttack(selected);
+                workspace.OpenInOriginal(original);
                 original.Focus();
             };
             save = root.Q<Button>("save");

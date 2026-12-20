@@ -20,6 +20,7 @@ namespace CombatAuthoring
         readonly Label[] ticks = new Label[6];
         readonly VisualElement marker;
         string phasePath, shapeSignature;
+        UnityEngine.Object boundTarget;
         AnimationClip clip;
 
         public SerializedObject Data { get; private set; }
@@ -53,7 +54,6 @@ namespace CombatAuthoring
             for (int i = 0; i < ticks.Length; i++)
             {
                 var tick = new Label { pickingMode = PickingMode.Ignore };
-                tick.style.left = Length.Percent(i * 20);
                 tick.style.translate = new Translate(Length.Percent(-50), 0);
                 ruler.Add(ticks[i] = tick);
             }
@@ -81,7 +81,7 @@ namespace CombatAuthoring
         public float Position(float t) => (t - Offset) * Zoom;
         public float Snap(float t) => Frames <= 0 || t >= 1 ? t : Mathf.Round(t * Frames) / Frames;
         public string Format(float t) => !clip ? t.ToString("0.00") : units.index == 1 ?
-            (t * clip.length).ToString("0.00") : Mathf.RoundToInt(t * Frames).ToString();
+            (t * clip.length).ToString(clip.length / Zoom < 0.05f ? "0.000" : "0.00") : Mathf.RoundToInt(t * Frames).ToString();
 
         void SetZoom(float zoom)
         {
@@ -96,8 +96,16 @@ namespace CombatAuthoring
 
         public void Bind(SerializedObject data, SerializedProperty phase, AnimationClip animation)
         {
+            bool sameView = data != null && boundTarget == data.targetObject &&
+                phasePath == phase?.propertyPath && clip == animation;
+            boundTarget = data?.targetObject;
             Data = data;
             panel.SetEnabled(data != null);
+            if (sameView)
+            {
+                Refresh();
+                return;
+            }
             rows.Clear();
             tracks.Clear();
             phasePath = phase?.propertyPath;
@@ -109,8 +117,39 @@ namespace CombatAuthoring
         public void Seek(float time)
         {
             Time = time;
-            marker.style.left = Length.Percent(Position(time) * 100);
+            UpdateMarker();
             foreach (var track in tracks) track.Seek();
+        }
+
+        void UpdateMarker()
+        {
+            float x = Position(Time);
+            marker.style.display = Data != null && x >= 0 && x <= 1 ? DisplayStyle.Flex : DisplayStyle.None;
+            marker.style.left = Length.Percent(x * 100);
+        }
+
+        void UpdateRuler()
+        {
+            bool frames = units.index == 0 && Frames > 0;
+            int lastFrame = -1;
+            for (int i = 0; i < ticks.Length; i++)
+            {
+                float t = Offset + i / ((ticks.Length - 1) * Zoom);
+                var tick = ticks[i];
+                if (frames)
+                {
+                    int frame = Mathf.RoundToInt(t * Frames);
+                    t = frame / Frames;
+                    if (frame == lastFrame || Position(t) < 0 || Position(t) > 1)
+                    {
+                        tick.text = "";
+                        continue;
+                    }
+                    lastFrame = frame;
+                }
+                tick.style.left = Length.Percent(Position(t) * 100);
+                tick.text = Format(t);
+            }
         }
 
         public void Apply()
@@ -122,7 +161,12 @@ namespace CombatAuthoring
 
         public void Refresh()
         {
-            if (Data == null || !Data.targetObject) return;
+            UpdateMarker();
+            if (Data == null || !Data.targetObject)
+            {
+                foreach (var tick in ticks) tick.text = "";
+                return;
+            }
             Data.UpdateIfRequiredOrScript();
             var shapes = Data.FindProperty(phasePath + ".hitboxes");
             if (shapes == null) return;
@@ -151,9 +195,8 @@ namespace CombatAuthoring
                 Add("dodgeCancel", "Dodge cancel");
                 Add("movementCancel", "Move cancel");
             }
-            for (int i = 0; i < ticks.Length; i++) ticks[i].text = Format(Offset + i / (5 * Zoom));
+            UpdateRuler();
             foreach (var track in tracks) track.Refresh();
-            marker.style.left = Length.Percent(Position(Time) * 100);
         }
     }
 }

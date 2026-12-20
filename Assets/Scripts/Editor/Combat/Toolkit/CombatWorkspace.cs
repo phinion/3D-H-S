@@ -106,7 +106,7 @@ namespace CombatAuthoring
             root.Q<Label>("asset").tooltip = attack ? AssetDatabase.GetAssetPath(attack) : "";
             root.Q<Label>("state").text = attack ? attack.Anim : "-";
             var controller = rig ? rig.runtimeAnimatorController as AnimatorController : null;
-            states = CombatEditorWindow.States(controller);
+            states = AttackAnimatorBuilder.States(controller);
             UpdatePhases(index);
             SetPhase(audition);
             if (clip && clip == previousClip && PhaseIndex == index) Seek(previousProgress);
@@ -131,7 +131,7 @@ namespace CombatAuthoring
             preview?.Hitboxes.ClearSelection();
             string key = !attack ? "" : PhaseIndex == 0 ? attack.Anim :
                 CurrentPhase().FindPropertyRelative("animatorTag").stringValue;
-            var state = CombatEditorWindow.ResolveState(states, key, PhaseIndex > 0);
+            var state = AttackAnimatorBuilder.ResolveState(states, key, PhaseIndex > 0);
             mapped = state ? state.motion as AnimationClip : null;
             stateSpeed = state && state.speed > 0 ? state.speed : 1;
             if (attack)
@@ -172,6 +172,12 @@ namespace CombatAuthoring
             frame.text = clip ? $"{Mathf.RoundToInt(progress * frames)} / {Mathf.RoundToInt(frames)}    {progress * clip.length:0.000}s" : "-";
             canvas.MarkDirtyRepaint();
             timeline.Seek(progress);
+        }
+
+        public void OpenInOriginal(CombatEditorWindow original)
+        {
+            Pause();
+            original.ShowPreview(attack, rig, PhaseIndex, clip, Audition, progress);
         }
 
         public void Pause()

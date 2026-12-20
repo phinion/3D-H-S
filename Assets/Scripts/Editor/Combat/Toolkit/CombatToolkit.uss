@@ -126,6 +126,8 @@
 }
 .combat #ruler { overflow: visible; background-color: transparent; cursor: slide-arrow; }
 .combat #ruler Label { position: absolute; top: 1px; }
+.combat #lane.move-window { cursor: pan; }
+.combat #lane.resize-window { cursor: resize-horizontal; }
 .combat #lane.linked { opacity: 0.45; }
 .combat .damage { --track: rgb(240, 109, 88); }
 .combat .shape-track { --track: rgb(76, 196, 211); }

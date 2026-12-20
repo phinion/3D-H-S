@@ -94,6 +94,17 @@ namespace CombatAuthoring
             Refresh();
         }
 
+        internal void ShowPreview(AttackSO next, Animator source, int phase, AnimationClip currentClip,
+            AnimationClip temporaryClip, float normalizedTime)
+        {
+            rig = source;
+            ShowAttack(next);
+            SetPhase(phase);
+            audition = temporaryClip;
+            clip = currentClip;
+            progress = normalizedTime;
+        }
+
         void Select(AttackSO next)
         {
             data?.Dispose();
@@ -110,24 +121,6 @@ namespace CombatAuthoring
             audition = null;
             progress = 0;
             playing = impact = false;
-        }
-
-        internal static AnimatorState[] States(AnimatorController source)
-        {
-            var result = new System.Collections.Generic.List<AnimatorState>();
-            void Collect(AnimatorStateMachine machine)
-            {
-                foreach (var child in machine.states) result.Add(child.state);
-                foreach (var child in machine.stateMachines) Collect(child.stateMachine);
-            }
-            if (source && source.layers.Length > 0) Collect(source.layers[0].stateMachine);
-            return result.ToArray();
-        }
-
-        internal static AnimatorState ResolveState(AnimatorState[] candidates, string key, bool byTag)
-        {
-            if (string.IsNullOrEmpty(key)) return null;
-            return candidates.FirstOrDefault(s => s && (byTag ? s.tag : s.name) == key);
         }
 
         void Update()
@@ -214,9 +207,9 @@ namespace CombatAuthoring
             if (states == null || nextController != controller)
             {
                 controller = nextController;
-                states = States(controller);
+                states = AttackAnimatorBuilder.States(controller);
             }
-            var state = ResolveState(states, names[phaseIndex], phaseIndex > 0);
+            var state = AttackAnimatorBuilder.ResolveState(states, names[phaseIndex], phaseIndex > 0);
             var mapped = state ? state.motion as AnimationClip : null;
             var canvas = new Rect(left, 82, width, h - 361);
             var chosenClip = (AnimationClip)EditorGUI.ObjectField(new Rect(left + 177, 30, width - 246, 20),

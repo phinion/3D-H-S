@@ -44,13 +44,14 @@ namespace CombatAuthoring
             setup.data = new SerializedObject(setup.draft);
             setup.phases = AttackAnimatorBuilder.Read(setup.controller, setup.draft);
             if (audition && phaseIndex < setup.phases.Count) setup.phases[phaseIndex].clip = audition;
-            var existing = CombatEditorWindow.ResolveState(CombatEditorWindow.States(setup.controller),
+            var states = AttackAnimatorBuilder.States(setup.controller);
+            var existing = AttackAnimatorBuilder.ResolveState(states,
                 setup.draft.Anim, false);
             setup.manual = !create && existing && !AttackAnimatorBuilder.IsGenerated(setup.controller, source);
             setup.destination = setup.draft.isLauncher || (setup.draft.suspendGravity && !setup.draft.IsSmash) ? 1 : 0;
             if (source)
             {
-                var last = CombatEditorWindow.ResolveState(CombatEditorWindow.States(setup.controller),
+                var last = AttackAnimatorBuilder.ResolveState(states,
                     setup.phases.Count == 1 ? source.Anim : ((AttackPhaseTiming)source.FinalTiming).animatorTag,
                     setup.phases.Count > 1);
                 if (last && last.transitions.Any(t => t.destinationState && t.destinationState.name == "Fall"))
