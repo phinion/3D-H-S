@@ -8,7 +8,6 @@ using UnityEditor.Animations;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
-using Phase = CombatAuthoring.AttackAnimatorBuilder.Phase;
 
 namespace CombatAuthoring
 {
@@ -73,7 +72,7 @@ namespace CombatAuthoring
                 exit.choices = new List<string> { "Idle", "Fall" };
                 exit.SetValueWithoutNotify(ExitState);
                 exit.RegisterValueChangedCallback(_ => { destination = exit.index; ValidateForm(); });
-                root.Q<Button>("add-phase").clicked += () => { phases.Add(new Phase()); DrawPhases(); };
+                root.Q<Button>("add-phase").clicked += () => { phases.Add(new AnimationPhase()); DrawPhases(); };
                 DrawPhases();
             }
 
@@ -110,7 +109,7 @@ namespace CombatAuthoring
             ValidateForm();
         }
 
-        void AddRow(VisualElement parent, int index, Phase phase)
+        void AddRow(VisualElement parent, int index, AnimationPhase phase)
         {
             var row = new VisualElement { name = "phase-" + index };
             row.AddToClassList("phase-row");

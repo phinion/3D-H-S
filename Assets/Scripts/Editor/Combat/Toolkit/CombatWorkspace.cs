@@ -28,7 +28,7 @@ namespace CombatAuthoring
         Animator rig;
         AttackSO attack;
         CombatPreview preview;
-        AnimatorState[] states = Array.Empty<AnimatorState>();
+        AttackAnimations animations;
         AnimationClip mapped, clip;
         bool playing;
         float progress, stateSpeed;
@@ -106,7 +106,7 @@ namespace CombatAuthoring
             root.Q<Label>("asset").tooltip = attack ? AssetDatabase.GetAssetPath(attack) : "";
             root.Q<Label>("state").text = attack ? attack.Anim : "-";
             var controller = rig ? rig.runtimeAnimatorController as AnimatorController : null;
-            states = AttackAnimatorBuilder.States(controller);
+            animations = new AttackAnimations(controller);
             UpdatePhases(index);
             SetPhase(audition);
             if (clip && clip == previousClip && PhaseIndex == index) Seek(previousProgress);
@@ -131,7 +131,7 @@ namespace CombatAuthoring
             preview?.Hitboxes.ClearSelection();
             string key = !attack ? "" : PhaseIndex == 0 ? attack.Anim :
                 CurrentPhase().FindPropertyRelative("animatorTag").stringValue;
-            var state = AttackAnimatorBuilder.ResolveState(states, key, PhaseIndex > 0);
+            var state = animations.Resolve(key, PhaseIndex > 0);
             mapped = state ? state.motion as AnimationClip : null;
             stateSpeed = state && state.speed > 0 ? state.speed : 1;
             if (attack)

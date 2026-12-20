@@ -24,7 +24,7 @@ namespace CombatAuthoring
         CombatPreview preview;
         AnimationClip audition, clip;
         AnimatorController controller;
-        AnimatorState[] states;
+        AttackAnimations animations;
         Vector2 listScroll, inspectorScroll;
         string search = "";
         bool playing, impact, movement;
@@ -82,7 +82,7 @@ namespace CombatAuthoring
                 var player = FindAnyObjectByType<PlayerManager>();
                 if (player) rig = player.anim ? player.anim : player.GetComponent<Animator>();
             }
-            states = null;
+            animations = null;
             Release();
             Repaint();
         }
@@ -204,12 +204,12 @@ namespace CombatAuthoring
             var phase = phaseIndex == 0 ? data.FindProperty("timing") : phases.GetArrayElementAtIndex(phaseIndex - 1);
             var timing = (AttackTiming)phase.boxedValue;
             var nextController = rig ? rig.runtimeAnimatorController as AnimatorController : null;
-            if (states == null || nextController != controller)
+            if (animations == null || nextController != controller)
             {
                 controller = nextController;
-                states = AttackAnimatorBuilder.States(controller);
+                animations = new AttackAnimations(controller);
             }
-            var state = AttackAnimatorBuilder.ResolveState(states, names[phaseIndex], phaseIndex > 0);
+            var state = animations.Resolve(names[phaseIndex], phaseIndex > 0);
             var mapped = state ? state.motion as AnimationClip : null;
             var canvas = new Rect(left, 82, width, h - 361);
             var chosenClip = (AnimationClip)EditorGUI.ObjectField(new Rect(left + 177, 30, width - 246, 20),

@@ -2,7 +2,6 @@ using Attack;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
-using Phase = CombatAuthoring.AttackAnimatorBuilder.Phase;
 
 namespace CombatAuthoring
 {
@@ -88,7 +87,7 @@ namespace CombatAuthoring
                         if (GUILayout.Button("-", GUILayout.Width(24))) phases.RemoveAt(i);
                 }
             }
-            if (GUILayout.Button("+ Add follow-up clip")) phases.Add(new Phase());
+            if (GUILayout.Button("+ Add follow-up clip")) phases.Add(new AnimationPhase());
             if (draft.IsSmash) EditorGUILayout.HelpBox("The dive holds until ground contact. Enable Damage On Impact in the dive timing for an impact hit.", MessageType.Info);
         }
 

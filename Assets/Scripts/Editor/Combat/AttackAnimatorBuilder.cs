@@ -10,32 +10,6 @@ namespace CombatAuthoring
 {
     internal static class AttackAnimatorBuilder
     {
-        internal static AnimatorState[] States(AnimatorController source)
-        {
-            var result = new List<AnimatorState>();
-            void Collect(AnimatorStateMachine machine)
-            {
-                foreach (var child in machine.states) result.Add(child.state);
-                foreach (var child in machine.stateMachines) Collect(child.stateMachine);
-            }
-            if (source && source.layers.Length > 0) Collect(source.layers[0].stateMachine);
-            return result.ToArray();
-        }
-
-        internal static AnimatorState ResolveState(AnimatorState[] candidates, string key, bool byTag)
-        {
-            if (string.IsNullOrEmpty(key)) return null;
-            return candidates.FirstOrDefault(s => s && (byTag ? s.tag : s.name) == key);
-        }
-
-        [Serializable]
-        internal class Phase
-        {
-            public AnimationClip clip;
-            public float speed = 1;
-            public int source = -1;
-        }
-
         static string Marker(AttackSO attack) =>
             "CombatEditor_" + AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(attack));
 
@@ -52,25 +26,8 @@ namespace CombatAuthoring
         public static bool IsGenerated(AnimatorController controller, AttackSO attack) =>
             OwnedMachine(controller, attack) != null;
 
-        public static List<Phase> Read(AnimatorController controller, AttackSO attack)
-        {
-            var result = new List<Phase>();
-            var states = States(controller);
-            using var data = new SerializedObject(attack);
-            var phases = data.FindProperty("additionalPhases");
-            for (int i = 0; i <= phases.arraySize; i++)
-            {
-                string key = i == 0 ? attack.Anim :
-                    phases.GetArrayElementAtIndex(i - 1).FindPropertyRelative("animatorTag").stringValue;
-                var state = ResolveState(states, key, i > 0);
-                result.Add(new Phase { clip = state ? state.motion as AnimationClip : null,
-                    speed = state ? state.speed : 1, source = i });
-            }
-            return result;
-        }
-
         public static string Validate(AnimatorController controller, AttackSO owner, string name,
-            List<Phase> phases, bool smash, string exit)
+            List<AnimationPhase> phases, bool smash, string exit)
         {
             if (!controller || controller.layers.Length == 0 || !AssetDatabase.GetAssetPath(controller).StartsWith("Assets/"))
                 return "Choose a project Animator Controller with a base layer.";
@@ -83,7 +40,7 @@ namespace CombatAuthoring
             if (smash && !controller.parameters.Any(p => p.name == "smashLanded" && p.type == AnimatorControllerParameterType.Bool))
                 return "This controller needs a smashLanded bool for impact transitions.";
 
-            var states = States(controller);
+            var states = new AttackAnimations(controller).States;
             var machine = OwnedMachine(controller, owner);
             var owned = machine ? machine.states.Select(c => c.state).ToArray() : Array.Empty<AnimatorState>();
             if (machine)
@@ -108,12 +65,12 @@ namespace CombatAuthoring
             return null;
         }
 
-        public static void Build(AnimatorController controller, AttackSO attack, List<Phase> phases, string exit)
+        public static void Build(AnimatorController controller, AttackSO attack, List<AnimationPhase> phases, string exit)
         {
             string problem = Validate(controller, attack, attack.Anim, phases, attack.IsSmash, exit);
             if (problem != null) throw new InvalidOperationException(problem);
             var root = controller.layers[0].stateMachine;
-            var destination = States(controller).Single(s => s.name == exit);
+            var destination = new AttackAnimations(controller).States.Single(s => s.name == exit);
             Undo.RegisterCompleteObjectUndo(root, "Configure combat states");
             var machine = OwnedMachine(controller, attack) ?? root.AddStateMachine("Move - " + attack.Anim);
             Undo.RegisterCompleteObjectUndo(machine, "Configure attack phases");
