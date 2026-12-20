@@ -26,7 +26,7 @@ public class Hitbox : MonoBehaviour, IHitDetector
         }
     }
 
-    private void CheckShape(HitboxShape shape, Transform player)
+    public void CheckShape(HitboxShape shape, Transform player)
     {
         Vector3 center;
         Quaternion rotation;

@@ -196,9 +196,18 @@ public class PlayerAttack : PlayerState
         sampledTiming = timing;
         lastSample = progress;
         
-        if (timing.damage.Contains(progress) || timing.damage.Crossed(previous, progress))
+        if (timing.hitboxes == null || timing.hitboxes.Length == 0)
         {
-            player.hitbox.CheckHit(timing.hitboxes, player.transform);
+            if (timing.damage.ShouldSample(previous, progress)) player.hitbox.CheckHit();
+            return;
+        }
+
+        foreach (var shape in timing.hitboxes)
+        {
+            if (shape.DamageWindowFor(timing.damage).ShouldSample(previous, progress))
+            {
+                player.hitbox.CheckShape(shape, player.transform);
+            }
         }
     }
 

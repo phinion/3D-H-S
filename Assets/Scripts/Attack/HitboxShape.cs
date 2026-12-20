@@ -9,7 +9,7 @@ namespace Attack
     [Serializable]
     public struct HitboxShape
     {
-        [Tooltip("Weapon Collider uses the existing blade box and ignores the custom settings.")]
+        [Tooltip("Weapon Collider uses the existing blade box and ignores custom geometry.")]
         public HitboxKind kind;
         public HitboxAnchor anchor;
         [Tooltip("Position in metres along the anchor's local axes. Positive Z is forward.")]
@@ -20,5 +20,13 @@ namespace Attack
         [Min(0f)] public float radius;
         [Tooltip("Total capsule height along local Y, including both rounded ends.")]
         [Min(0f)] public float height;
+
+        [Tooltip("Replace the phase damage window for this shape. Ground impact ignores animation timing.")]
+        public bool overrideDamageWindow;
+        [Tooltip("Normalized phase time. Equal endpoints disable this shape when overriding.")]
+        public AttackWindow damageWindow;
+
+        public AttackWindow DamageWindowFor(AttackWindow phaseDamage) =>
+            overrideDamageWindow ? damageWindow : phaseDamage;
     }
 }

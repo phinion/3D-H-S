@@ -20,6 +20,9 @@ namespace Attack
 
         public bool Crossed(float previous, float current) =>
             start < end && previous < start && current > end;
+
+        public bool ShouldSample(float previous, float current) =>
+            Contains(current) || Crossed(previous, current);
     }
 
     [Serializable]
@@ -33,7 +36,7 @@ namespace Attack
         public AttackWindow combo = new AttackWindow(0.5f, 1f);
         public AttackWindow dodgeCancel = new AttackWindow(0.5f, 1f);
         public AttackWindow movementCancel;
-        [Tooltip("Shapes active during damage. An empty list uses the weapon collider.")]
+        [Tooltip("Shapes inherit the phase damage window unless overridden. Empty uses the weapon collider.")]
         public HitboxShape[] hitboxes = Array.Empty<HitboxShape>();
         [Tooltip("Check once on ground impact, even outside the damage window.")]
         public bool damageOnImpact;
