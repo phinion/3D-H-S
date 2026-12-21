@@ -424,7 +424,7 @@ MonoBehaviour:
     m_VelocityFilterStrength: 4
     m_Bias: 0
   m_RecenterToTargetHeading:
-    m_enabled: 1
+    m_enabled: 0
     m_WaitTime: 10
     m_RecenteringTime: 5
     m_LegacyHeadingDefinition: -1
@@ -1816,7 +1816,7 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-  CustomBlends: {fileID: 0}
+  CustomBlends: {fileID: 11400000, guid: e0c42f52d7454122a4d13bdaf0b639f9, type: 2}
   AnimatedTarget: {fileID: 1335700382}
   LayerIndex: 0
   Instructions:

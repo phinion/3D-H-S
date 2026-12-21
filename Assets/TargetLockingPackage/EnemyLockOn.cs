@@ -24,6 +24,21 @@ public class EnemyLockOn : MonoBehaviour
 
     [SerializeField] LayerMask environment = (1 << 0) | (1 << 6);
 
+    [Header("Return from lock-on")]
+    [SerializeField, Min(0.1f)] float turnSmoothTime = 0.65f;
+    [SerializeField, Min(1)] float maxTurnSpeed = 75f;
+    CinemachineStateDrivenCamera rigs;
+    CinemachineInputProvider look;
+    PlayerManager player;
+    bool returning;
+    float turnVelocity;
+    Vector2 heldInput;
+    float heldYaw;
+    Vector3 outgoingAim;
+
+    // Keep a held direction stable while the camera turns behind it.
+    public float? MovementYaw => heldInput != Vector2.zero ? heldYaw : null;
+
     void OnEnable() => CinemachineCore.CameraUpdatedEvent.AddListener(ProtectCamera);
 
     // Check the final blended pose as well as the two individual rigs.
@@ -42,6 +57,9 @@ public class EnemyLockOn : MonoBehaviour
     void Start()
     {
         if (Camera.main) cam = Camera.main.transform;
+        player = GetComponent<PlayerManager>();
+        if (followCamera) look = followCamera.GetComponent<CinemachineInputProvider>();
+        if (cinemachineAnimator) rigs = cinemachineAnimator.GetComponent<CinemachineStateDrivenCamera>();
         if (lockOnCanvas) lockOnCanvas.gameObject.SetActive(false);
     }
 
@@ -100,6 +118,7 @@ public class EnemyLockOn : MonoBehaviour
 
     void Select(Transform target)
     {
+        EndReturn();
         bool acquiring = !enemyLocked;
         currentTarget = target;
         blockedTime = 0;
@@ -119,7 +138,13 @@ public class EnemyLockOn : MonoBehaviour
             followCamera.LookAt = followCamera.Follow;
             followCamera.m_XAxis.Reset();
             followCamera.m_YAxis.Reset();
-            followCamera.ForceCameraPosition(cam.position, cam.rotation);
+            // Carry over the visible heading at the normal third-person height and radius.
+            var pivot = followCamera.Follow.position;
+            var orbit = followCamera.GetLocalPositionForCameraFromInput(0.5f);
+            var offset = Quaternion.Euler(0, cam.eulerAngles.y, 0) * orbit;
+            followCamera.ForceCameraPosition(pivot + offset, Quaternion.LookRotation(-offset));
+            if (enemyTarget_Locator) outgoingAim = enemyTarget_Locator.position - pivot;
+            returning = true;
         }
         if (cinemachineAnimator && cinemachineAnimator.isActiveAndEnabled) cinemachineAnimator.Play("FollowCamera");
     }
@@ -128,6 +153,51 @@ public class EnemyLockOn : MonoBehaviour
     {
         CinemachineCore.CameraUpdatedEvent.RemoveListener(ProtectCamera);
         if (!ReferenceEquals(currentTarget, null)) Release();
+        EndReturn();
+    }
+
+    void EndReturn()
+    {
+        returning = false;
+        heldInput = Vector2.zero;
+        turnVelocity = 0;
+    }
+
+    void Update()
+    {
+        if (!returning || !followCamera || !cam || !player) return;
+
+        // Don't orbit the old enemy while the outgoing rig still contributes to the blend.
+        bool blending = rigs && (rigs.IsBlending || !ReferenceEquals(rigs.LiveChild, followCamera));
+        if (blending && enemyTarget_Locator && followCamera.Follow)
+            enemyTarget_Locator.position = followCamera.Follow.position + outgoingAim;
+        if (look && (Mathf.Abs(look.GetAxisValue(0)) > 0.01f || Mathf.Abs(look.GetAxisValue(1)) > 0.01f))
+        {
+            EndReturn();
+            return;
+        }
+        if (blending) return;
+
+        var input = player.inputManager.MovementInput;
+        if (player.ActiveState != player.moveState || input == Vector2.zero)
+        {
+            if (heldInput != Vector2.zero) EndReturn();
+            return;
+        }
+        if (heldInput == Vector2.zero)
+        {
+            heldInput = input;
+            heldYaw = cam.eulerAngles.y;
+        }
+        else if (Vector2.Angle(input, heldInput) > 15f)
+        {
+            EndReturn();
+            return;
+        }
+
+        float yaw = Mathf.SmoothDampAngle(followCamera.m_XAxis.Value, transform.eulerAngles.y,
+            ref turnVelocity, turnSmoothTime, maxTurnSpeed);
+        followCamera.m_XAxis.Value = Mathf.DeltaAngle(0, yaw);
     }
 
     void LateUpdate()

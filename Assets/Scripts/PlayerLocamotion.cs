@@ -151,7 +151,10 @@ public class PlayerLocamotion : MonoBehaviour
     public Vector3 GetNormalizedMoveDirection()
     {
         var input = new Vector3(inputManager.horizontalInput, 0, inputManager.verticalInput);
-        return Quaternion.Euler(0, cameraObject.eulerAngles.y, 0) * input.normalized;
+        float yaw = cameraObject.eulerAngles.y;
+        if (enemyTargetting && owner.ActiveState == owner.moveState && enemyTargetting.MovementYaw is float heldYaw)
+            yaw = heldYaw;
+        return Quaternion.Euler(0, yaw, 0) * input.normalized;
     }
 
     #region Movement and Rotation given input
