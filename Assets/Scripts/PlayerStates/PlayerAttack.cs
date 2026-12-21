@@ -51,9 +51,8 @@ public class PlayerAttack : PlayerState
             approachVelocity = Vector3.zero;
         }
 
-        motion = ControlsGravity ? null : new Attack.RootMotion
+        motion = ControlsGravity ? new Attack.SuspendedDriver(player) : new Attack.RootMotion
             { forwardImpulse = attack.forwardImpulse, useRootY = attack.useRootY }.Create(player);
-        if (ControlsGravity) player.playerLocamotion.Suspend();
         motion?.Enter();
     }
 
@@ -65,11 +64,6 @@ public class PlayerAttack : PlayerState
         {
             diving = false;
             anim.SetBool("smashLanded", false);
-        }
-
-        if (ControlsGravity)
-        {
-            player.playerLocamotion.RestoreGravity();
         }
 
         player.anim.ResetTrigger(animBoolName);
