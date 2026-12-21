@@ -61,6 +61,12 @@ public class EnemyLockOn : MonoBehaviour
         if (lockOnCanvas) lockOnCanvas.gameObject.SetActive(false);
     }
 
+    public void EnableCameraInput(bool enabled)
+    {
+        if (followCamera && followCamera.TryGetComponent<CinemachineInputProvider>(out var provider))
+            provider.enabled = enabled;
+    }
+
     public void TryTargetLock()
     {
         if (currentTarget) { Release(); return; }

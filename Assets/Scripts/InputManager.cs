@@ -91,6 +91,31 @@ public class InputManager : MonoBehaviour
         enemyTargetting = GetComponent<EnemyLockOn>();
     }
 
+    [SerializeField] Key cursorToggle = Key.F2;
+    bool captureMouse = true;
+
+    private void Update()
+    {
+        if (Keyboard.current != null && Keyboard.current[cursorToggle].wasPressedThisFrame)
+        {
+            captureMouse = !captureMouse;
+            ApplyCursor(captureMouse);
+        }
+    }
+
+    private void OnApplicationFocus(bool focused)
+    {
+        if (isActiveAndEnabled) ApplyCursor(focused && captureMouse);
+    }
+
+    private void ApplyCursor(bool capture)
+    {
+        if (Application.isBatchMode) return;
+        Cursor.lockState = capture ? CursorLockMode.Locked : CursorLockMode.None;
+        Cursor.visible = !capture;
+        if (enemyTargetting) enemyTargetting.EnableCameraInput(capture);
+    }
+
     private void OnEnable()
     {
         if (playerControls == null)
@@ -137,6 +162,7 @@ public class InputManager : MonoBehaviour
         }
 
         playerControls.Enable();
+        ApplyCursor(captureMouse && Application.isFocused);
     }
 
     private void TargetLock(InputAction.CallbackContext context)
@@ -148,6 +174,7 @@ public class InputManager : MonoBehaviour
     {
         if (context.performed)
         {
+            if (!captureMouse && context.control.device is Mouse) return;
             attack = true;
             CaptureAttack(AttackType.light);
         }
@@ -161,6 +188,7 @@ public class InputManager : MonoBehaviour
     {
         if (context.performed)
         {
+            if (!captureMouse && context.control.device is Mouse) return;
             heavyAttack = true;
             CaptureAttack(AttackType.heavy);
         }
@@ -183,6 +211,7 @@ public class InputManager : MonoBehaviour
 
     private void OnDisable()
     {
+        ApplyCursor(false);
         playerControls.Disable();
         presses.Clear();
         dodgeUntil = float.NegativeInfinity;
