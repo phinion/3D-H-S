@@ -13,7 +13,7 @@
                     <uie:PropertyField name="name" binding-path="Name" />
                     <uie:PropertyField name="priority" binding-path="priority" />
                     <uie:PropertyField name="inputs" binding-path="requiredInputs" />
-                    <uie:PropertyField name="smash-speed" binding-path="smashSpeed" />
+                    <uie:PropertyField name="ground-smash" binding-path="groundSmash" />
                 </ui:VisualElement>
                 <ui:Label class="section" text="PHASE SEQUENCE" />
                 <ui:Label name="state-name" class="hint" />

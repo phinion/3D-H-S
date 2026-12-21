@@ -83,6 +83,9 @@ namespace CombatAuthoring
             for (int i = 0; i < old.Length; i++)
                 old[i] = (AttackPhaseTiming)additional.GetArrayElementAtIndex(i).boxedValue;
             additional.arraySize = phases.Count - 1;
+            var opening = data.FindProperty("timing.motion");
+            if (opening.managedReferenceValue == null || (attack.IsSmash && opening.managedReferenceValue is RootMotion))
+                opening.managedReferenceValue = attack.IsSmash ? new SuspendMotion() : new RootMotion();
 
             foreach (var state in states)
             {
@@ -109,6 +112,10 @@ namespace CombatAuthoring
                 {
                     var timing = phase.source > 0 ? old[phase.source - 1] : new AttackPhaseTiming();
                     timing.animatorTag = state.tag;
+                    if (attack.IsSmash && i == phases.Count - 2)
+                        timing.motion = timing.motion as DiveMotion ?? new DiveMotion();
+                    else if (timing.motion == null || timing.motion is DiveMotion)
+                        timing.motion = attack.IsSmash ? new StationaryMotion() : new RootMotion();
                     additional.GetArrayElementAtIndex(i - 1).boxedValue = timing;
                 }
             }

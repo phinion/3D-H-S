@@ -64,7 +64,9 @@ namespace Attack
         public bool suspendGravity;
         [Tooltip("Downward speed during a ground smash. Zero disables the dive.")]
         [Min(0f)] public float smashSpeed;
-        public bool IsSmash => smashSpeed > 0f;
+        [Tooltip("Hold the penultimate phase until ground contact. Requires a dive and landing clip.")]
+        public bool groundSmash;
+        public bool IsSmash => groundSmash || smashSpeed > 0f;
         public bool isLauncher = false;
         [Tooltip("Vertical distance above the takeoff point, in world units.")]
         [Min(0f)] public float launchHeight = 4.5f;

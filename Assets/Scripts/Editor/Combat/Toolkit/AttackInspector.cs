@@ -43,19 +43,12 @@ namespace CombatAuthoring
             var impact = Field(hitboxes, "impactHitboxes", phase);
 
             var movement = Section("Movement", false);
-            foreach (string key in new[] { "forwardImpulse", "useRootY", "suspendGravity", "smashSpeed", "isLauncher" })
-                Field(movement, key);
-            var launch = new VisualElement { name = "launch-settings" };
-            movement.Add(launch);
-            Field(launch, "launchHeight");
-            Field(launch, "launchStart");
-            Field(launch, "launchDuration");
+            MotionEditor.Build(movement, phase);
 
             string impactPath = phase.propertyPath + ".damageOnImpact";
             void Visibility(SerializedObject obj)
             {
                 impact.style.display = obj.FindProperty(impactPath)?.boolValue == true ? DisplayStyle.Flex : DisplayStyle.None;
-                launch.style.display = obj.FindProperty("isLauncher").boolValue ? DisplayStyle.Flex : DisplayStyle.None;
             }
             Visibility(data);
             fields.Bind(data);

@@ -38,7 +38,7 @@ namespace CombatAuthoring
                     EditorGUILayout.LabelField("Opening state", setup.Original.Anim);
                 EditorGUILayout.PropertyField(setup.Data.FindProperty("priority"));
                 EditorGUILayout.PropertyField(setup.Data.FindProperty("requiredInputs"), true);
-                EditorGUILayout.PropertyField(setup.Data.FindProperty("smashSpeed"));
+                EditorGUILayout.PropertyField(setup.Data.FindProperty("groundSmash"));
                 setup.Data.ApplyModifiedProperties();
                 DrawSequence();
                 setup.Destination = EditorGUILayout.Popup("Return to", setup.Destination, new[] { "Idle", "Fall" });

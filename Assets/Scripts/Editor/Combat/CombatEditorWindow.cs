@@ -293,14 +293,7 @@ namespace CombatAuthoring
             GUILayout.Space(6);
             EditorGUILayout.PropertyField(data.FindProperty("requiredInputs"), true);
             movement = EditorGUILayout.Foldout(movement, "Movement", true);
-            if (movement)
-            {
-                foreach (string field in new[] { "forwardImpulse", "useRootY", "suspendGravity", "smashSpeed", "isLauncher" })
-                    EditorGUILayout.PropertyField(data.FindProperty(field));
-                if (data.FindProperty("isLauncher").boolValue)
-                    foreach (string field in new[] { "launchHeight", "launchStart", "launchDuration" })
-                        EditorGUILayout.PropertyField(data.FindProperty(field));
-            }
+            if (movement) MotionEditor.Draw(phase);
             EditorGUILayout.EndScrollView();
             EditorGUIUtility.labelWidth = previousWidth;
             GUILayout.EndArea();
