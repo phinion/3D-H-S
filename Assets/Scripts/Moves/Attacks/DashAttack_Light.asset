@@ -17,6 +17,7 @@ MonoBehaviour:
   priority: 30
   commitTime: 0
   timing:
+    motion: {rid: 10001}
     damage: {start: 0, end: 0.5008081}
     buffer: {start: 0.2, end: 1}
     combo: {start: 0.5008081, end: 1}
@@ -24,11 +25,16 @@ MonoBehaviour:
     movementCancel: {start: 0.5008081, end: 1}
     damageOnImpact: 0
   additionalPhases: []
-  forwardImpulse: 150
-  useRootY: 0
-  isLauncher: 0
   launchForceY: 0
   requiredInputs:
   - {fileID: 11400000, guid: a08a39cf049e43ca925e506be2fd120f, type: 2}
   - {fileID: 11400000, guid: 1495759a338380c49bd2839e5238eb82, type: 2}
   - {fileID: 11400000, guid: c234441fe5a375045a481b91eeddb4f6, type: 2}
+  references:
+    version: 2
+    RefIds:
+    - rid: 10001
+      type: {class: RootMotion, ns: Attack, asm: Assembly-CSharp}
+      data:
+        forwardImpulse: 150
+        useRootY: 0

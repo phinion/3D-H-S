@@ -17,6 +17,7 @@ MonoBehaviour:
   priority: 10
   commitTime: 0.2522727
   timing:
+    motion: {rid: 10001}
     damage: {start: 0.2522727, end: 0.7568182}
     buffer: {start: 0.3363636, end: 1}
     combo: {start: 0.7568182, end: 1}
@@ -24,9 +25,12 @@ MonoBehaviour:
     movementCancel: {start: 0, end: 0}
     damageOnImpact: 0
   additionalPhases: []
-  forwardImpulse: 0
-  useRootY: 0
-  suspendGravity: 1
   requiredInputs:
   - {fileID: 11400000, guid: 9b6a132192764d68aca56598639dbda8, type: 2}
   - {fileID: 11400000, guid: c234441fe5a375045a481b91eeddb4f6, type: 2}
+  references:
+    version: 2
+    RefIds:
+    - rid: 10001
+      type: {class: SuspendMotion, ns: Attack, asm: Assembly-CSharp}
+      data: {}

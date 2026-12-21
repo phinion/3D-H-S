@@ -55,6 +55,25 @@ namespace CombatAuthoring.Tests
         }
 
         [Test]
+        public void PhaseSettingsSurviveAssetReload()
+        {
+            foreach (var attack in AttackLibrary.Load())
+            {
+                using var data = new SerializedObject(attack);
+                var phases = new AttackPhases(data);
+                for (int i = 0; i < phases.Count; i++)
+                    Assert.IsNotNull(phases[i].FindPropertyRelative("motion").managedReferenceValue, attack.name);
+            }
+            var upper = (LaunchMotion)Move("UpperAttack").timing.motion;
+            Assert.AreEqual(4.5f, upper.height);
+            Assert.AreNotSame(upper.Create(null), upper.Create(null));
+            Assert.AreEqual(150f, ((RootMotion)Move("DashAttack_Heavy").timing.motion).forwardImpulse);
+            Assert.IsInstanceOf<SuspendMotion>(Move("Jump_Attack_Combo_1").timing.motion);
+            Assert.AreEqual(24f, ((DiveMotion)Move("G2Smash").DiveTiming.motion).speed);
+            Assert.IsInstanceOf<StationaryMotion>(Move("G2Smash").FinalTiming.motion);
+        }
+
+        [Test]
         public void SmashImpactBelongsToDive()
         {
             var move = Move("G2Smash");
