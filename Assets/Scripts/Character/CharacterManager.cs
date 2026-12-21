@@ -28,6 +28,7 @@ public class CharacterManager : MonoBehaviour
     public DefendState defendState { get; private set; }
     public DodgeState dodgeState { get; private set; }
     public DefeatedState defeatedState { get; private set; }
+    public HurtState hurtState { get; private set; }
     public CharacterHealth Health { get; private set; }
     public bool IsDefeated => ActiveState == defeatedState;
     // Raised after the defeated state is entered. Player-only parts such as lock-on listen here.
@@ -53,6 +54,7 @@ public class CharacterManager : MonoBehaviour
         dodgeState = new DodgeState(this, stateMachine, "dodge");
         defendState = new DefendState(this, stateMachine, "defend");
         defeatedState = new DefeatedState(this, stateMachine, "");
+        hurtState = new HurtState(this, stateMachine, "");
 
         jumpState = new JumpState(this, stateMachine, "jump");
         fallState = new FallState(this, stateMachine, "fall");
@@ -68,7 +70,17 @@ public class CharacterManager : MonoBehaviour
         HitPause = gameObject.AddComponent<Attack.HitPause>();
         hitbox.Confirmed += OnHit;
         Health = GetComponent<CharacterHealth>();
-        if (Health) Health.Defeated += Defeat;
+        if (Health)
+        {
+            Health.Defeated += Defeat;
+            Health.Hurt += Stagger;
+        }
+    }
+
+    // A hit strong enough to interrupt. The reaction moves the body right after this returns.
+    void Stagger(HitData hit)
+    {
+        if (!IsDefeated) stateMachine.ChangeState(hurtState);
     }
 
     // Leaving the current state cancels its attack, motion and holds. Buffered input is cleared by the state.
@@ -102,7 +114,11 @@ public class CharacterManager : MonoBehaviour
     private void OnDestroy()
     {
         if (hitbox) hitbox.Confirmed -= OnHit;
-        if (Health) Health.Defeated -= Defeat;
+        if (Health)
+        {
+            Health.Defeated -= Defeat;
+            Health.Hurt -= Stagger;
+        }
     }
 
     private void Update()

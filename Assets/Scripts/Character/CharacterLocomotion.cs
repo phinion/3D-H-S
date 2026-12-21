@@ -94,7 +94,7 @@ public class CharacterLocomotion : MonoBehaviour
         }
 
         HandleDragAndGravity();
-        if (jumpInProgress && !isGrounded && rb.useGravity)
+        if (jumpInProgress && !isGrounded && rb.useGravity && owner.ActiveState != owner.hurtState)
         {
             SteerJump();
             if (owner.ActiveState != owner.attackState) HandleRotation();
