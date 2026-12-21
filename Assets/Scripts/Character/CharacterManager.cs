@@ -16,6 +16,32 @@ public class CharacterManager : MonoBehaviour
     // The source of intent. States and movement read this, never the device.
     public ICharacterInput Input => input ??= inputManager;
     ICharacterInput input;
+    // Hands the character to another source of intent, for example an AI.
+    public void Possess(ICharacterInput source)
+    {
+        input?.ClearBuffered();
+        input = source;
+    }
+
+    [Header("Team")]
+    [SerializeField, Tooltip("Whose side this character is on. It decides who its attacks can hurt.")]
+    private HurtboxType team = HurtboxType.Player;
+    public HurtboxType Team => team;
+
+    // Friend or foe is only this: which hurtboxes it owns and which ones its hitbox may damage.
+    void ApplyTeam()
+    {
+        foreach (var box in GetComponentsInChildren<Hurtbox>(true))
+            if (box.Owner == gameObject) box.Type = team;
+        if (hitbox) hitbox.Targets = team == HurtboxType.Enemy ? HurtboxMask.Player | HurtboxMask.Ally : HurtboxMask.Enemy;
+        if (team != HurtboxType.Enemy) return;
+        // Lock-on and enemy sight look for this layer and tag.
+        int layer = LayerMask.NameToLayer("Enemies");
+        if (layer >= 0) gameObject.layer = layer;
+        gameObject.tag = "Enemy";
+        // Opponents slide past each other instead of standing on heads, the same as with practice targets.
+        if (locomotion && locomotion.rb) Attack.CharacterContacts.Register(locomotion.rb);
+    }
     [UnityEngine.Serialization.FormerlySerializedAs("playerLocamotion")] public CharacterLocomotion locomotion;
     public Animator anim;
 
@@ -66,6 +92,7 @@ public class CharacterManager : MonoBehaviour
         stateMachine.Initialize(idleState);
 
         hitbox = GetComponentInChildren<Hitbox>();
+        ApplyTeam();
         Feedback = gameObject.AddComponent<Attack.CombatFeedback>();
         HitPause = gameObject.AddComponent<Attack.HitPause>();
         hitbox.Confirmed += OnHit;
@@ -113,6 +140,7 @@ public class CharacterManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (team == HurtboxType.Enemy && locomotion && locomotion.rb) Attack.CharacterContacts.Unregister(locomotion.rb);
         if (hitbox) hitbox.Confirmed -= OnHit;
         if (Health)
         {

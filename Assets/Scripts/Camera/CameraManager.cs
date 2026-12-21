@@ -25,8 +25,10 @@ public class CameraManager : MonoBehaviour
     {
         instance = this;
 
-        inputManager = FindObjectOfType<InputManager>();
-        targetTransform = FindObjectOfType<CharacterManager>().transform;
+        // AI characters carry a switched-off InputManager. Follow the one a person is using.
+        foreach (var candidate in FindObjectsByType<InputManager>(FindObjectsSortMode.None))
+            if (candidate.enabled) inputManager = candidate;
+        if (inputManager) targetTransform = inputManager.transform;
     }
 
     public void HandleAllCameraMovement()
