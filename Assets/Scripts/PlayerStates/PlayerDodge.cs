@@ -4,6 +4,10 @@ public class PlayerDodge : PlayerState
 {
     Vector3 direction;
     float duration, speed, elapsed;
+    int spinHash;
+    bool spinStarted;
+    static readonly int Left = Animator.StringToHash("Left Dodge");
+    static readonly int Right = Animator.StringToHash("Right Dodge");
     public int InterruptedAttackHash { get; private set; }
 
 
@@ -37,6 +41,8 @@ public class PlayerDodge : PlayerState
         bool side = Mathf.Abs(local.x) >= Mathf.Abs(local.z);
         int clip = side ? (local.x < 0 ? 2 : 3) : (local.z > 0 ? 0 : 1);
         anim.SetInteger("comboCount", clip);
+        spinHash = side ? (local.x < 0 ? Left : Right) : 0;
+        spinStarted = false;
         duration = side ? body.spinDuration : body.rollDuration;
         speed = body.dodgeForce * (side ? body.spinSpeedMultiplier : 1);
         elapsed = 0;
@@ -54,9 +60,23 @@ public class PlayerDodge : PlayerState
 
     public override void LogicUpdate()
     {
-        if (elapsed < duration && !isAnimationFinished) return;
+        // The burst ends before the spin. Keep the final poses even after speed reaches zero.
+        if (spinHash != 0)
+        {
+            var state = anim.GetCurrentAnimatorStateInfo(0);
+            if (anim.IsInTransition(0) && anim.GetNextAnimatorStateInfo(0).shortNameHash == spinHash)
+                state = anim.GetNextAnimatorStateInfo(0);
+
+            if (state.shortNameHash == spinHash)
+            {
+                spinStarted = true;
+                if (state.normalizedTime < 1f && !isAnimationFinished) return;
+            }
+            else if (!spinStarted && elapsed < duration) return;
+        }
+        else if (elapsed < duration && !isAnimationFinished) return;
         bool moving = input.MovementInput != Vector2.zero;
-        anim.CrossFadeInFixedTime(moving ? "Base Layer.Move.Movement" : "Base Layer.Idle", 0.07f);
+        anim.CrossFadeInFixedTime(moving ? "Base Layer.Move.Movement" : "Base Layer.Idle", spinHash != 0 ? 0.1f : 0.07f);
         stateMachine.ChangeState(moving ? player.moveState : player.idleState);
     }
 
