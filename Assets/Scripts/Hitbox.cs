@@ -8,6 +8,7 @@ public class Hitbox : MonoBehaviour, IHitDetector
     [SerializeField] private HurtboxMask hurtboxMask = HurtboxMask.Enemy;
 
     private Collider[] overlaps = new Collider[16];
+    public AttackTiming Phase { get; set; }
     public IHitResponder HitResponder { get; set; }
 
     public void CheckHit() => CheckHit(null, transform);
@@ -118,7 +119,9 @@ public class Hitbox : MonoBehaviour, IHitDetector
 
         var hit = new HitData
         {
-            damage = HitResponder?.Damage ?? 0,
+            damage = Phase?.reaction?.damage > 0 ? Phase.reaction.damage : HitResponder?.Damage ?? 0,
+            attacker = (HitResponder as Component)?.transform,
+            reaction = Phase?.reaction,
             hitPoint = point,
             hitNormal = normal.sqrMagnitude > 0 ? normal.normalized : Vector3.up,
             hurtbox = hurtbox,

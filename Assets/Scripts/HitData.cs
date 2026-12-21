@@ -5,6 +5,15 @@ using UnityEngine;
 public class HitData
 {
     public int damage;
+    public Transform attacker;
+    public Attack.HitReaction reaction;
+    public Vector3 DirectionFrom(Vector3 target)
+    {
+        var delta = attacker ? target - attacker.position : -hitNormal;
+        delta.y = 0;
+        if (delta.sqrMagnitude < 0.0001f && attacker) delta = Vector3.ProjectOnPlane(attacker.forward, Vector3.up);
+        return delta.normalized;
+    }
     public Vector3 hitPoint;
     public Vector3 hitNormal;
     public IHurtbox hurtbox;

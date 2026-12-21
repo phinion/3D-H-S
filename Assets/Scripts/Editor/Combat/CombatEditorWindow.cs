@@ -292,6 +292,7 @@ namespace CombatAuthoring
                 EditorGUILayout.PropertyField(phase.FindPropertyRelative("impactHitboxes"), true);
             GUILayout.Space(6);
             EditorGUILayout.PropertyField(data.FindProperty("requiredInputs"), true);
+            EditorGUILayout.PropertyField(phase.FindPropertyRelative("reaction"), true);
             movement = EditorGUILayout.Foldout(movement, "Movement", true);
             if (movement) MotionEditor.Draw(phase);
             EditorGUILayout.EndScrollView();

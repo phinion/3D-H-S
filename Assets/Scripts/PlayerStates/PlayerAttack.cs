@@ -38,6 +38,7 @@ public class PlayerAttack : PlayerState
     {
         motion?.Exit();
         phase = next;
+        player.hitbox.Phase = next;
         motion = (next.motion ?? new Attack.RootMotion()).Create(player);
         motion.Enter();
     }
@@ -47,6 +48,7 @@ public class PlayerAttack : PlayerState
         base.Exit();
         motion?.Exit();
         motion = null;
+        player.hitbox.Phase = null;
         if (attack.IsSmash)
         {
             anim.SetBool("smashLanded", false);
