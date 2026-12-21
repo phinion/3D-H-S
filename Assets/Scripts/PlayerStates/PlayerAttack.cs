@@ -5,6 +5,7 @@ public class PlayerAttack : PlayerState
 
     private Attack.AttackExecution execution;
     private Attack.AttackSO attack => execution.Move;
+    private Attack.MotionDriver motion;
     private int attackHash;
     private AnimatorStateInfo ActiveAnimation => anim.IsInTransition(0)
         ? anim.GetNextAnimatorStateInfo(0)
@@ -50,19 +51,16 @@ public class PlayerAttack : PlayerState
             approachVelocity = Vector3.zero;
         }
 
-        if (ControlsGravity)
-        {
-            player.playerLocamotion.Suspend();
-        }
-        else
-        {
-            player.playerLocamotion.DashForward(attack.forwardImpulse);
-        }
+        motion = ControlsGravity ? null : new Attack.RootMotion
+            { forwardImpulse = attack.forwardImpulse, useRootY = attack.useRootY }.Create(player);
+        if (ControlsGravity) player.playerLocamotion.Suspend();
+        motion?.Enter();
     }
 
     public override void Exit()
     {
         base.Exit();
+        motion?.Exit();
         if (attack.IsSmash)
         {
             diving = false;
@@ -177,10 +175,7 @@ public class PlayerAttack : PlayerState
             approachVelocity = player.anim.velocity;
             approachVelocity.y = 0f;
         }
-        else if (!attack.IsSmash && !attack.suspendGravity)
-        {
-            player.playerLocamotion.RootAnimMove(player.anim.deltaPosition, attack.useRootY);
-        }
+        motion?.Animate();
 
         var state = ActiveAnimation;
         var timing = attack.TimingFor(state);
