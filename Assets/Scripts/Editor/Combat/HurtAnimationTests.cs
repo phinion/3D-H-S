@@ -28,10 +28,10 @@ namespace CombatAuthoring.Tests
         [Test]
         public void LightHitsUseSmallClipsAndHeavyFrontHitsUseBigOnes()
         {
-            Assert.AreEqual("Hurt Front Small A", HurtAnimations.Pick(HitSide.Front, new HitReaction { stun = 0.16f }, 0));
-            Assert.AreEqual("Hurt Front Small C", HurtAnimations.Pick(HitSide.Front, new HitReaction { stun = 0.16f }, 2));
-            Assert.AreEqual("Hurt Front Big B", HurtAnimations.Pick(HitSide.Front, new HitReaction { stun = 0.8f }, 1));
-            Assert.AreEqual("Hurt Back Small A", HurtAnimations.Pick(HitSide.Back, new HitReaction { stun = 0.8f }, 2), "Only the front has big clips");
+            Assert.AreEqual("Front Small A", HurtAnimations.Pick(HitSide.Front, new HitReaction { stun = 0.16f }, 0));
+            Assert.AreEqual("Front Small C", HurtAnimations.Pick(HitSide.Front, new HitReaction { stun = 0.16f }, 2));
+            Assert.AreEqual("Front Big B", HurtAnimations.Pick(HitSide.Front, new HitReaction { stun = 0.8f }, 1));
+            Assert.AreEqual("Back Small A", HurtAnimations.Pick(HitSide.Back, new HitReaction { stun = 0.8f }, 2), "Only the front has big clips");
         }
 
         [Test]
@@ -40,19 +40,19 @@ namespace CombatAuthoring.Tests
             for (int i = -5; i < 20; i++)
             {
                 var name = HurtAnimations.Pick(HitSide.Left, new HitReaction(), i);
-                Assert.That(name, Is.EqualTo("Hurt Left Small A").Or.EqualTo("Hurt Left Small B"));
+                Assert.That(name, Is.EqualTo("Left Small A").Or.EqualTo("Left Small B"));
             }
         }
 
         [Test]
         public void AirHitsOverrideDirection()
         {
-            Assert.AreEqual("Hurt Air", HurtAnimations.Pick(HitSide.Back, new HitReaction { air = AirResponse.Hold }, 0));
-            Assert.AreEqual("Hurt Slam", HurtAnimations.Pick(HitSide.Front, new HitReaction { air = AirResponse.Slam }, 0));
+            Assert.AreEqual("Air", HurtAnimations.Pick(HitSide.Back, new HitReaction { air = AirResponse.Hold }, 0));
+            Assert.AreEqual("Slam", HurtAnimations.Pick(HitSide.Front, new HitReaction { air = AirResponse.Slam }, 0));
         }
 
         [Test]
         public void MissingReactionFallsBackToASmallFrontClip() =>
-            Assert.AreEqual("Hurt Front Small A", HurtAnimations.Pick(HitSide.Front, null, 0));
+            Assert.AreEqual("Front Small A", HurtAnimations.Pick(HitSide.Front, null, 0));
     }
 }

@@ -8,7 +8,7 @@ public class HurtState : CharacterState
     int variant;
     bool knockedDown, gettingUp;
     float getUpStart;
-    static readonly int StandUpHash = Animator.StringToHash("Base Layer.Stand Up");
+    static readonly int StandUpHash = Animator.StringToHash("Base Layer.Hurt.Stand Up");
     const float GetUpTimeout = 3f;
 
     // Once a knockdown has hit the ground the character must stand all the way up. Nothing interrupts that.
@@ -50,7 +50,7 @@ public class HurtState : CharacterState
         {
             SetGettingUp(true);
             getUpStart = Time.time;
-            anim.CrossFadeInFixedTime("Base Layer.Stand Up", 0.1f, 0, 0f);
+            anim.CrossFadeInFixedTime("Base Layer.Hurt.Stand Up", 0.1f, 0, 0f);
             return;
         }
         Leave(exit);
@@ -108,10 +108,10 @@ public class HurtState : CharacterState
         var side = hit?.attacker
             ? HurtAnimations.SideOf(character.transform.forward, hit.attacker.position - character.transform.position)
             : HitSide.Front;
-        var path = "Base Layer." + HurtAnimations.Pick(side, hit?.reaction, variant++);
+        var path = "Base Layer.Hurt." + HurtAnimations.Pick(side, hit?.reaction, variant++);
         // A rig without the clip settles into idle, so the stagger still reads as a loss of control.
         playedClip = anim.HasState(0, Animator.StringToHash(path));
-        clipName = path.Substring("Base Layer.".Length);
+        clipName = path.Substring("Base Layer.Hurt.".Length);
         if (!playedClip) path = "Base Layer.Idle";
         anim.CrossFadeInFixedTime(path, 0.05f, 0, 0f);
     }

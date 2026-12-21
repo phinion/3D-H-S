@@ -26,15 +26,15 @@ namespace Enemies
         // Variant rotates through the clips for that hit so repeated hits do not look identical.
         public static string Pick(HitSide side, HitReaction reaction, int variant)
         {
-            if (reaction != null && reaction.air == AirResponse.Slam) return "Hurt Slam";
-            if (reaction != null && reaction.air != AirResponse.None) return "Hurt Air";
+            if (reaction != null && reaction.air == AirResponse.Slam) return "Slam";
+            if (reaction != null && reaction.air != AirResponse.None) return "Air";
             bool big = reaction != null && reaction.stun >= BigStun;
             switch (side)
             {
-                case HitSide.Back: return "Hurt Back Small " + Letter(variant, 2);
-                case HitSide.Left: return "Hurt Left Small " + Letter(variant, 2);
-                case HitSide.Right: return "Hurt Right Small " + Letter(variant, 2);
-                default: return big ? "Hurt Front Big " + Letter(variant, 2) : "Hurt Front Small " + Letter(variant, 3);
+                case HitSide.Back: return "Back Small " + Letter(variant, 2);
+                case HitSide.Left: return "Left Small " + Letter(variant, 2);
+                case HitSide.Right: return "Right Small " + Letter(variant, 2);
+                default: return big ? "Front Big " + Letter(variant, 2) : "Front Small " + Letter(variant, 3);
             }
         }
 
