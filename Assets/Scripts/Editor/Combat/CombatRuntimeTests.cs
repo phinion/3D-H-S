@@ -121,6 +121,44 @@ namespace CombatAuthoring.Tests
         }
 
         [Test]
+        public void LockSkipsOccludedTargetsAndCyclesVisibleEnemies()
+        {
+            var player = new GameObject("Player");
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var near = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var other = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                player.transform.position = new Vector3(500, 0, 500);
+                near.transform.position = player.transform.position + Vector3.forward * 6;
+                other.transform.position = near.transform.position + Vector3.right * 3;
+                wall.transform.position = player.transform.position + Vector3.forward * 3 + Vector3.up * 0.4f;
+                near.layer = other.layer = 9;
+                var targeting = player.AddComponent<EnemyLockOn>();
+                using var data = new SerializedObject(targeting);
+                data.FindProperty("targetLayers").intValue = 1 << 9;
+                data.ApplyModifiedPropertiesWithoutUndo();
+                typeof(EnemyLockOn).GetField("cam", System.Reflection.BindingFlags.NonPublic |
+                    System.Reflection.BindingFlags.Instance).SetValue(targeting, player.transform);
+                Physics.SyncTransforms();
+                targeting.TryTargetLock();
+                Assert.AreEqual(other.transform, targeting.currentTarget);
+                wall.SetActive(false);
+                targeting.Cycle(1);
+                Assert.AreEqual(near.transform, targeting.currentTarget);
+                near.SetActive(false);
+                Assert.IsFalse(targeting.enemyLocked);
+            }
+            finally
+            {
+                Object.DestroyImmediate(player);
+                Object.DestroyImmediate(near);
+                Object.DestroyImmediate(other);
+                Object.DestroyImmediate(wall);
+            }
+        }
+
+        [Test]
         public void SmashImpactBelongsToDive()
         {
             var move = Move("G2Smash");
