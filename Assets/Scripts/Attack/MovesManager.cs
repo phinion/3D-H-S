@@ -24,7 +24,26 @@ public class MovesManager : MonoBehaviour
 
     public void Initialize(PlayerManager owner) => player = owner;
 
-    public void DiscardBuffer() => buffered = null;
+    private AttackSO opening;
+    private bool openingInAir;
+    private float openingUntil;
+
+    public void DiscardBuffer()
+    {
+        buffered = opening = null;
+    }
+
+    // Landing recovery and the last part of a rise can accept the next opener.
+    // Resolve at press time so turning does not reinterpret the input.
+    public void BufferOpening(float seconds)
+    {
+        bool airborne = !player.playerLocamotion.isGrounded;
+        var candidate = ResolveOpening(airborne);
+        if (!candidate) return;
+        opening = candidate;
+        openingInAir = airborne;
+        openingUntil = Time.time + seconds;
+    }
 
     public void ResetAvailableMoves()
     {
@@ -55,11 +74,8 @@ public class MovesManager : MonoBehaviour
         return best;
     }
 
-    public bool TryStartAttack()
+    private AttackSO ResolveOpening(bool airborne)
     {
-        bool airborne = !player.playerLocamotion.isGrounded;
-        if (player.playerLocamotion.JumpPending || (airborne && !player.AirActions.CanAirCombo)) return false;
-
         AttackSO first = null;
         var presses = player.inputManager.AttackPresses;
         for (int i = 0; i < presses.Count; i++)
@@ -69,7 +85,16 @@ public class MovesManager : MonoBehaviour
             if (candidate != null && (first == null || candidate.priority >= first.priority))
                 first = candidate;
         }
-        if (first == null) return false;
+        return first;
+    }
+
+    public bool TryStartAttack()
+    {
+        bool airborne = !player.playerLocamotion.isGrounded;
+        if (player.playerLocamotion.JumpPending || (airborne && !player.AirActions.CanAirCombo)) return false;
+        var first = ResolveOpening(airborne);
+        if (!first && openingInAir == airborne && Time.time <= openingUntil) first = opening;
+        if (!first) return false;
 
         if (airborne) player.AirActions.StartAirCombo();
         if (CurrentAttack != null) ResetBranches();

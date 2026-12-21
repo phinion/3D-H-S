@@ -20,6 +20,7 @@ namespace Attack
 
             public Driver(PlayerManager player, LaunchMotion settings) : base(player) => this.settings = settings;
             public override bool AllowCorrection => !lifting;
+            public override bool CanBufferAirChain => lifting && !CanStartAirChain;
             public override bool CanStartAirChain => lifting && elapsed >= settings.duration;
 
             public override void Animate() => approach = Vector3.ProjectOnPlane(Player.anim.velocity, Vector3.up);

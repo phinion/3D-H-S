@@ -22,7 +22,7 @@ public class PlayerFall : PlayerState
     {
         if (!landing || !player.playerLocamotion.isGrounded) return;
         base.AnimationFinishTrigger();
-        stateMachine.ChangeState(player.idleState);
+        stateMachine.ChangeState(player.movesManager.TryStartAttack() ? player.attackState : player.idleState);
     }
 
     public override void Enter()
@@ -37,6 +37,7 @@ public class PlayerFall : PlayerState
 
         if (player.playerLocamotion.isGrounded)
         {
+            player.movesManager.BufferOpening(0.35f);
             if (!landing)
             {
                 landing = true;
@@ -60,6 +61,7 @@ public class PlayerFall : PlayerState
 
         if (landing)
         {
+            player.movesManager.DiscardBuffer();
             landing = false;
             anim.SetBool(animBoolName, true);
         }

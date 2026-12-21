@@ -49,6 +49,7 @@ public class PlayerAttack : PlayerState
         base.Exit();
         motion?.Exit();
         motion = null;
+        player.movesManager.DiscardBuffer();
         player.hitbox.Phase = null;
         player.Feedback.EndSwing();
         if (attack.IsSmash)
@@ -140,6 +141,9 @@ public class PlayerAttack : PlayerState
         if (timing != phase) BeginPhase(timing);
         bool grounded = player.playerLocamotion.isGrounded;
         bool inStartup = timing == attack.timing && progress < attack.commitTime;
+        if (!grounded && motion.CanBufferAirChain && timing.buffer.Contains(progress))
+            moves.BufferOpening(0.15f);
+
         if (motion.CanStartAirChain &&
             !grounded && timing.combo.Contains(progress) && moves.TryStartAttack())
         {
