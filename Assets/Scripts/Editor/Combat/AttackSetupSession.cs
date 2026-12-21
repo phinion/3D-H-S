@@ -41,7 +41,7 @@ namespace CombatAuthoring
             if (audition && phaseIndex >= 0 && phaseIndex < Phases.Count) Phases[phaseIndex].clip = audition;
             var existing = animations.Resolve(Draft.Anim, false);
             Manual = !create && existing && !AttackAnimatorBuilder.IsGenerated(Controller, source);
-            Destination = Draft.FinalTiming.motion is LaunchMotion or SuspendMotion && !Draft.IsSmash ? 1 : 0;
+            Destination = (Draft.FinalTiming.motion is LaunchMotion or SuspendMotion) && !Draft.IsSmash ? 1 : 0;
             if (source)
             {
                 int lastIndex = Phases.Count - 1;

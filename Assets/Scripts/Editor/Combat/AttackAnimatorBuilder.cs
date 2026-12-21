@@ -114,7 +114,7 @@ namespace CombatAuthoring
                     timing.animatorTag = state.tag;
                     if (attack.IsSmash && i == phases.Count - 2)
                         timing.motion = timing.motion as DiveMotion ?? new DiveMotion();
-                    else if (timing.motion == null || timing.motion is DiveMotion)
+                    else if (timing.motion == null || timing.motion is DiveMotion || (attack.IsSmash && phase.source < 0))
                         timing.motion = attack.IsSmash ? new StationaryMotion() : new RootMotion();
                     additional.GetArrayElementAtIndex(i - 1).boxedValue = timing;
                 }

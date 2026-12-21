@@ -10,7 +10,6 @@ public class PlayerAttack : PlayerState
         ? anim.GetNextAnimatorStateInfo(0)
         : anim.GetCurrentAnimatorStateInfo(0);
 
-
     private Attack.AttackTiming phase;
 
     public PlayerAttack(PlayerManager _player, PlayerStateMachine _stateMachine, string _animBoolName) : base(_player, _stateMachine, _animBoolName)
@@ -39,7 +38,7 @@ public class PlayerAttack : PlayerState
     {
         motion?.Exit();
         phase = next;
-        motion = attack.CreateMotion(next, player);
+        motion = (next.motion ?? new Attack.RootMotion()).Create(player);
         motion.Enter();
     }
 
@@ -83,7 +82,6 @@ public class PlayerAttack : PlayerState
         }
     }
 
-
     public override void PhysicsUpdate()
     {
         base.PhysicsUpdate();
@@ -98,7 +96,6 @@ public class PlayerAttack : PlayerState
 
     public override void OnAnimatorMove()
     {
-
         var state = ActiveAnimation;
         var timing = attack.TimingFor(state);
         if (timing == null)
