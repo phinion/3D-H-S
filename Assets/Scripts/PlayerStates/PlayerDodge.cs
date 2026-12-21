@@ -77,7 +77,7 @@ public class PlayerDodge : PlayerState
             else if (!clipStarted && elapsed < duration) return;
         }
         else if (elapsed < duration && !isAnimationFinished) return;
-        bool moving = input.MovementInput != Vector2.zero;
+        bool moving = input.Move != Vector3.zero;
         float blend = fullClipHash == 0 ? 0.07f : 0.1f;
         if (!moving && fullClipHash == Front) blend = 0.16f;
         anim.CrossFadeInFixedTime(moving ? "Base Layer.Move.Movement" : "Base Layer.Idle", blend);

@@ -92,13 +92,13 @@ public class PlayerMove : PlayerState
         {
             stateMachine.ChangeState(player.defendState);
         }
-        else if (input.MovementInput == Vector2.zero && transitionToIdle == false)
+        else if (input.Move == Vector3.zero && transitionToIdle == false)
         {
             player.anim.SetBool(animBoolName, false);
             UseRootAnim = true;
             transitionToIdle = true;
         }
-        else if (input.MovementInput != Vector2.zero && UseRootAnim == true)
+        else if (input.Move != Vector3.zero && UseRootAnim == true)
         {
             player.anim.SetBool(animBoolName, true);
             UseRootAnim = false;

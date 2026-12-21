@@ -31,6 +31,8 @@ public class InputManager : MonoBehaviour, ICharacterInput
     MovesManager movesManager;
 
     EnemyLockOn enemyTargetting;
+    PlayerManager character;
+    Transform cameraObject;
 
 
     public float cameraInputX;
@@ -48,6 +50,29 @@ public class InputManager : MonoBehaviour, ICharacterInput
             float y = Mathf.Abs(verticalInput) > movementInputDeadZone ? verticalInput : 0f;
             return new Vector2(x, y);
         }
+    }
+    // Stick input turned into a world direction. A lock-on keeps the yaw from when the stick was first held.
+    public Vector3 Move
+    {
+        get
+        {
+            var stick = MovementInput;
+            if (stick == Vector2.zero || !cameraObject) return Vector3.zero;
+            float yaw = cameraObject.eulerAngles.y;
+            if (enemyTargetting && character && character.ActiveState == character.moveState &&
+                enemyTargetting.MovementYaw is float heldYaw)
+                yaw = heldYaw;
+            return Quaternion.Euler(0, yaw, 0) * Vector3.ClampMagnitude(new Vector3(stick.x, 0, stick.y), 1f);
+        }
+    }
+    public Transform Target => enemyTargetting && enemyTargetting.CanTrack ? enemyTargetting.currentTarget : null;
+
+    Vector2 CharacterRelative(Vector2 input)
+    {
+        if (!cameraObject) return input.normalized;
+        var relativeYaw = cameraObject.eulerAngles.y - transform.eulerAngles.y;
+        var localDirection = Quaternion.AngleAxis(relativeYaw, Vector3.up) * new Vector3(input.x, 0f, input.y);
+        return new Vector2(localDirection.x, localDirection.z).normalized;
     }
     public Vector2 CameraInput => new Vector2(cameraInputX, cameraInputY);
 
@@ -101,6 +126,8 @@ public class InputManager : MonoBehaviour, ICharacterInput
         movesManager = GetComponent<MovesManager>();
 
         enemyTargetting = GetComponent<EnemyLockOn>();
+        character = GetComponent<PlayerManager>();
+        if (Camera.main) cameraObject = Camera.main.transform;
     }
 
     [SerializeField] Key cursorToggle = Key.F2;
@@ -216,7 +243,7 @@ public class InputManager : MonoBehaviour, ICharacterInput
         Vector2 direction = playerControls.PlayerMovement.Movement.ReadValue<Vector2>();
         if (Mathf.Abs(direction.x) <= movementInputDeadZone) direction.x = 0f;
         if (Mathf.Abs(direction.y) <= movementInputDeadZone) direction.y = 0f;
-        Vector2 localDirection = playerLocamotion.GetCharacterRelativeDirection(direction);
+        Vector2 localDirection = CharacterRelative(direction);
         presses.Add(new AttackPress(button, localDirection, playerControls.PlayerMovement.Run.IsPressed(),
             playerControls.PlayerCombat.Dodge.IsPressed(), !playerLocamotion.isGrounded));
     }

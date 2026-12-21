@@ -30,7 +30,7 @@ public class PlayerFall : PlayerState
         if (input.ConsumeDodge()) stateMachine.ChangeState(player.dodgeState);
         else if (player.movesManager.TryStartAttack()) stateMachine.ChangeState(player.attackState);
         else if (input.Jump) stateMachine.ChangeState(player.jumpState);
-        else if (input.MovementInput != Vector2.zero)
+        else if (input.Move != Vector3.zero)
         {
             anim.CrossFadeInFixedTime("Base Layer.Move.Movement", 0.08f, 0, 0);
             stateMachine.ChangeState(player.moveState);

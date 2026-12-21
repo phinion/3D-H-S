@@ -9,8 +9,6 @@ public class PlayerLocamotion : MonoBehaviour
 
     PlayerManager owner;
     AnimatorManager animatorManager;
-    EnemyLockOn enemyTargetting;
-    Transform cameraObject;
 
     [Header("Movement Settings")] public float walkingSpeed = 3f;
     public float movementSpeed = 7f;
@@ -64,9 +62,6 @@ public class PlayerLocamotion : MonoBehaviour
         owner = GetComponent<PlayerManager>();
         animatorManager = GetComponentInChildren<AnimatorManager>();
         rb = GetComponent<Rigidbody>();
-        cameraObject = Camera.main.transform;
-
-        enemyTargetting = GetComponent<EnemyLockOn>();
     }
 
     int groundMask;
@@ -139,20 +134,12 @@ public class PlayerLocamotion : MonoBehaviour
         HandleRotation();
     }
 
-    public Vector2 GetCharacterRelativeDirection(Vector2 input)
-    {
-        var relativeYaw = cameraObject.eulerAngles.y - transform.eulerAngles.y;
-        var localDirection = Quaternion.AngleAxis(relativeYaw, Vector3.up) * new Vector3(input.x, 0f, input.y);
-        return new Vector2(localDirection.x, localDirection.z).normalized;
-    }
-
+    // The input source already speaks world space, so nothing here knows about cameras or lock-on.
     public Vector3 GetNormalizedMoveDirection()
     {
-        var input = new Vector3(owner.Input.MovementInput.x, 0, owner.Input.MovementInput.y);
-        float yaw = cameraObject.eulerAngles.y;
-        if (enemyTargetting && owner.ActiveState == owner.moveState && enemyTargetting.MovementYaw is float heldYaw)
-            yaw = heldYaw;
-        return Quaternion.Euler(0, yaw, 0) * input.normalized;
+        var move = owner.Input.Move;
+        move.y = 0;
+        return move.normalized;
     }
 
     #region Movement and Rotation given input
@@ -202,8 +189,9 @@ public class PlayerLocamotion : MonoBehaviour
 
     public bool FaceLock()
     {
-        if (!enemyTargetting || !enemyTargetting.CanTrack) return false;
-        var offset = enemyTargetting.currentTarget.position - rb.position;
+        var target = owner.Input.Target;
+        if (!target) return false;
+        var offset = target.position - rb.position;
         TurnTowards(Vector3.ProjectOnPlane(offset, Vector3.up));
         return true;
     }
@@ -229,8 +217,7 @@ public class PlayerLocamotion : MonoBehaviour
         rb.MovePosition(rb.position + correction.normalized * distance);
     }
 
-    public Transform AttackTarget => assistLockedAttacks && enemyTargetting && enemyTargetting.CanTrack
-        ? enemyTargetting.currentTarget : null;
+    public Transform AttackTarget => assistLockedAttacks ? owner.Input.Target : null;
 
     private void TurnTowards(Vector3 targetDirection)
     {
@@ -326,7 +313,7 @@ public class PlayerLocamotion : MonoBehaviour
 
     private void SteerJump()
     {
-        var strength = Mathf.Clamp01(owner.Input.MovementInput.magnitude);
+        var strength = Mathf.Clamp01(owner.Input.Move.magnitude);
         if (strength == 0f)
         {
             return;

@@ -6,7 +6,10 @@ using UnityEngine;
 // states and movement never know which.
 public interface ICharacterInput
 {
-    Vector2 MovementInput { get; }
+    // World-space direction to move in, length 0 to 1. The source resolves cameras or paths itself.
+    Vector3 Move { get; }
+    // Who to face and track while fighting. Null when there is nobody.
+    Transform Target { get; }
     bool Run { get; }
     bool Walk { get; }
     bool Jump { get; }
