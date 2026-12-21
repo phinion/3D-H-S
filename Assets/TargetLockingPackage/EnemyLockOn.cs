@@ -141,6 +141,33 @@ public class EnemyLockOn : MonoBehaviour
         Select(candidates[i < 0 ? 0 : (i + direction + candidates.Count) % candidates.Count]);
     }
 
+    // Moves the lock to the nearest visible target on one side of the current one, as seen from the camera.
+    // Does nothing when nothing is there, so a stray flick never drops the lock.
+    public void Switch(int side)
+    {
+        if (!enemyLocked || side == 0) return;
+        Scan();
+        float from = Bearing(currentTarget);
+        Transform best = null;
+        float bestGap = float.PositiveInfinity;
+        foreach (var candidate in candidates)
+        {
+            if (candidate == currentTarget) continue;
+            float gap = Mathf.DeltaAngle(from, Bearing(candidate)) * Mathf.Sign(side);
+            if (gap <= 1f || gap >= bestGap) continue;
+            bestGap = gap;
+            best = candidate;
+        }
+        if (best) Select(best);
+    }
+
+    // Horizontal angle of a target as the camera sees it, positive to the right.
+    float Bearing(Transform target)
+    {
+        var local = cam.InverseTransformPoint(AimPoint(target));
+        return Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
+    }
+
     void Scan()
     {
         candidates.Clear();
@@ -160,8 +187,9 @@ public class EnemyLockOn : MonoBehaviour
 
     bool Blocked(Transform target)
     {
+        // Look at the body, not the pivot: a character's pivot sits on the ground, so a ray to it grazes the floor.
         var start = transform.position + Vector3.up * 0.85f;
-        var ray = target.position - start;
+        var ray = AimPoint(target) - start;
         int count = Physics.RaycastNonAlloc(start, ray.normalized, contacts, ray.magnitude,
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)

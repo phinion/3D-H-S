@@ -275,7 +275,42 @@ public class InputManager : MonoBehaviour, ICharacterInput
                 enemyTargetting.Cycle(1);
             else if (Gamepad.current?.dpad.left.wasPressedThisFrame == true)
                 enemyTargetting.Cycle(-1);
+            else
+                HandleTargetSwipe();
         }
+        else
+        {
+            swipe = 0;
+            stickReady = true;
+        }
+    }
+
+    [Header("Target switching")]
+    [SerializeField, Min(1), Tooltip("Mouse movement in pixels, gathered over a short moment, that counts as a swipe.")]
+    private float mouseSwipeDistance = 120f;
+    [SerializeField, Range(0.1f, 1), Tooltip("Right stick push that counts as a flick.")]
+    private float stickFlick = 0.85f;
+    [SerializeField, Min(0)] private float swipeCooldown = 0.35f;
+    float swipe, nextSwipe;
+    bool stickReady = true;
+
+    // While locked on, a sideways swipe of the mouse or flick of the right stick picks the next target that way.
+    void HandleTargetSwipe()
+    {
+        float stick = Gamepad.current != null ? Gamepad.current.rightStick.x.ReadValue() : 0f;
+        if (Mathf.Abs(stick) < 0.4f) stickReady = true;
+        float mouse = captureMouse && Mouse.current != null ? Mouse.current.delta.x.ReadValue() : 0f;
+        // Slow drift decays away; a quick sweep adds up past the threshold.
+        swipe = Mathf.MoveTowards(swipe, 0f, 200f * Time.deltaTime) + mouse;
+        if (Time.time < nextSwipe) return;
+
+        int side = 0;
+        if (stickReady && Mathf.Abs(stick) >= stickFlick) { side = stick > 0 ? 1 : -1; stickReady = false; }
+        else if (Mathf.Abs(swipe) >= mouseSwipeDistance) side = swipe > 0 ? 1 : -1;
+        if (side == 0) return;
+        swipe = 0;
+        nextSwipe = Time.time + swipeCooldown;
+        enemyTargetting.Switch(side);
     }
 
     private void HandleMovementInput()
