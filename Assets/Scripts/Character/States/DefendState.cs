@@ -72,7 +72,14 @@ public class DefendState : CharacterState
 
         if (input.Defend) return;
         character.anim.SetInteger("comboCount", 1);
-        if (releasedAt < 0) releasedAt = Time.time;
+        if (releasedAt < 0)
+        {
+            // Lower the guard now, whichever part of it is playing. Waiting for the controller to reach the loop
+            // first leaves a quick tap holding the guard, because this state can end before that happens.
+            releasedAt = Time.time;
+            character.anim.CrossFadeInFixedTime("Base Layer.Defend.Guard End", 0.08f, 0, 0f);
+            return;
+        }
         var info = character.anim.GetCurrentAnimatorStateInfo(0);
         bool ending = info.IsName("Guard End") && !character.anim.IsInTransition(0);
         // Holding a direction while the guard lowers lets the walk take over once most of the clip has shown,
@@ -83,8 +90,12 @@ public class DefendState : CharacterState
             stateMachine.ChangeState(character.moveState);
             return;
         }
-        bool lowered = (ending && info.normalizedTime >= 0.9f) || info.IsName("Idle");
-        if (lowered || Time.time - releasedAt > LowerTimeout) stateMachine.ChangeState(character.idleState);
+        bool lowered = ending && info.normalizedTime >= 0.9f;
+        if (lowered || Time.time - releasedAt > LowerTimeout)
+        {
+            character.anim.CrossFadeInFixedTime("Base Layer.Idle", 0.12f, 0, 0);
+            stateMachine.ChangeState(character.idleState);
+        }
     }
     
     public override void OnAnimatorMove()
