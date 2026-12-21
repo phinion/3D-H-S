@@ -16,7 +16,9 @@ namespace Enemies
             foreach (var target in encounter.Targets)
             {
                 if (!target) continue;
-                Bar(target.name, target.Vitals, ref y, target.IsDefeated ? "DEFEATED" : null);
+                var enemy = target.GetComponent<EnemyController>();
+                string note = target.IsDefeated ? "DEFEATED" : enemy ? $"{enemy.State} {enemy.Stage}" : null;
+                Bar(target.name, target.Vitals, ref y, note);
             }
             GUI.Label(new Rect(10, y, 360, 22), "R: reset fight   F2: release cursor");
         }
