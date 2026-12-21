@@ -3,9 +3,8 @@ using UnityEngine;
 public class PlayerAttack : PlayerState
 {
 
-    private Attack.AttackTiming sampledTiming;
-    private float lastSample;
-    private Attack.AttackSO attack;
+    private Attack.AttackExecution execution;
+    private Attack.AttackSO attack => execution.Move;
     private int attackHash;
     private AnimatorStateInfo ActiveAnimation => anim.IsInTransition(0)
         ? anim.GetNextAnimatorStateInfo(0)
@@ -30,11 +29,10 @@ public class PlayerAttack : PlayerState
     public override void Enter()
     {
         player.objectsHit.Clear();
-        attack = player.movesManager.BeginSelected();
+        execution = new Attack.AttackExecution(player.movesManager.BeginSelected());
         anim.SetInteger("comboCount", player.movesManager.ComboIndex);
         if (!string.IsNullOrEmpty(attack.Anim)) anim.CrossFade(attack.Anim, 0.1f, 0, 0f);
         attackHash = Animator.StringToHash(attack.Anim);
-        sampledTiming = null;
         base.Enter();
         anim.SetBool("jump", false);
         anim.SetBool("fall", false);
@@ -200,23 +198,7 @@ public class PlayerAttack : PlayerState
         }
 
         float progress = Mathf.Clamp01(state.normalizedTime);
-        float previous = sampledTiming == timing ? lastSample : -1f;
-        sampledTiming = timing;
-        lastSample = progress;
-        
-        if (timing.hitboxes == null || timing.hitboxes.Length == 0)
-        {
-            if (timing.damage.ShouldSample(previous, progress)) player.hitbox.CheckHit();
-            return;
-        }
-
-        foreach (var shape in timing.hitboxes)
-        {
-            if (shape.DamageWindowFor(timing.damage).ShouldSample(previous, progress))
-            {
-                player.hitbox.CheckShape(shape, player.transform);
-            }
-        }
+        execution.Sample(timing, progress, player.hitbox, player.transform);
     }
 
     public override void LogicUpdate()
@@ -228,8 +210,7 @@ public class PlayerAttack : PlayerState
         var timing = attack.TimingFor(state);
         float progress = Mathf.Clamp01(state.normalizedTime);
         // Clips without a finish event can reach the end or already be blending out.
-        if ((timing == attack.FinalTiming && progress >= 1f) ||
-            (timing == null && (ControlsGravity || sampledTiming == attack.FinalTiming)))
+        if (execution.Finished(timing, progress, ControlsGravity))
         {
             AnimationFinishTrigger();
             return;
