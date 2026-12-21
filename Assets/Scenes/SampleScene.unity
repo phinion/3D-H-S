@@ -6093,7 +6093,7 @@ MonoBehaviour:
   eyeHeight: 1.4
   targetHeight: 1
   sightInterval: 0.1
-  despawnDelay: 1.5
+  despawnDelay: 0
 --- !u!1001 &1271477686
 PrefabInstance:
   m_ObjectHideFlags: 0

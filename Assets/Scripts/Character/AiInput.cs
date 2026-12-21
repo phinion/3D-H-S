@@ -21,7 +21,7 @@ public sealed class AiInput : MonoBehaviour, ICharacterInput
     [SerializeField, Min(0), Tooltip("Seconds between sight checks. Memory still bridges the gaps.")]
     private float sightInterval = 0.1f;
     [SerializeField, Min(0), Tooltip("Seconds a defeated character stays before it switches off. Zero keeps it.")]
-    private float despawnDelay = 1.5f;
+    private float despawnDelay;
 
     readonly List<AttackPress> presses = new List<AttackPress>(1);
     // Built in Init: Unity forbids creating a NavMeshPath while a component is being constructed.
@@ -97,6 +97,8 @@ public sealed class AiInput : MonoBehaviour, ICharacterInput
         brain.Defeat();
         presses.Clear();
         move = Vector3.zero;
+        // A body left in the scene must not be something to lock onto or something the AI still counts as a threat.
+        gameObject.layer = 0;
         if (despawnDelay > 0) Invoke(nameof(Despawn), despawnDelay);
     }
 
