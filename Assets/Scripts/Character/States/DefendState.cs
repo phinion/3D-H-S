@@ -8,6 +8,8 @@ public class DefendState : CharacterState
     {
     }
 
+    public float StartTime => startTime;
+
     public override void AnimationFinishTrigger()
     {
         base.AnimationFinishTrigger();

@@ -60,6 +60,17 @@ public class CharacterManager : MonoBehaviour, Attack.IDefender
     // Raised after the defeated state is entered. Player-only parts such as lock-on listen here.
     public event System.Action Defeated;
 
+    [Header("Defending")]
+    [SerializeField] private Attack.GuardSettings guardSettings = new Attack.GuardSettings();
+    Attack.GuardMeter guardMeter;
+    public Attack.GuardMeter GuardMeter => guardMeter ??= new Attack.GuardMeter(guardSettings);
+    public Attack.GuardSettings GuardSettings => guardSettings;
+
+    // Guard is up only while the character is holding it, not while the lowering animation plays out.
+    public Attack.GuardState Guard => ActiveState == defendState && Input.Defend
+        ? new Attack.GuardState(true, Time.time - defendState.StartTime, transform.position, transform.forward, guardSettings, GuardMeter)
+        : Attack.GuardState.None;
+
     [Header("Attacking")]
     [SerializeField] private int damage = 10;
     [HideInInspector] public Hitbox hitbox;
@@ -167,6 +178,7 @@ public class CharacterManager : MonoBehaviour, Attack.IDefender
 
     private void Update()
     {
+        guardMeter?.Tick(Time.deltaTime);
         if (HitPause && HitPause.Active) return;
         Input.HandleAllInput();
         stateMachine.CurrentState.LogicUpdate();

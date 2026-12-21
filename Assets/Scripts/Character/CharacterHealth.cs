@@ -66,16 +66,52 @@ public class CharacterHealth : MonoBehaviour, ICombatTarget, IDamageable
 
     public void Response(HitData hit)
     {
-        Resolved?.Invoke(HitOutcome.Hit, hit);
-        if (Vitals.Take(hit.damage))
+        defender ??= GetComponent<IDefender>();
+        var guard = defender?.Guard ?? GuardState.None;
+        var outcome = GuardResolver.Resolve(guard, hit.reaction?.bypass ?? DefenseBypass.None,
+            hit.attacker ? hit.attacker.position : guard.Position, hit.damage);
+        Resolved?.Invoke(outcome, hit);
+        switch (outcome)
+        {
+            case HitOutcome.Parried:
+                // The swing is turned back on its owner. Nothing reaches the defender.
+                StaggerAttacker(hit, guard.Settings.parryStun);
+                return;
+            case HitOutcome.Blocked:
+                Land(hit, GuardResolver.Chip(guard, hit.damage), stagger: false);
+                return;
+            case HitOutcome.GuardBroken:
+                hit.reaction = new HitReaction { damage = 0, stun = guard.Settings.breakStun, strength = int.MaxValue, knockback = 0.6f };
+                Land(hit, GuardResolver.Chip(guard, hit.damage), stagger: true);
+                return;
+        }
+        Land(hit, hit.damage, stagger: true);
+    }
+
+    void Land(HitData hit, int damage, bool stagger)
+    {
+        if (Vitals.Take(damage))
         {
             reactor?.Reset();
             Defeated?.Invoke();
             return;
         }
-        if (!Reactor.Accepts(hit)) return;
+        if (!stagger || !Reactor.Accepts(hit)) return;
         Hurt?.Invoke(hit);
         Reactor.Apply(hit);
+    }
+
+    // Throws the attacker off balance with a hit of the defender's making.
+    void StaggerAttacker(HitData hit, float seconds)
+    {
+        if (!hit.attacker || !hit.attacker.TryGetComponent<CharacterHealth>(out var attackerHealth)) return;
+        attackerHealth.Response(new HitData
+        {
+            attacker = transform,
+            hitPoint = hit.hitPoint,
+            hitNormal = -hit.hitNormal,
+            reaction = new HitReaction { damage = 0, stun = seconds, strength = int.MaxValue, knockback = 1.2f }
+        });
     }
 
     public void Pause(float seconds) => Reactor.Pause(seconds);

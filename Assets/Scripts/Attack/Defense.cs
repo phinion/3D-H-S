@@ -21,6 +21,7 @@ namespace Attack
     public interface IDefender
     {
         DefenseState Defense { get; }
+        GuardState Guard => GuardState.None;
     }
 
     // Normalized time through a dodge, so authored windows work for any dodge length.
