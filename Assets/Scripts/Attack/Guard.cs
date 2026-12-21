@@ -24,6 +24,10 @@ namespace Attack
         public float breakStun = 1f;
         [Min(0), Tooltip("How long a parry leaves the attacker staggered.")]
         public float parryStun = 0.9f;
+        [Min(0), Tooltip("Damage the parry riposte deals. It lands like a heavy attack.")]
+        public int parryDamage = 12;
+        [Min(0), Tooltip("How far the riposte throws the attacker back.")]
+        public float parryKnockback = 3.5f;
     }
 
     // Blocking resource. Pure data and arithmetic, so the rules can be tested without a scene.

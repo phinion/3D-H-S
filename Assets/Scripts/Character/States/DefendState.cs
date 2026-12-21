@@ -21,7 +21,22 @@ public class DefendState : CharacterState
     {
         base.Enter();
         releasedAt = -1f;
+        Parrying = false;
     }
+
+    public bool Parrying { get; private set; }
+    float parryStart;
+
+    // The parry is an attack of its own: it plays the riposte instead of settling into the guard loop.
+    public void BeginParry()
+    {
+        Parrying = true;
+        parryStart = Time.time;
+        character.anim.CrossFadeInFixedTime("Base Layer.Defend.Counter A", 0.04f, 0, 0f);
+    }
+
+    // A blocked hit flinches the guard briefly and settles back into the loop.
+    public void Flinch() => character.anim.CrossFadeInFixedTime("Base Layer.Defend.Guard Accept", 0.04f, 0, 0f);
 
     float releasedAt = -1f;
     // The lowering clip normally ends the state through an animation event. The Grruzam clips have none,
@@ -39,6 +54,13 @@ public class DefendState : CharacterState
     public override void LogicUpdate()
     {
         base.LogicUpdate();
+        if (Parrying)
+        {
+            var riposte = character.anim.GetCurrentAnimatorStateInfo(0);
+            bool done = riposte.IsName("Counter A") && !character.anim.IsInTransition(0) && riposte.normalizedTime >= 0.9f;
+            if (done || Time.time - parryStart > 1.5f) stateMachine.ChangeState(character.idleState);
+            return;
+        }
 
         if (input.Defend) return;
         character.anim.SetInteger("comboCount", 1);

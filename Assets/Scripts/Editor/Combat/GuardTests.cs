@@ -198,6 +198,7 @@ namespace CombatAuthoring.Tests
                 Assert.AreEqual(0, health.Vitals.Taken);
                 Assert.AreEqual(1, attackerHurts);
                 Assert.IsTrue(attackerHealth.Disabled);
+                Assert.AreEqual(settings.parryDamage, attackerHealth.Vitals.Taken, "The riposte hurts like a heavy attack");
             }
             finally { Object.DestroyImmediate(actor); Object.DestroyImmediate(enemy); }
         }

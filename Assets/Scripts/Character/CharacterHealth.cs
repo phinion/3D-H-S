@@ -78,7 +78,7 @@ public class CharacterHealth : MonoBehaviour, ICombatTarget, IDamageable
         {
             case HitOutcome.Parried:
                 // The swing is turned back on its owner. Nothing reaches the defender.
-                StaggerAttacker(hit, guard.Settings.parryStun);
+                StaggerAttacker(hit, guard.Settings);
                 return;
             case HitOutcome.Blocked:
                 Land(hit, GuardResolver.Chip(guard, hit.damage), stagger: false);
@@ -105,17 +105,22 @@ public class CharacterHealth : MonoBehaviour, ICombatTarget, IDamageable
     }
 
     // Throws the attacker off balance with a hit of the defender's making.
-    void StaggerAttacker(HitData hit, float seconds)
+    // The riposte lands like a heavy attack: it hurts, throws the attacker back and stuns it.
+    void StaggerAttacker(HitData hit, GuardSettings settings)
     {
         if (!hit.attacker || !hit.attacker.TryGetComponent<CharacterHealth>(out var attackerHealth)) return;
         attackerHealth.Response(new HitData
         {
+            damage = settings.parryDamage,
             attacker = transform,
             hitPoint = hit.hitPoint,
             hitNormal = -hit.hitNormal,
-            reaction = new HitReaction { damage = 0, stun = seconds, strength = int.MaxValue, knockback = 1.2f }
+            reaction = new HitReaction { damage = settings.parryDamage, stun = settings.parryStun, strength = int.MaxValue, knockback = settings.parryKnockback }
         });
+        attackerHealth.Pause(ParryHitStop);
     }
+
+    public const float ParryHitStop = 0.12f;
 
     public void Pause(float seconds) => Reactor.Pause(seconds);
 

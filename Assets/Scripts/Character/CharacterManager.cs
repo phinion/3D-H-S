@@ -67,7 +67,7 @@ public class CharacterManager : MonoBehaviour, Attack.IDefender
     public Attack.GuardSettings GuardSettings => guardSettings;
 
     // Guard is up only while the character is holding it, not while the lowering animation plays out.
-    public Attack.GuardState Guard => ActiveState == defendState && Input.Defend
+    public Attack.GuardState Guard => ActiveState == defendState && Input.Defend && !defendState.Parrying
         ? new Attack.GuardState(true, Time.time - defendState.StartTime, transform.position, transform.forward, guardSettings, GuardMeter)
         : Attack.GuardState.None;
 
@@ -124,9 +124,15 @@ public class CharacterManager : MonoBehaviour, Attack.IDefender
     void OnOutcome(Attack.HitOutcome outcome, HitData hit)
     {
         if (outcome == Attack.HitOutcome.Hit) return;
-        // A parry shows the accept pose, then falls back into the guard loop by itself.
-        if (outcome == Attack.HitOutcome.Parried && ActiveState == defendState)
-            anim.CrossFadeInFixedTime("Base Layer.Defend.Guard Accept", 0.05f, 0, 0f);
+        if (ActiveState == defendState)
+        {
+            if (outcome == Attack.HitOutcome.Parried)
+            {
+                defendState.BeginParry();
+                HitPause?.Begin(anim, locomotion.rb, CharacterHealth.ParryHitStop);
+            }
+            else if (outcome == Attack.HitOutcome.Blocked) defendState.Flinch();
+        }
         Feedback.Outcome(outcome, hit.hitPoint, ShowsOutcomeText);
         if (!Attack.CounterWindow.Rewards(outcome)) return;
         Counter.Open(Time.time);
@@ -146,6 +152,7 @@ public class CharacterManager : MonoBehaviour, Attack.IDefender
         {
             var active = ActiveState;
             if (active == dodgeState) return dodgeState.Defense;
+            if (active == defendState && defendState.Parrying) return new Attack.DefenseState(true, false);
             if (active == attackState && attackState.Invulnerable) return new Attack.DefenseState(true, false);
             return Attack.DefenseState.None;
         }
