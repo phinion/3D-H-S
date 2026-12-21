@@ -14,6 +14,8 @@ public class EnemyDummy : MonoBehaviour, IHurtResponder
     float stunUntil;
     int strength;
     bool pushing;
+    EnemyAirMotion air;
+    public bool Juggled => air?.Holding == true;
 
     private void Awake()
     {
@@ -38,13 +40,37 @@ public class EnemyDummy : MonoBehaviour, IHurtResponder
         stunUntil = Time.time + response.stun;
         if (anim) anim.SetTrigger("Hurt");
         if (!rb || rb.isKinematic) return;
+        air ??= new EnemyAirMotion(rb);
+        if (air.Begin(hit.attacker, response))
+        {
+            pushing = false;
+            return;
+        }
         var push = hit.DirectionFrom(rb.position) * (response.knockback * (1 - knockbackResistance));
         rb.linearVelocity = push + Vector3.up * rb.linearVelocity.y;
         pushing = push.sqrMagnitude > 0;
     }
 
+    private void OnDisable() => air?.Release();
+
+    private void OnCollisionEnter(Collision collision) => CheckLanding(collision);
+    private void OnCollisionStay(Collision collision) => CheckLanding(collision);
+
+    private void CheckLanding(Collision collision)
+    {
+        if (air?.Slamming != true) return;
+        for (int i = 0; i < collision.contactCount; i++)
+        {
+            if (collision.GetContact(i).normal.y < 0.5f) continue;
+            air.Release();
+            stunUntil = Mathf.Max(stunUntil, Time.time + 0.2f);
+            return;
+        }
+    }
+
     private void FixedUpdate()
     {
+        air?.Tick(Time.fixedDeltaTime);
         if (!pushing || !rb || rb.isKinematic) return;
         var velocity = rb.linearVelocity;
         float decay = Stunned ? Mathf.Exp(-6 * Time.fixedDeltaTime) : 0;
