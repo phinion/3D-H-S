@@ -2856,7 +2856,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   active: 1
-  owner: {fileID: 611239931}
+  owner: {fileID: 1980083180}
   hurtboxType: 2
 --- !u!136 &1776286051
 CapsuleCollider:
