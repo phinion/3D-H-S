@@ -90,7 +90,8 @@ namespace Enemies
             var eye = transform.position + Vector3.up * eyeHeight;
             return EnemySenses.InView(transform.position, transform.forward, target.position,
                        profile.sightRange, profile.sightHalfAngle, profile.awarenessRadius) &&
-                   EnemySenses.ClearLine(eye, target.position + Vector3.up * targetHeight, obstacles);
+                   EnemySenses.ClearLine(eye, target.position + Vector3.up * targetHeight, obstacles,
+                           transform, target.root);
         }
 
         // One simulation step. Public so tests can drive it with explicit time.

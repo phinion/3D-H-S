@@ -24,8 +24,22 @@ namespace Enemies
             return distance <= range && Vector3.Angle(forward, delta) <= halfAngle;
         }
 
-        public static bool ClearLine(Vector3 from, Vector3 to, LayerMask obstacles) =>
-            !Physics.Linecast(from, to, obstacles, QueryTriggerInteraction.Ignore);
+        // Colliders under the ignored roots (the viewer and the viewed) never block the line, otherwise the
+        // player's own collider would hide the player.
+        public static bool ClearLine(Vector3 from, Vector3 to, LayerMask obstacles,
+            Transform ignoreA = null, Transform ignoreB = null)
+        {
+            var delta = to - from;
+            var hits = Physics.RaycastAll(from, delta, delta.magnitude, obstacles, QueryTriggerInteraction.Ignore);
+            foreach (var hit in hits)
+            {
+                var t = hit.collider.transform;
+                if (ignoreA && t.IsChildOf(ignoreA)) continue;
+                if (ignoreB && t.IsChildOf(ignoreB)) continue;
+                return false;
+            }
+            return true;
+        }
 
         public void Observe(float now, bool visible, Vector3 position)
         {
