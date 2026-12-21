@@ -6,7 +6,7 @@
 >
 > One character, one weapon, one intelligent enemy and one arena that stays fun for ten minutes.
 
-**Next up · 7B** — Health, defeat and reset. Impact polish (6F) can wait until the first enemy fights back.
+**Next up · Phase 7 sign-off** — 7B–7G are written but not yet run in Unity. Build the arena, run the Edit Mode suite and play the [checks in the design doc](EnemyEncounter.md#manual-checks). Impact polish (6F) can wait until the first enemy fights back.
 
 ```mermaid
 flowchart TD
@@ -74,12 +74,14 @@ Player input, movement and G2 animation transitions still live in player code. T
 | Step | Focus | What to try |
 | --- | --- | --- |
 | 7A | Shared combat responsibilities (done) | Map what the player and first enemy actually share. Keep input and AI decisions separate. |
-| 7B | Health and death | Define health, damage, defeat and reset behaviour for a fight. Preserve an unlimited practice target. |
-| 7C | Enemy states | Connect idle, pursue, attack, recover, hurt and defeat with clear interruption rules. |
-| 7D | Detection and navigation | Test sight, range, obstacles and loss of the player in a small arena. |
-| 7E | Enemy attacks | Give the enemy one authored attack. Reuse compatible timing, motion and hit detection code. |
-| 7F | Telegraphing | Make the windup, damage window and recovery readable enough to dodge on reaction. |
-| 7G | Enemy variation | Change reach, speed or resistance through data and check whether the same behaviour still works. |
+| 7B | Health and death (code + tests written) | Define health, damage, defeat and reset behaviour for a fight. Preserve an unlimited practice target. |
+| 7C | Enemy states (code + tests written) | Connect idle, pursue, attack, recover, hurt and defeat with clear interruption rules. |
+| 7D | Detection and navigation (code + tests written) | Test sight, range, obstacles and loss of the player in a small arena. |
+| 7E | Enemy attacks (code + tests written) | Give the enemy one authored attack. Reuse compatible timing, motion and hit detection code. |
+| 7F | Telegraphing (code + tests written) | Make the windup, damage window and recovery readable enough to dodge on reaction. |
+| 7G | Enemy variation (code, assets tool and tests written) | Change reach, speed or resistance through data and check whether the same behaviour still works. |
+
+Written means committed, not yet run. See [Enemy encounter](EnemyEncounter.md) for setup, test evidence and what still needs a human.
 
 **Ready to move on when** — One enemy can spot the player, approach, telegraph an attack, miss, recover, take damage and die.
 
