@@ -50,7 +50,14 @@ Compile-checked and unit-tested only. None of this has been played in Unity yet.
 4. Tap Defend just before a swing lands. Expect a parry. Attack within 1.5 s and check the damage.
 5. Let the enemy hit you repeatedly. You should always get a gap to act.
 
+## Animations
+Clips come from `M_Big_Sword/4_Damages` and `5_Revenges`, in `KatanaGruuzam.controller`. Both the player and the AI character use that controller.
+- **Hurt:** `HurtAnimations` picks a clip by the attacker's side (front, back, left, right) and the hit's weight. Heavy front hits use the big clips. Air holds use "Hurt Air" and slams use "Hurt Slam". The body is no longer turned to the attacker, because the clip shows the direction.
+- **Defeat:** "Die" plays once, then "Die Loop".
+- **Guard:** The existing Guard Start, Loop, End and Accept states now use the Revenge clips. A parry crossfades to Accept, which returns to the loop after playing through.
+- **Not wired:** the knockdown and stand-up clips, and the Revenge counter-attack clips. The old "Counter A" state now plays the Revenge guard attack but nothing triggers it yet.
+
 ## Not done
-- No block, parry, hurt or get-up animations. The current cues are placeholder audio, a ring and screen text.
+- No on-screen guard bar.
 - The AI never blocks, dodges or parries, so those are tested by the player only.
-- The guard meter has no on-screen bar.
+- The cues for evade, perfect dodge, block and guard break are still placeholder audio, a ring and screen text.
