@@ -1,7 +1,7 @@
 using Attack;
 using UnityEngine;
 
-public class EnemyDummy : MonoBehaviour, IHurtResponder
+public class EnemyDummy : MonoBehaviour, ICombatTarget
 {
     [SerializeField] private Rigidbody rb;
     [SerializeField] private Animator anim;

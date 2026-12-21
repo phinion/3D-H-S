@@ -206,7 +206,7 @@ public class PlayerLocamotion : MonoBehaviour
 
         if (!closeGap || toTarget.sqrMagnitude > assistDistance * assistDistance) return;
         var correction = planar.normalized * Mathf.Max(0, planar.magnitude - strikeDistance);
-        if (suspended && target.TryGetComponent<EnemyDummy>(out var enemy) && enemy.Juggled)
+        if (suspended && target.TryGetComponent<ICombatTarget>(out var enemy) && enemy.Juggled)
             correction.y = Mathf.Clamp(toTarget.y - 0.95f, -0.5f, 0.5f);
         float distance = Mathf.Min(correction.magnitude, correctionSpeed * dt);
         if (distance <= 0) return;

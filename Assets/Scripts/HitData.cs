@@ -67,6 +67,12 @@ public interface IHurtResponder
     public void Response(HitData _data);
 }
 
+public interface ICombatTarget : IHurtResponder
+{
+    bool Juggled { get; }
+    void Pause(float seconds);
+}
+
 public interface IHurtbox
 {
     public bool Active { get; }

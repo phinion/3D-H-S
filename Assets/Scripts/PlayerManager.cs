@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,13 +8,12 @@ public class PlayerManager : MonoBehaviour, IHitResponder
 
     public Attack.CombatFeedback Feedback { get; private set; }
     public Attack.HitPause HitPause { get; private set; }
-    public string CurrentState;
+    public string CurrentState => ActiveState?.ToString();
     public bool IsGrounded => playerLocamotion.isGrounded;
     public AirActionTracker AirActions { get; } = new();
 
     public MovesManager movesManager;
     public InputManager inputManager;
-    CameraManager cameraManager;
     public PlayerLocamotion playerLocamotion;
     public Animator anim;
 
@@ -39,12 +37,6 @@ public class PlayerManager : MonoBehaviour, IHitResponder
     private void Awake()
     {
         stateMachine = new PlayerStateMachine();
-
-        //inputManager = GetComponent<InputManager>();
-        cameraManager = FindObjectOfType<CameraManager>();
-        //playerLocamotion = GetComponent<PlayerLocamotion>();
-
-        //anim = GetComponent<Animator>();
 
         SetupStates();
     }
@@ -79,7 +71,7 @@ public class PlayerManager : MonoBehaviour, IHitResponder
         if (feedback == null) return;
         Feedback.Hit(hit.hitPoint);
         HitPause.Begin(anim, playerLocamotion.rb, feedback.hitStop);
-        if (hit.hurtbox.HurtResponder is EnemyDummy enemy && enemy)
+        if (hit.hurtbox.HurtResponder is ICombatTarget enemy)
             enemy.Pause(feedback.hitStop);
     }
 
@@ -94,8 +86,6 @@ public class PlayerManager : MonoBehaviour, IHitResponder
         inputManager.HandleAllInput();
         stateMachine.CurrentState.LogicUpdate();
         inputManager.EndInputFrame();
-
-        CurrentState = stateMachine.CurrentState.ToString();
     }
     private void FixedUpdate()
     {
@@ -105,18 +95,8 @@ public class PlayerManager : MonoBehaviour, IHitResponder
     private void OnCollisionEnter(Collision contact) => ActiveState?.OnCollision(contact);
     private void OnCollisionStay(Collision contact) => ActiveState?.OnCollision(contact);
 
-    private void LateUpdate()
-    {
-        //cameraManager.HandleAllCameraMovement();
-    }
-
     public void OnAnimatorMove()
     {
-        //Vector3 rootMotionVelocity = anim.deltaPosition / Time.deltaTime;
-        //Vector3 rootMotionPosition = transform.position - anim.rootPosition;
-        //transform.position += anim.deltaPosition;
-        //transform.rotation *= anim.deltaRotation;
-        //GetComponent<Rigidbody>().velocity = rootMotionVelocity;
         if (!HitPause || !HitPause.Active) stateMachine.CurrentState.OnAnimatorMove();
     }
 
