@@ -140,7 +140,7 @@ public class InputManager : MonoBehaviour
 
     private void TargetLock(InputAction.CallbackContext context)
     {
-        enemyTargetting.TryTargetLock();
+        if (enemyTargetting) enemyTargetting.TryTargetLock();
     }
 
     private void PrimaryAttack(InputAction.CallbackContext context)
@@ -191,7 +191,13 @@ public class InputManager : MonoBehaviour
     public void HandleAllInput()
     {
         HandleMovementInput();
-        //HandleJumpInput()
+        if (enemyTargetting && enemyTargetting.enemyLocked)
+        {
+            if (Keyboard.current?.tabKey.wasPressedThisFrame == true || Gamepad.current?.dpad.right.wasPressedThisFrame == true)
+                enemyTargetting.Cycle(1);
+            else if (Gamepad.current?.dpad.left.wasPressedThisFrame == true)
+                enemyTargetting.Cycle(-1);
+        }
     }
 
     private void HandleMovementInput()

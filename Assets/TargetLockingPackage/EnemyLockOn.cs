@@ -1,188 +1,122 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-
 public class EnemyLockOn : MonoBehaviour
 {
-    public bool enemyLocked;
-    public Transform currentTarget;
-    //Animator anim;
-
     [SerializeField] Unity.Cinemachine.CinemachineFreeLook followCamera;
-
     [SerializeField] LayerMask targetLayers;
     [SerializeField] Transform enemyTarget_Locator;
-
-    [Tooltip("StateDrivenMethod for Switching Cameras")]
     [SerializeField] Animator cinemachineAnimator;
-
-    [Header("Settings")]
-    [SerializeField] bool zeroVert_Look;
-    [SerializeField] float noticeZone = 10;
-    [SerializeField] float lookAtSmoothing = 2;
-    [Tooltip("Angle_Degree")] [SerializeField] float maxNoticeAngle = 60;
-    [SerializeField] float crossHair_Scale = 0.1f;
-
-
-    Transform cam;
-
-    
-
-    float currentYOffset;
-    Vector3 pos;
-
-    //[SerializeField] CameraFollow camFollow;
     [SerializeField] Transform lockOnCanvas;
+    [SerializeField, Min(1)] float noticeZone = 10;
+    [SerializeField, Range(1, 180)] float maxNoticeAngle = 60;
+    [SerializeField, Min(0)] float crossHair_Scale = 0.1f;
+    [SerializeField, Min(0)] float blockedGrace = 0.35f;
+
+    public Transform currentTarget { get; private set; }
+    public bool enemyLocked => currentTarget && currentTarget.gameObject.activeInHierarchy;
+    public bool CanTrack => enemyLocked && blockedTime <= 0;
+    Transform cam;
+    float blockedTime;
+    readonly List<Transform> candidates = new();
+    readonly RaycastHit[] contacts = new RaycastHit[32];
 
     void Start()
     {
-        //anim = GetComponent<Animator>();
-        cam = Camera.main.transform;
-        lockOnCanvas.gameObject.SetActive(false);
-    }
-
-    void Update()
-    {
-        //camFollow.lockedTarget = enemyLocked;
-        //defMovement.lockMovement = enemyLocked;
-
-        //if (Input.GetKeyDown(KeyCode.Mouse0))
-        //{
-        //    if (currentTarget)
-        //    {
-        //        //If there is already a target, Reset.
-        //        ResetTarget();
-        //        return;
-        //    }
-
-        //    if (currentTarget = ScanNearBy()) FoundTarget(); else ResetTarget();
-        //}
-
-        if (enemyLocked)
-        {
-            if (!TargetOnRange()) ResetTarget();
-            LookAtTarget();
-        }
-
+        if (Camera.main) cam = Camera.main.transform;
+        if (lockOnCanvas) lockOnCanvas.gameObject.SetActive(false);
     }
 
     public void TryTargetLock()
     {
-        if (currentTarget)
+        if (currentTarget) { Release(); return; }
+        Scan();
+        if (candidates.Count > 0) Select(candidates[0]);
+    }
+
+    public void Cycle(int direction)
+    {
+        if (!enemyLocked) return;
+        Scan();
+        if (candidates.Count == 0) return;
+        int i = candidates.IndexOf(currentTarget);
+        Select(candidates[i < 0 ? 0 : (i + direction + candidates.Count) % candidates.Count]);
+    }
+
+    void Scan()
+    {
+        candidates.Clear();
+        if (!cam) cam = Camera.main ? Camera.main.transform : transform;
+        foreach (var collider in Physics.OverlapSphere(transform.position, noticeZone, targetLayers))
         {
-            //If there is already a target, Reset.
-            ResetTarget();
-            return;
+            var target = collider.attachedRigidbody ? collider.attachedRigidbody.transform : collider.transform;
+            if (target.IsChildOf(transform) || candidates.Contains(target) || Angle(target) > maxNoticeAngle ||
+                (target.position - transform.position).sqrMagnitude > noticeZone * noticeZone || Blocked(target)) continue;
+            candidates.Add(target);
         }
-
-        if (currentTarget = ScanNearBy()) FoundTarget(); else ResetTarget();
+        candidates.Sort((a, b) => Score(a).CompareTo(Score(b)));
     }
 
+    float Angle(Transform target) => Vector3.Angle(cam.forward, target.position - cam.position);
+    float Score(Transform target) => Angle(target) + 10 * Vector3.Distance(target.position, transform.position) / noticeZone;
 
-    void FoundTarget()
+    bool Blocked(Transform target)
     {
-        lockOnCanvas.gameObject.SetActive(true);
-        //anim.SetLayerWeight(1, 1);
-        cinemachineAnimator.Play("TargetCamera");
-        enemyLocked = true;
-
-        followCamera.LookAt = currentTarget;
-    }
-
-    void ResetTarget()
-    {
-        lockOnCanvas.gameObject.SetActive(false);
-        currentTarget = null;
-        enemyLocked = false;
-        //anim.SetLayerWeight(1, 0);
-
-        followCamera.LookAt = followCamera.Follow;
-
-        cinemachineAnimator.Play("FollowCamera");
-    }
-
-
-    private Transform ScanNearBy()
-    {
-        Collider[] nearbyTargets = Physics.OverlapSphere(transform.position, noticeZone, targetLayers);
-        float closestAngle = maxNoticeAngle;
-        Transform closestTarget = null;
-        if (nearbyTargets.Length <= 0) return null;
-
-        for (int i = 0; i < nearbyTargets.Length; i++)
+        var start = transform.position + Vector3.up * 0.85f;
+        var ray = target.position - start;
+        int count = Physics.RaycastNonAlloc(start, ray.normalized, contacts, ray.magnitude,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
         {
-            Vector3 dir = nearbyTargets[i].transform.position - cam.position;
-            dir.y = 0;
-            float _angle = Vector3.Angle(cam.forward, dir);
-
-            if (_angle < closestAngle)
-            {
-                closestTarget = nearbyTargets[i].transform;
-                closestAngle = _angle;
-            }
-        }
-
-        if (!closestTarget) return null;
-
-        //float h1 = closestTarget.GetComponent<CapsuleCollider>().height;
-        //float h2 = closestTarget.localScale.y;
-        //float h = h1 * h2;
-        //float half_h = (h / 2) / 2;
-        //currentYOffset = h - half_h;
-
-        //if (zeroVert_Look && currentYOffset > 1.6f && currentYOffset < 1.6f * 3) currentYOffset = 1.6f;
-
-        currentYOffset = closestTarget.transform.lossyScale.y * (2f / 3f);
-
-        //currentYOffset = 1.6f;
-
-        Vector3 tarPos = closestTarget.position + new Vector3(0, currentYOffset, 0);
-
-        if (Blocked(tarPos)) return null;
-
-        return closestTarget;
-    }
-
-    bool Blocked(Vector3 t)
-    {
-        RaycastHit hit;
-        if (Physics.Linecast(transform.position + Vector3.up * 0.5f, t, out hit))
-        {
-            if (!hit.transform.CompareTag("Enemy")) return true;
+            var hit = contacts[i].transform;
+            if (!hit.IsChildOf(transform) && !hit.IsChildOf(target)) return true;
         }
         return false;
     }
 
-    bool TargetOnRange()
+    void Select(Transform target)
     {
-        float dis = (transform.position - pos).magnitude;
-        if (dis / 2 > noticeZone) return false; else return true;
+        bool acquiring = !enemyLocked;
+        currentTarget = target;
+        blockedTime = 0;
+        if (lockOnCanvas) lockOnCanvas.gameObject.SetActive(true);
+        if (enemyTarget_Locator) enemyTarget_Locator.position = target.position;
+        if (followCamera) followCamera.LookAt = target;
+        if (acquiring && cinemachineAnimator) cinemachineAnimator.Play("TargetCamera");
     }
 
-
-    private void LookAtTarget()
+    void Release()
     {
-        if (currentTarget == null)
+        currentTarget = null;
+        blockedTime = 0;
+        if (lockOnCanvas) lockOnCanvas.gameObject.SetActive(false);
+        if (followCamera) followCamera.LookAt = followCamera.Follow;
+        if (cinemachineAnimator && cinemachineAnimator.isActiveAndEnabled) cinemachineAnimator.Play("FollowCamera");
+    }
+
+    void OnDisable()
+    {
+        if (!ReferenceEquals(currentTarget, null)) Release();
+    }
+
+    void LateUpdate()
+    {
+        if (ReferenceEquals(currentTarget, null)) return;
+        if (!enemyLocked || !cam || Vector3.Distance(transform.position, currentTarget.position) > noticeZone * 1.2f)
         {
-            ResetTarget();
+            Release();
             return;
         }
-        //pos = currentTarget.position + new Vector3(0, currentYOffset, 0);
-        pos = currentTarget.position;
-        lockOnCanvas.position = pos;
-        lockOnCanvas.localScale = Vector3.one * ((cam.position - pos).magnitude * crossHair_Scale);
-
-        enemyTarget_Locator.position = pos;
-
-        //Vector3 dir = currentTarget.position - transform.position;
-        //dir.y = 0;
-        //Quaternion rot = Quaternion.LookRotation(dir);
-        //transform.rotation = Quaternion.Lerp(transform.rotation, rot, Time.deltaTime * lookAtSmoothing);
+        blockedTime = Blocked(currentTarget) ? blockedTime + Time.deltaTime : 0;
+        if (blockedTime > blockedGrace) { Release(); return; }
+        var pos = currentTarget.position;
+        if (enemyTarget_Locator) enemyTarget_Locator.position = pos;
+        if (lockOnCanvas)
+        {
+            lockOnCanvas.position = pos;
+            lockOnCanvas.localScale = Vector3.one * (Vector3.Distance(cam.position, pos) * crossHair_Scale);
+        }
     }
 
-    private void OnDrawGizmos()
-    {
-        Gizmos.DrawWireSphere(transform.position, noticeZone);
-    }
+    void OnDrawGizmosSelected() => Gizmos.DrawWireSphere(transform.position, noticeZone);
 }

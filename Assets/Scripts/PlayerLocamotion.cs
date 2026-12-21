@@ -163,7 +163,7 @@ public class PlayerLocamotion : MonoBehaviour
 
     public void HandleRotation(bool useDefault = true, bool ignoreTarget = false)
     {
-        if (enemyTargetting.enemyLocked && !ignoreTarget)
+        if (enemyTargetting && enemyTargetting.CanTrack && !ignoreTarget)
         {
             LockedRotation();
         }
