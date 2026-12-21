@@ -20,7 +20,13 @@ public class DefendState : CharacterState
     public override void Enter()
     {
         base.Enter();
+        releasedAt = -1f;
     }
+
+    float releasedAt = -1f;
+    // The lowering clip normally ends the state through an animation event. The Grruzam clips have none,
+    // so the state also ends itself once the clip has played or a second has passed.
+    const float LowerTimeout = 1f;
 
     public override void Exit()
     {
@@ -33,10 +39,13 @@ public class DefendState : CharacterState
     {
         base.LogicUpdate();
 
-        if (!input.Defend)
-        {
-            character.anim.SetInteger("comboCount",1);
-        }
+        if (input.Defend) return;
+        character.anim.SetInteger("comboCount", 1);
+        if (releasedAt < 0) releasedAt = Time.time;
+        var info = character.anim.GetCurrentAnimatorStateInfo(0);
+        bool lowered = (info.IsName("Guard End") && !character.anim.IsInTransition(0) && info.normalizedTime >= 0.95f) ||
+                       info.IsName("Idle");
+        if (lowered || Time.time - releasedAt > LowerTimeout) stateMachine.ChangeState(character.idleState);
     }
     
     public override void OnAnimatorMove()
