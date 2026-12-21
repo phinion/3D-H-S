@@ -12,9 +12,11 @@ namespace Attack
         Vector3 kick, applied;
         float shakeTime;
         bool swung;
+        CombatEffects effects;
 
         void Awake()
         {
+            effects = new CombatEffects(transform, GetComponent<PlayerManager>().hitbox);
             sound = gameObject.AddComponent<AudioSource>();
             sound.playOnAwake = false;
             sound.spatialBlend = 0.55f;
@@ -45,12 +47,16 @@ namespace Attack
 
         public void Begin(FeedbackSettings next)
         {
+            EndSwing();
             settings = next;
             swung = false;
         }
 
+        public void EndSwing() => effects?.Trail(settings, false);
+
         public void Swing()
         {
+            effects.Trail(settings, true);
             if (swung || settings == null) return;
             swung = true;
             sound.PlayOneShot(settings.swing ? settings.swing : swish, settings.volume);
@@ -59,6 +65,7 @@ namespace Attack
         public void Hit(Vector3 point)
         {
             if (settings == null) return;
+            effects.Burst(point, settings);
             sound.PlayOneShot(settings.hit ? settings.hit : strike, settings.volume);
             Kick(settings.cameraKick);
         }
@@ -66,6 +73,7 @@ namespace Attack
         public void Impact(Vector3 point)
         {
             if (settings == null) return;
+            effects.Impact(point, settings.accent);
             sound.PlayOneShot(settings.impact ? settings.impact : ground, settings.volume);
             Kick(settings.cameraKick * 1.4f);
         }
@@ -80,6 +88,7 @@ namespace Attack
 
         void LateUpdate()
         {
+            effects.Tick();
             if (!cameraRig || shakeTime <= 0) return;
             applied = kick * (shakeTime / 0.115f * Mathf.Cos((0.115f - shakeTime) * 120));
             cameraRig.position += applied;
@@ -98,11 +107,13 @@ namespace Attack
         void OnDisable()
         {
             RemoveKick();
+            EndSwing();
             shakeTime = 0;
         }
 
         void OnDestroy()
         {
+            effects?.Dispose();
             Destroy(swish);
             Destroy(strike);
             Destroy(ground);

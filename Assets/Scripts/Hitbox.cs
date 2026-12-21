@@ -8,6 +8,10 @@ public class Hitbox : MonoBehaviour, IHitDetector
     [SerializeField] private HurtboxMask hurtboxMask = HurtboxMask.Enemy;
 
     private Collider[] overlaps = new Collider[16];
+    public Vector3 Tip => boxCollider
+        ? boxCollider.transform.TransformPoint(boxCollider.center + Vector3.up * (boxCollider.size.y * 0.5f))
+        : transform.position;
+
     public event System.Action<HitData> Confirmed;
     public AttackTiming Phase { get; set; }
     public IHitResponder HitResponder { get; set; }

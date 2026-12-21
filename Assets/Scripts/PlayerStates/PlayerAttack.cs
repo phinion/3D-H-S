@@ -50,6 +50,7 @@ public class PlayerAttack : PlayerState
         motion?.Exit();
         motion = null;
         player.hitbox.Phase = null;
+        player.Feedback.EndSwing();
         if (attack.IsSmash)
         {
             anim.SetBool("smashLanded", false);
@@ -114,6 +115,7 @@ public class PlayerAttack : PlayerState
         if (timing != phase) BeginPhase(timing);
         motion.Animate();
         if (execution.Sample(timing, progress, player.hitbox, player.transform)) player.Feedback.Swing();
+        else player.Feedback.EndSwing();
     }
 
     public override void LogicUpdate()
