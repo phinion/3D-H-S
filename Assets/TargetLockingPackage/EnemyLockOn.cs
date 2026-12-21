@@ -16,7 +16,8 @@ public class EnemyLockOn : MonoBehaviour
 
     public Transform currentTarget { get; private set; }
     public bool enemyLocked => currentTarget && currentTarget.gameObject.activeInHierarchy;
-    public bool CanTrack => enemyLocked && blockedTime <= 0;
+    // A target hidden for a blink is still tracked, so the player does not stop facing it at every pillar edge.
+    public bool CanTrack => enemyLocked && blockedTime < 0.15f;
     Transform cam;
     float blockedTime;
     readonly List<Transform> candidates = new();
@@ -185,20 +186,33 @@ public class EnemyLockOn : MonoBehaviour
     float Angle(Transform target) => Vector3.Angle(cam.forward, target.position - cam.position);
     float Score(Transform target) => Angle(target) + 10 * Vector3.Distance(target.position, transform.position) / noticeZone;
 
+    // The target counts as hidden only when every sight line is cut. One grazing ray, for example a corner or
+    // a low step, must not drop the lock on a target that is plainly in view.
     bool Blocked(Transform target)
     {
-        // Look at the body, not the pivot: a character's pivot sits on the ground, so a ray to it grazes the floor.
+        var chest = AimPoint(target);
         var start = transform.position + Vector3.up * 0.85f;
-        var ray = AimPoint(target) - start;
+        return LineBlocked(start, chest, target) &&
+               LineBlocked(start, chest + Vector3.up * 0.6f, target) &&
+               LineBlocked(start + Vector3.up * 0.5f, chest + Vector3.up * 0.6f, target);
+    }
+
+    bool LineBlocked(Vector3 start, Vector3 end, Transform target)
+    {
+        var ray = end - start;
         int count = Physics.RaycastNonAlloc(start, ray.normalized, contacts, ray.magnitude,
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
         {
             var hit = contacts[i].transform;
-            if (!hit.IsChildOf(transform) && !hit.IsChildOf(target)) return true;
+            if (hit.IsChildOf(transform) || hit.IsChildOf(target)) continue;
+            lastBlocker = hit;
+            return true;
         }
         return false;
     }
+
+    Transform lastBlocker;
 
     void Select(Transform target)
     {
@@ -293,7 +307,12 @@ public class EnemyLockOn : MonoBehaviour
             return;
         }
         blockedTime = Blocked(currentTarget) ? blockedTime + Time.deltaTime : 0;
-        if (blockedTime > blockedGrace) { Release(); return; }
+        if (blockedTime > blockedGrace)
+        {
+            Debug.Log("Lock-on released: " + currentTarget.name + " hidden behind " + (lastBlocker ? lastBlocker.name : "something"), this);
+            Release();
+            return;
+        }
         var pos = AimPoint(currentTarget);
         AimAtTarget(pos);
         if (lockOnCanvas)
