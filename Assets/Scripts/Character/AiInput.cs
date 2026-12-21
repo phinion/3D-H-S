@@ -24,7 +24,8 @@ public sealed class AiInput : MonoBehaviour, ICharacterInput
     private float despawnDelay = 1.5f;
 
     readonly List<AttackPress> presses = new List<AttackPress>(1);
-    readonly PathFollower path = new PathFollower();
+    // Built in Init: Unity forbids creating a NavMeshPath while a component is being constructed.
+    PathFollower path;
     CharacterManager character;
     CharacterHealth health;
     IDamageable targetVitals;
@@ -84,6 +85,7 @@ public sealed class AiInput : MonoBehaviour, ICharacterInput
         health = GetComponent<CharacterHealth>();
         brain = new EnemyBrain(profile.reach, profile.recoverSeconds);
         senses = new EnemySenses(profile.loseSeconds);
+        path = new PathFollower();
         brain.Changed += OnStateChanged;
         if (target) targetVitals = target.GetComponentInParent<IDamageable>();
     }
