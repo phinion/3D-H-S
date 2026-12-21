@@ -9,7 +9,7 @@ One enemy finds the player, walks around cover, telegraphs a swing, recovers, ta
 ```mermaid
 flowchart TD
     S[EnemySenses<br/>view cone, line of sight, memory] --> B[EnemyBrain<br/>picks the state]
-    D[EnemyDummy<br/>hit response, Vitals] -->|Hurt / Defeated| B
+    D[EnemyBody<br/>hit response, Vitals] -->|Hurt / Defeated| B
     B --> C[EnemyController<br/>runs the state each fixed step]
     C -->|Pursue| M[EnemyMover<br/>navmesh corners, rigidbody velocity]
     C -->|Attack| R[EnemyAttackRunner<br/>clock drives AttackSO timing]
@@ -44,13 +44,12 @@ stateDiagram-v2
 | Part | Owns | Does not touch |
 | --- | --- | --- |
 | `Vitals` | Health arithmetic. Max 0 means unlimited. | Scenes, physics |
-| `EnemyDummy` | Hit response, knockback, stun, juggle, defeat event, reset | AI decisions |
+| `EnemyBody` | Hit response, knockback, stun, juggle, defeat event, reset | AI decisions |
 | `EnemyBrain` | State transitions and interruption rules | Physics, animation |
 | `EnemySenses` | Cone, line of sight, memory of last seen position | Movement |
 | `EnemyMover` | Velocity and facing along NavMesh corners (straight line without a baked NavMesh) | Hits, states |
 | `EnemyAttackRunner` | Plays an `AttackSO` on a clock through `AttackExecution` and `Hitbox` | `PlayerManager`, motion drivers |
 | `PlayerHealth` | Player damage and defeat event | Dodge state, so dodges give no invulnerability |
-| `EncounterController` | Reset of player and every target (R key, optional auto reset) | Combat rules |
 
 Rules worth remembering:
 
@@ -64,7 +63,7 @@ Rules worth remembering:
 ## Setup
 
 1. Open the project in Unity 6000.7.1f1 and let it import.
-2. Open `SampleScene`. The `Enemy` object carries `EnemyDummy` (health and hit response), `EnemyController` (Grunt profile), a `Hitbox` child and `EnemyTelegraph`. The player target is found at start.
+2. Open `SampleScene`. The `Enemy` object carries `EnemyBody` (health and hit response), `EnemyController` (Grunt profile), a `Hitbox` child and `EnemyTelegraph`. The player target is found at start.
 3. For pathing around obstacles, add a NavMeshSurface and bake. Without one the enemy steers straight at the player.
 
 To add another enemy, copy `Enemy` and assign a different profile (`Grunt` or `Brute` in `Assets/Scripts/Enemy/Data`). `Player.prefab` has `PlayerHealth` and a `Player Hurtbox`, so enemy hits land.
@@ -78,6 +77,7 @@ To add another enemy, copy `Enemy` and assign a different profile (`Grunt` or `B
 | 7D | `EnemyPerceptionTests`: cone, range, awareness, wall, memory, corners, straight steering |
 | 7E | `EnemyCombatTests`: windup has no damage, one hit per swing, next swing hits again, interrupt cancels, resisted hit, dead player, no `PlayerManager` |
 | 7F | `EnemyTelegraphTests`: stage boundaries, distinct colours, live stage sequence |
+| 7 | `EnemyIntegrationTests`: sight against a solid player body and cover, shared damageable contract, animation-driven attack progress |
 | 7G | `EnemyVariantTests`: reach, speed, resistance, shared asset unchanged, authored data, player prefab and enemy wiring |
 
 **Status: not run.** The Unity project was open in the editor and this session could not launch Unity or `dotnet`, so none of the code has been compiled or tested. The 38 existing tests also have not been re-run after these changes. Run them first: **Window > General > Test Runner > EditMode > Run All**.

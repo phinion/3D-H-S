@@ -1,4 +1,5 @@
 using Attack;
+using Enemies;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -29,7 +30,7 @@ namespace CombatAuthoring.Tests
             var actor = new GameObject("Practice");
             try
             {
-                var dummy = actor.AddComponent<EnemyDummy>();
+                var dummy = actor.AddComponent<EnemyBody>();
                 bool defeated = false;
                 dummy.Defeated += () => defeated = true;
                 ((IHurtResponder)dummy).Response(Hit(100000));
@@ -47,7 +48,7 @@ namespace CombatAuthoring.Tests
             var actor = new GameObject("Enemy");
             try
             {
-                var dummy = actor.AddComponent<EnemyDummy>();
+                var dummy = actor.AddComponent<EnemyBody>();
                 using (var data = new UnityEditor.SerializedObject(dummy))
                 {
                     data.FindProperty("health").intValue = 30;

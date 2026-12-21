@@ -52,7 +52,7 @@ public class Hitbox : MonoBehaviour, IHitDetector
         }
         else
         {
-            var anchor = shape.anchor == HitboxAnchor.Player ? player : transform;
+            var anchor = shape.anchor == HitboxAnchor.Owner ? player : transform;
             center = anchor.position + anchor.rotation * shape.offset;
             rotation = anchor.rotation * Quaternion.Euler(shape.rotation);
         }

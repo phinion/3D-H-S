@@ -18,7 +18,7 @@ namespace CombatAuthoring.Tests
         {
             public GameObject Enemy, Player;
             public EnemyController Controller;
-            public EnemyDummy Dummy;
+            public EnemyBody Dummy;
             public PlayerHealth Health;
             public Hitbox Hitbox;
             public EnemyProfile Profile;
@@ -36,7 +36,7 @@ namespace CombatAuthoring.Tests
                     {
                         new HitboxShape
                         {
-                            kind = HitboxKind.Box, anchor = HitboxAnchor.Player,
+                            kind = HitboxKind.Box, anchor = HitboxAnchor.Owner,
                             offset = new Vector3(0, 1, 0.8f), size = new Vector3(1.2f, 1.6f, 1.6f)
                         }
                     }
@@ -83,7 +83,7 @@ namespace CombatAuthoring.Tests
                 Enemy = new GameObject("Rig enemy");
                 Enemy.transform.position = Origin;
                 Enemy.AddComponent<Rigidbody>();
-                Dummy = Enemy.AddComponent<EnemyDummy>();
+                Dummy = Enemy.AddComponent<EnemyBody>();
                 var blade = new GameObject("Hitbox");
                 blade.transform.SetParent(Enemy.transform, false);
                 Hitbox = blade.AddComponent<Hitbox>();

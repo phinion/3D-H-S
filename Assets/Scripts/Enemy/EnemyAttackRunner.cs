@@ -21,7 +21,12 @@ namespace Enemies
 
         public bool Running { get; private set; }
         public AttackSO Move => execution?.Move;
-        public float Progress => duration > 0 ? Mathf.Clamp01(elapsed / duration) : 1f;
+        // Set this to follow an animation (normalized time 0..1) instead of the built-in clock. Windup, damage
+        // window and recovery then come from the animation while every other rule stays the same.
+        public System.Func<float> ProgressSource { get; set; }
+        public float Progress => Running && ProgressSource != null
+            ? Mathf.Clamp01(ProgressSource())
+            : duration > 0 ? Mathf.Clamp01(elapsed / duration) : 1f;
         public AttackStage Stage => Running ? StageAt(phase.damage, Progress) : AttackStage.None;
 
         public EnemyAttackRunner(Hitbox hitbox, Transform owner)

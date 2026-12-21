@@ -8,6 +8,9 @@ namespace Enemies
         readonly float loseSeconds;
         float lastSeen = float.NegativeInfinity;
 
+        // Shared scratch buffer. Sight checks run on the main thread one at a time.
+        static readonly RaycastHit[] Hits = new RaycastHit[16];
+
         public Vector3 LastKnown { get; private set; }
 
         public EnemySenses(float loseSeconds) => this.loseSeconds = loseSeconds;
@@ -30,10 +33,10 @@ namespace Enemies
             Transform ignoreA = null, Transform ignoreB = null)
         {
             var delta = to - from;
-            var hits = Physics.RaycastAll(from, delta, delta.magnitude, obstacles, QueryTriggerInteraction.Ignore);
-            foreach (var hit in hits)
+            int count = Physics.RaycastNonAlloc(from, delta, Hits, delta.magnitude, obstacles, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
             {
-                var t = hit.collider.transform;
+                var t = Hits[i].collider.transform;
                 if (ignoreA && t.IsChildOf(ignoreA)) continue;
                 if (ignoreB && t.IsChildOf(ignoreB)) continue;
                 return false;
