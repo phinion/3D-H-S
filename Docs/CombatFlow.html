@@ -3,7 +3,7 @@
 <title>Combat flow | Phase 5</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1140px;padding:3vw;background:#faf9f1;color:#142e36;font:17px/1.45 'Segoe UI',sans-serif}
-h1{font:900 clamp(34px,5vw,60px)/1 Arial;letter-spacing:-2px;margin:8px 0 14px}h2{margin:22px 0 10px;letter-spacing:-.6px}
+h1{font:900 clamp(34px,5vw,60px)/1 Arial;letter-spacing:-2px;margin:8px 0 14px}button{background:white;border:1px solid #91aba5;border-radius:5px;padding:9px 15px;margin-right:6px;font:600 16px Segoe UI, sans-serif;cursor:pointer}button[aria-pressed=true]{background:#087063;color:white}a{color:#087063}h2{margin:22px 0 10px;letter-spacing:-.6px}
 small{font:bold 14px Consolas,monospace;color:#087462;letter-spacing:1px}p{margin:8px 0}b{display:block}
 .flow{display:flex;align-items:stretch;gap:28px;margin:12px 0}.flow div{position:relative;flex:1;padding:14px;background:#def0e8;border-top:4px solid #078271}
 .flow div+div:before{content:'→';position:absolute;left:-25px;top:32%;font:bold 22px Arial}
@@ -21,4 +21,27 @@ summary{cursor:pointer;font-weight:700}details{padding:10px 0;border-bottom:1px 
 <div><b>AttackSO</b>Read the current phase, windows and shapes from the asset.</div></div>
 <aside>Before commit, a higher priority move can replace the opening. The buffer accepts a follow-up. Combo decides when it can play.</aside>
 <details><summary>Why change the old flow?</summary><p>Previously MovesManager started the next animation before PlayerAttack.Exit. PlayerAttack also owned gravity, launcher height, dive contact and hit sampling. Jump and fall shared mutable flags. A late event could interrupt the wrong move.</p></details>
-</html>
+<h2>02 &nbsp; Try the aerial chain</h2>
+<p>Q or right-stick click locks on. Tab or D-pad left / right cycles visible enemies. Directions below are relative to the character.</p>
+<section><div id="choices"><button aria-pressed="true">Full chain</button><button aria-pressed="false">Miss</button><button aria-pressed="false">Interrupt</button></div>
+<div class="flow" id="chain" aria-live="polite"><div><b>Back + heavy</b>Launch from the ground. A hit lifts the enemy.</div>
+<div><b>Light at the apex</b>Hold the enemy in front. Chain up to three aerial lights.</div>
+<div><b>Forward + heavy</b>G2 suspends the opening, dives and waits for floor contact.</div>
+<div><b>Landing</b>Trigger impact once. Restore gravity and refresh air actions.</div></div></section>
+<h2>03 &nbsp; Where do I change it?</h2>
+<div class="flow"><div><b>Attack → inputs</b>Button, direction, priority and target tracking.</div>
+<div><b>Phase → movement</b>Pick root motion, suspend, launch or stationary. Setup assigns Dive for Ground Smash.</div>
+<div><b>Phase → hit reaction</b>Damage, force, stun, strength and enemy response. Zero damage uses player base damage.</div>
+<div><b>Feedback</b>Set pause, camera kick, sounds, sparks and trail. Save attack.</div></div>
+<details><summary>Which code runs on a hit?</summary><p>AttackExecution samples each window → Hitbox filters colliders → the player rejects repeat owners → EnemyDummy applies damage and resistance → EnemyAirMotion moves the target → CombatFeedback plays the cue. A second shape cannot damage the same owner twice in one move.</p></details>
+<details><summary>How do I add a new movement?</summary><p>Create a serializable AttackMotion with settings. Its Create method returns a fresh MotionDriver for each phase entry. Use Enter, Tick, Animate, Contact and Exit as needed. Add the choice in MotionEditor. Keep per-use state off the asset. Test a normal finish and an early exit.</p></details>
+<details><summary>Why did the air chain end?</summary><p>AirActionTracker gives one chain per takeoff. A double jump grants another chain. A missed follow-up releases the target when Hold Seconds expires. Ground contact refreshes the double jump and chain. A released lock stops tracking, but an active swing still finishes.</p></details>
+<p><a href="CombatEditor.html">Editor quick guide</a> &nbsp; / &nbsp; <a href="CombatFeedback.html">Feedback design and references</a></p>
+<script>
+const chain=document.getElementById('chain');
+const paths=[chain.innerHTML,
+'<div><b>Damage opens</b>The blade leaves a trail. Listen for the swish.</div><div><b>No valid hurtbox</b>No damage, sparks, hitstop or enemy lift.</div><div><b>Attack continues</b>The player still rises. Try an aerial move or fall.</div><div><b>Land</b>Refresh the air chain and double jump.</div>',
+'<div><b>Cancel window</b>A valid dodge or movement input requests a transition.</div><div><b>Exit phase</b>Release the driver and stop emitting the trail.</div><div><b>Exit attack</b>Clear the hitbox phase and reset attack triggers.</div><div><b>Next state</b>Enter the new action. Stale animation events are filtered.</div>'];
+const buttons=Array.from(document.querySelectorAll("button"));
+buttons.forEach((b,i)=>b.onclick=()=>{chain.innerHTML=paths[i];buttons.forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
+</script></html>
