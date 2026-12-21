@@ -16,6 +16,13 @@ MonoBehaviour:
   Anim: Upper Attack
   priority: 50
   commitTime: 0.1
+  feedback:
+    hitStop: 0.052
+    cameraKick: 0.055
+    volume: 0.31
+    trailTime: 0.11
+    sparks: 12
+    accent: {r: 1, g: 0.72, b: 0.34, a: 1}
   timing:
     reaction:
       damage: 15

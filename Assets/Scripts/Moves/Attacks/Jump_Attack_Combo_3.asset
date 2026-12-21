@@ -16,6 +16,13 @@ MonoBehaviour:
   Anim: Jump_Attack_Combo_3
   priority: 10
   commitTime: 0.2522727
+  feedback:
+    hitStop: 0.05
+    cameraKick: 0.05
+    volume: 0.28
+    trailTime: 0.11
+    sparks: 12
+    accent: {r: 1, g: 0.72, b: 0.34, a: 1}
   timing:
     reaction:
       damage: 10

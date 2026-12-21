@@ -16,6 +16,13 @@ MonoBehaviour:
   Anim: G2 Smash
   priority: 50
   commitTime: 0.75
+  feedback:
+    hitStop: 0.07
+    cameraKick: 0.075
+    volume: 0.38
+    trailTime: 0.13
+    sparks: 16
+    accent: {r: 1, g: 0.72, b: 0.34, a: 1}
   timing:
     reaction:
       damage: 20

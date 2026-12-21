@@ -16,6 +16,13 @@ MonoBehaviour:
   Anim: Heavy Dash Attack
   priority: 40
   commitTime: 0
+  feedback:
+    hitStop: 0.06
+    cameraKick: 0.065
+    volume: 0.32
+    trailTime: 0.14
+    sparks: 14
+    accent: {r: 1, g: 0.72, b: 0.34, a: 1}
   timing:
     motion: {rid: 10001}
     damage: {start: 0, end: 1}

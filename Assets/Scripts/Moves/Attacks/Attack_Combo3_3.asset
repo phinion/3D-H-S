@@ -16,6 +16,13 @@ MonoBehaviour:
   Anim: Attack Combo 3
   priority: 10
   commitTime: 0.15
+  feedback:
+    hitStop: 0.055
+    cameraKick: 0.05
+    volume: 0.28
+    trailTime: 0.11
+    sparks: 12
+    accent: {r: 1, g: 0.72, b: 0.34, a: 1}
   timing:
     motion: {rid: 10001}
     damage: {start: 0.15, end: 0.4468726}
