@@ -15,6 +15,15 @@ public class EnemyDummy : MonoBehaviour, IHurtResponder
     int strength;
     bool pushing;
     EnemyAirMotion air;
+    HitPause pause;
+
+    public void Pause(float seconds)
+    {
+        if (!isActiveAndEnabled || seconds <= 0) return;
+        if (!pause) pause = gameObject.AddComponent<HitPause>();
+        pause.Begin(anim, rb, seconds);
+        stunUntil += seconds;
+    }
     public bool Juggled => air?.Holding == true;
 
     private void Awake()
@@ -51,7 +60,11 @@ public class EnemyDummy : MonoBehaviour, IHurtResponder
         pushing = push.sqrMagnitude > 0;
     }
 
-    private void OnDisable() => air?.Release();
+    private void OnDisable()
+    {
+        if (pause) pause.Resume();
+        air?.Release();
+    }
 
     private void OnCollisionEnter(Collision collision) => CheckLanding(collision);
     private void OnCollisionStay(Collision collision) => CheckLanding(collision);
@@ -70,6 +83,7 @@ public class EnemyDummy : MonoBehaviour, IHurtResponder
 
     private void FixedUpdate()
     {
+        if (pause && pause.Active) return;
         air?.Tick(Time.fixedDeltaTime);
         if (!pushing || !rb || rb.isKinematic) return;
         var velocity = rb.linearVelocity;

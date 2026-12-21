@@ -7,6 +7,7 @@ public class PlayerManager : MonoBehaviour, IHitResponder
     PlayerStateMachine stateMachine;
     public PlayerState ActiveState => stateMachine?.CurrentState;
 
+    public Attack.HitPause HitPause { get; private set; }
     public string CurrentState;
     public bool IsGrounded => playerLocamotion.isGrounded;
     public AirActionTracker AirActions { get; } = new();
@@ -66,10 +67,27 @@ public class PlayerManager : MonoBehaviour, IHitResponder
 
         hitbox = GetComponentInChildren<Hitbox>();
         hitbox.HitResponder = this;
+        HitPause = gameObject.AddComponent<Attack.HitPause>();
+        hitbox.Confirmed += OnHit;
+    }
+
+    private void OnHit(HitData hit)
+    {
+        var feedback = movesManager.CurrentAttack?.feedback;
+        if (feedback == null) return;
+        HitPause.Begin(anim, playerLocamotion.rb, feedback.hitStop);
+        if (hit.hurtbox.HurtResponder is EnemyDummy enemy && enemy)
+            enemy.Pause(feedback.hitStop);
+    }
+
+    private void OnDestroy()
+    {
+        if (hitbox) hitbox.Confirmed -= OnHit;
     }
 
     private void Update()
     {
+        if (HitPause && HitPause.Active) return;
         inputManager.HandleAllInput();
         stateMachine.CurrentState.LogicUpdate();
         inputManager.EndInputFrame();
@@ -78,7 +96,7 @@ public class PlayerManager : MonoBehaviour, IHitResponder
     }
     private void FixedUpdate()
     {
-        stateMachine.CurrentState.PhysicsUpdate();
+        if (!HitPause || !HitPause.Active) stateMachine.CurrentState.PhysicsUpdate();
     }
 
     private void OnCollisionEnter(Collision contact) => ActiveState?.OnCollision(contact);
@@ -96,7 +114,7 @@ public class PlayerManager : MonoBehaviour, IHitResponder
         //transform.position += anim.deltaPosition;
         //transform.rotation *= anim.deltaRotation;
         //GetComponent<Rigidbody>().velocity = rootMotionVelocity;
-        stateMachine.CurrentState.OnAnimatorMove();
+        if (!HitPause || !HitPause.Active) stateMachine.CurrentState.OnAnimatorMove();
     }
 
 

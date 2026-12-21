@@ -7,6 +7,7 @@ public class PlayerLocamotion : MonoBehaviour
 {
     public Rigidbody rb;
 
+    PlayerManager owner;
     InputManager inputManager;
     AnimatorManager animatorManager;
     EnemyLockOn enemyTargetting;
@@ -52,6 +53,7 @@ public class PlayerLocamotion : MonoBehaviour
 
     private void Awake()
     {
+        owner = GetComponent<PlayerManager>();
         inputManager = GetComponent<InputManager>();
         animatorManager = GetComponentInChildren<AnimatorManager>();
         rb = GetComponent<Rigidbody>();
@@ -62,6 +64,7 @@ public class PlayerLocamotion : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (owner && owner.HitPause && owner.HitPause.Active) return;
         if (jumpQueued)
         {
             jumpQueued = false;
