@@ -1,0 +1,101 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="True">
+    <Style src="CombatToolkit.uss" />
+    <ui:VisualElement name="workspace" class="combat">
+        <ui:VisualElement class="bar">
+            <ui:Label text="COMBAT" class="brand" />
+            <ui:Button name="create" text="+ New" class="primary" />
+            <ui:Button name="duplicate" text="Duplicate" />
+            <ui:Button name="setup" text="Setup" />
+            <ui:Button name="refresh" text="Refresh" />
+            <ui:VisualElement class="spacer" />
+            <ui:Label text="Preview rig" class="subtle" />
+            <uie:ObjectField name="rig" type="UnityEngine.Animator, UnityEngine.AnimationModule" allow-scene-objects="true" />
+            <ui:Button name="ping" text="Ping asset" />
+            <ui:Button name="save" text="Save attack" />
+        </ui:VisualElement>
+        <ui:TwoPaneSplitView name="library-split" fixed-pane-index="0" fixed-pane-initial-dimension="238" orientation="Horizontal" view-data-key="combat-library">
+            <ui:VisualElement name="library" class="panel">
+                <ui:VisualElement class="heading">
+                    <ui:Label text="ATTACKS" class="title" />
+                    <ui:VisualElement class="spacer" />
+                    <ui:Label name="count" class="subtle" />
+                </ui:VisualElement>
+                <uie:ToolbarSearchField name="search" tooltip="Search display names, asset filenames and Animator states" />
+                <ui:ListView name="attacks" selection-type="Single" fixed-item-height="46" />
+                <ui:Label name="empty" class="message" />
+            </ui:VisualElement>
+            <ui:TwoPaneSplitView name="timing-split" fixed-pane-index="1" fixed-pane-initial-dimension="210" orientation="Vertical" view-data-key="combat-timing">
+                <ui:TwoPaneSplitView name="details-split" fixed-pane-index="1" fixed-pane-initial-dimension="302" orientation="Horizontal" view-data-key="combat-details">
+                    <ui:VisualElement name="stage" class="panel">
+                        <ui:VisualElement class="heading">
+                            <ui:Label name="title" class="title fill" />
+                            <ui:DropdownField name="phase" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="bar compact">
+                            <uie:ObjectField name="clip" class="fill" allow-scene-objects="false" tooltip="Try a clip without changing the Animator" />
+                            <ui:Button name="restore" text="Restore" />
+                            <ui:Button name="reset-camera" text="Reset view" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="hitbox-tools" class="bar compact">
+                            <ui:DropdownField name="shape" class="fill" />
+                            <ui:Button name="move-shape" text="Move" />
+                            <ui:Button name="rotate-shape" text="Rotate" />
+                            <ui:Button name="size-shape" text="Size" />
+                            <ui:Button name="make-box" text="Make box" tooltip="Copy the blade geometry into an editable box on this phase" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="bar compact">
+                            <ui:Toggle name="shapes" text="Hitboxes" value="true" />
+                            <ui:Toggle name="inactive" text="Inactive" />
+                            <ui:Toggle name="impact" text="Impact" tooltip="Show only ground contact shapes" />
+                            <ui:VisualElement class="spacer" />
+                            <ui:DropdownField name="target" />
+                            <ui:Button name="reset-target" text="Reset" tooltip="Reset the target capsule" />
+                        </ui:VisualElement>
+                        <ui:IMGUIContainer name="preview" class="fill" tooltip="Drag to orbit, Shift-drag to pan, scroll to zoom. Drop an animation clip here to try it." />
+                        <ui:VisualElement class="bar compact">
+                            <ui:Button name="rewind" text="|&lt;" tooltip="First frame" />
+                            <ui:Button name="previous" text="&lt;" tooltip="Previous frame" />
+                            <ui:Button name="play" text="Play" />
+                            <ui:Button name="next" text="&gt;" tooltip="Next frame" />
+                            <ui:Toggle name="loop" text="Loop" value="true" />
+                            <ui:DropdownField name="rate" />
+                            <ui:VisualElement class="spacer" />
+                            <ui:Label name="speed" class="subtle" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="bar compact">
+                            <ui:Slider name="scrub" low-value="0" high-value="1" class="fill" />
+                            <ui:Label name="frame" class="subtle" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="details" class="panel">
+                        <ui:VisualElement class="heading"><ui:Label class="title" text="ATTACK DETAILS" /></ui:VisualElement>
+                        <ui:ScrollView name="inspector" class="fill">
+                            <ui:Label name="asset" class="key" />
+                            <ui:Label name="state" class="value" />
+                            <ui:VisualElement name="properties" />
+                        </ui:ScrollView>
+                        <ui:Button name="legacy" text="Open in original editor" />
+                    </ui:VisualElement>
+                </ui:TwoPaneSplitView>
+                <ui:VisualElement name="timing" class="panel">
+                    <ui:VisualElement class="heading">
+                        <ui:Label class="title" text="TIMING" />
+                        <ui:DropdownField name="units" />
+                        <ui:Slider name="pan" low-value="0" high-value="1" class="fill" tooltip="Pan the zoomed timeline" />
+                        <ui:Button name="zoom-out" text="-" tooltip="Zoom out" />
+                        <ui:Label name="zoom" />
+                        <ui:Button name="zoom-in" text="+" tooltip="Zoom in around the playhead" />
+                        <ui:Button name="fit" text="Fit" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="ruler-row">
+                        <ui:Label text="Drag ruler to scrub" class="track-heading" />
+                        <ui:VisualElement name="ruler" />
+                        <ui:Label class="track-value" text="Range" />
+                    </ui:VisualElement>
+                    <ui:ScrollView name="timeline" vertical-scroller-visibility="AlwaysVisible" horizontal-scroller-visibility="Hidden" class="fill" />
+                </ui:VisualElement>
+            </ui:TwoPaneSplitView>
+        </ui:TwoPaneSplitView>
+    </ui:VisualElement>
+    <ui:Label name="mode" class="message" text="Return to Edit Mode to author attacks." />
+</ui:UXML>

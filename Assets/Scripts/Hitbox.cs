@@ -26,13 +26,17 @@ public class Hitbox : MonoBehaviour, IHitDetector
         }
     }
 
-    public void CheckShape(HitboxShape shape, Transform player)
+    // Shared by physics checks and the editor preview. Resolve a copy, leaving the asset untouched.
+    public bool TryResolveShape(ref HitboxShape shape, Transform player, out Vector3 center, out Quaternion rotation)
     {
-        Vector3 center;
-        Quaternion rotation;
         if (shape.kind == HitboxKind.WeaponCollider)
         {
-            if (boxCollider == null) return;
+            if (boxCollider == null)
+            {
+                center = default;
+                rotation = Quaternion.identity;
+                return false;
+            }
             var blade = boxCollider.transform;
             center = blade.TransformPoint(boxCollider.center);
             rotation = blade.rotation;
@@ -47,6 +51,12 @@ public class Hitbox : MonoBehaviour, IHitDetector
             rotation = anchor.rotation * Quaternion.Euler(shape.rotation);
         }
 
+        return true;
+    }
+
+    public void CheckShape(HitboxShape shape, Transform player)
+    {
+        if (!TryResolveShape(ref shape, player, out var center, out var rotation)) return;
         var axis = rotation * Vector3.up * Mathf.Max(0f, shape.height * 0.5f - shape.radius);
         int count;
         while (true)

@@ -110,7 +110,7 @@ public class PlayerAttack : PlayerState
         base.PhysicsUpdate();
         if (attack.IsSmash)
         {
-            if (!smashLanded && ActiveAnimation.IsTag("SmashDive"))
+            if (!smashLanded && attack.DiveTiming != null && attack.TimingFor(ActiveAnimation) == attack.DiveTiming)
             {
                 diving = true;
                 player.playerLocamotion.rb.linearVelocity = Vector3.down * attack.smashSpeed;
@@ -219,7 +219,9 @@ public class PlayerAttack : PlayerState
         var state = ActiveAnimation;
         var timing = attack.TimingFor(state);
         float progress = Mathf.Clamp01(state.normalizedTime);
-        if (ControlsGravity && (timing == null || (timing == attack.FinalTiming && progress >= 1f)))
+        // Clips without a finish event can reach the end or already be blending out.
+        if ((timing == attack.FinalTiming && progress >= 1f) ||
+            (timing == null && (ControlsGravity || sampledTiming == attack.FinalTiming)))
         {
             AnimationFinishTrigger();
             return;

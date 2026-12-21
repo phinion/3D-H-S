@@ -1,0 +1,112 @@
+using UnityEditor;
+using UnityEngine;
+
+namespace CombatAuthoring
+{
+    internal sealed class AttackTimeline
+    {
+        Vector2 scroll;
+        TimingDrag drag;
+        float pressX;
+
+        public void Draw(Rect area, SerializedProperty phase, float progress,
+            AnimationClip clip)
+        {
+            var shapes = phase.FindPropertyRelative("hitboxes");
+            var labels = HitboxProperties.Labels(shapes, false);
+            int rows = AttackTracks.Windows.Length + shapes.arraySize + (phase.propertyPath == "timing" ? 1 : 0);
+            float width = area.width - 18;
+            scroll = GUI.BeginScrollView(area, scroll, new Rect(0, 0, width, rows * 23));
+            int row = 0;
+            var damage = phase.FindPropertyRelative("damage");
+            var data = phase.serializedObject;
+            foreach (var track in AttackTracks.Rows(phase.propertyPath, shapes, labels))
+            {
+                var window = data.FindProperty(track.Path);
+                if (track.OverridePath == null)
+                {
+                    Track(track.Title, window, track.Color, track.Single);
+                    continue;
+                }
+                var custom = data.FindProperty(track.OverridePath);
+                var toggle = new GUIContent(custom.boolValue ? "Custom" : "Linked",
+                    "Linked shapes follow Damage. Click to edit this shape independently.");
+                if (GUI.Button(new Rect(127, row * 23 + 1, 57, 19), toggle, EditorStyles.miniButton))
+                    AttackTracks.ToggleLink(custom, window, damage);
+                using (new EditorGUI.DisabledScope(!custom.boolValue))
+                    Track(track.Title, custom.boolValue ? window : damage, track.Color);
+            }
+            GUI.EndScrollView();
+
+            void Track(string label, SerializedProperty property, Color color, bool single = false)
+            {
+                float y = row++ * 23;
+                var bar = new Rect(188, y + 2, width - 245, 18);
+                GUI.Label(new Rect(6, y, 120, 21), label, EditorStyles.miniLabel);
+                var start = single ? null : property.FindPropertyRelative("start");
+                var end = single ? property : property.FindPropertyRelative("end");
+                DrawBar(bar, start, end, color, clip ? clip.length * clip.frameRate : 0);
+                float a = start?.floatValue ?? 0f, b = end.floatValue;
+                EditorGUI.DrawRect(new Rect(bar.x + progress * bar.width, y, 1, 22), Color.white);
+                string Range(float t) => clip ? Mathf.RoundToInt(t * clip.length * clip.frameRate).ToString() : t.ToString("0.00");
+                string value = single ? Range(b) : a >= b ? "Off" : Range(a) + " - " + Range(b);
+                GUI.Label(new Rect(bar.xMax + 6, y, 54, 20), value, EditorStyles.miniLabel);
+            }
+        }
+
+        void DrawBar(Rect bar, SerializedProperty start, SerializedProperty end, Color color, float frames)
+        {
+            int id = GUIUtility.GetControlID(FocusType.Passive);
+            var e = Event.current;
+            float a = start?.floatValue ?? 0f, b = end.floatValue;
+            float left = bar.x + a * bar.width, right = bar.x + b * bar.width;
+            // Keep the middle draggable even on very short windows.
+            float inset = Mathf.Clamp((right - left) * 0.25f, 0, 3);
+            var first = new Rect(left - 5, bar.y, 5 + inset, bar.height);
+            var last = start == null ? new Rect(right - 4, bar.y, 8, bar.height) :
+                new Rect(right - inset, bar.y, 5 + inset, bar.height);
+            var body = new Rect(left + inset, bar.y + 3, Mathf.Max(0, right - left - 2 * inset), 12);
+            bool range = start != null;
+            if (e.type == EventType.Repaint)
+            {
+                EditorGUI.DrawRect(new Rect(bar.x, bar.center.y - 2, bar.width, 4), new Color(0, 0, 0, 0.35f));
+                if (!GUI.enabled) color.a *= 0.4f;
+                if (b > a) EditorGUI.DrawRect(new Rect(left, bar.y + 3, right - left, 12), color * new Color(1, 1, 1, 0.65f));
+                if (range) EditorGUI.DrawRect(first, color);
+                EditorGUI.DrawRect(last, color);
+                if (GUI.enabled)
+                {
+                    if (range) EditorGUIUtility.AddCursorRect(first, MouseCursor.ResizeHorizontal);
+                    EditorGUIUtility.AddCursorRect(last, MouseCursor.ResizeHorizontal);
+                    if (range && body.width > 0) EditorGUIUtility.AddCursorRect(body, MouseCursor.Pan);
+                }
+            }
+
+            if (e.type == EventType.MouseDown && e.button == 0 && GUI.enabled && GUIUtility.hotControl == 0)
+            {
+                var mouse = e.mousePosition;
+                var part = range && first.Contains(mouse) ? DragPart.Start :
+                    last.Contains(mouse) ? DragPart.End :
+                    range && body.Contains(mouse) ? DragPart.Body : DragPart.None;
+                if (part == DragPart.None) return;
+                drag = new TimingDrag(range && a == b ? DragPart.Closed : part, a, b);
+                GUIUtility.hotControl = id;
+                pressX = mouse.x;
+                e.Use();
+            }
+            if (GUIUtility.hotControl != id) return;
+            if (e.type == EventType.MouseUp || e.type == EventType.Ignore)
+            {
+                GUIUtility.hotControl = 0;
+                drag = default;
+                e.Use();
+            }
+            if (e.type != EventType.MouseDrag) return;
+
+            float delta = (e.mousePosition.x - pressX) / bar.width;
+            drag.Apply(delta, frames, start, end);
+            GUI.changed = true;
+            e.Use();
+        }
+    }
+}

@@ -1,0 +1,152 @@
+using System;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace CombatAuthoring
+{
+    // A row owns pointer capture. Changes are measured from the original press, never the last paint.
+    internal sealed class TimingTrack : VisualElement
+    {
+        readonly VisualElement lane, bar, left, right, playhead;
+        readonly Label value;
+        readonly Button link;
+        readonly ToolkitTimeline timeline;
+        readonly string path, overridePath;
+        readonly bool single;
+        TimingDrag drag;
+        float a, b, pressX;
+        int undo;
+        bool linked;
+
+        public TimingTrack(ToolkitTimeline owner, AttackTracks.Row row)
+        {
+            name = "track-" + row.Key;
+            timeline = owner;
+            path = row.Path;
+            single = row.Single;
+            overridePath = row.OverridePath;
+            AddToClassList("timing-row");
+            AddToClassList(overridePath != null ? "shape-track" : row.Key);
+            var heading = new VisualElement();
+            heading.AddToClassList("track-heading");
+            heading.Add(new Label(row.Title) { tooltip = row.Title });
+            if (overridePath != null)
+            {
+                link = new Button(ToggleLink) { tooltip = "Switch between phase damage and independent timing" };
+                heading.Add(link);
+            }
+            Add(heading);
+            lane = new VisualElement { name = "lane" };
+            Add(lane);
+            bar = Element("interval");
+            left = Element("start");
+            right = Element("end");
+            playhead = Element("playhead");
+            value = new Label();
+            value.AddToClassList("track-value");
+            Add(value);
+            lane.RegisterCallback<PointerDownEvent>(Press);
+            lane.RegisterCallback<PointerMoveEvent>(Move);
+            lane.RegisterCallback<PointerUpEvent>(e => { if (e.button == 0) Finish(e.pointerId); });
+            lane.RegisterCallback<PointerCancelEvent>(e => Finish(e.pointerId));
+            lane.RegisterCallback<PointerCaptureOutEvent>(_ => drag = default);
+        }
+
+        VisualElement Element(string id)
+        {
+            var child = new VisualElement { name = id, pickingMode = PickingMode.Ignore };
+            lane.Add(child);
+            return child;
+        }
+
+        void ToggleLink()
+        {
+            var data = timeline.Data;
+            data.UpdateIfRequiredOrScript();
+            AttackTracks.ToggleLink(data.FindProperty(overridePath), data.FindProperty(path),
+                data.FindProperty(timeline.DamagePath));
+            timeline.Apply();
+        }
+
+        public void Refresh()
+        {
+            var data = timeline.Data;
+            linked = overridePath != null && !data.FindProperty(overridePath).boolValue;
+            if (link != null) link.text = linked ? "Linked" : "Custom";
+            lane.EnableInClassList("linked", linked);
+            lane.tooltip = linked ? "Choose Custom to edit this hitbox separately." :
+                single ? "Drag the handle to set the commit time." :
+                "Drag either end to resize. Drag the bar to move it. Drag a closed handle to reopen the window.";
+            var property = data.FindProperty(linked ? timeline.DamagePath : path);
+            a = single ? 0 : property.FindPropertyRelative("start").floatValue;
+            b = single ? property.floatValue : property.FindPropertyRelative("end").floatValue;
+            value.text = single ? timeline.Format(b) : b <= a ? "Off" : timeline.Format(a) + " - " + timeline.Format(b);
+            float x = timeline.Position(a), y = timeline.Position(b);
+            bar.style.left = Length.Percent(100 * x);
+            bar.style.width = Length.Percent(100 * Mathf.Max(0, y - x));
+            left.style.display = single ? DisplayStyle.None : DisplayStyle.Flex;
+            left.style.left = Length.Percent(100 * x);
+            right.style.left = Length.Percent(100 * y);
+            Seek();
+        }
+
+        public void Seek() => playhead.style.left = Length.Percent(timeline.Position(timeline.Time) * 100);
+
+        DragPart HitTest(Vector2 point)
+        {
+            if (linked) return DragPart.None;
+            float x = point.x, w = lane.contentRect.width;
+            float l = timeline.Position(a) * w, r = timeline.Position(b) * w;
+            float grip = single ? 5 : Mathf.Min(4, Mathf.Max(0, r - l) * 0.25f);
+            if (!single && a == b && Mathf.Abs(x - l) <= 5) return DragPart.Closed;
+            if (!single && x >= l - 5 && x <= l + grip) return DragPart.Start;
+            if (x >= r - grip && x <= r + 5) return DragPart.End;
+            if (!single && x > l && x < r && Mathf.Abs(point.y - lane.contentRect.height / 2) <= 6)
+                return DragPart.Body;
+            return DragPart.None;
+        }
+
+        void Press(PointerDownEvent e)
+        {
+            if (e.button != 0 || drag.Part != DragPart.None) return;
+            drag = new TimingDrag(HitTest(e.localPosition), a, b);
+            if (drag.Part == DragPart.None) return;
+            pressX = e.position.x;
+            timeline.Pause();
+            Undo.IncrementCurrentGroup();
+            undo = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName("Edit attack timing");
+            lane.CapturePointer(e.pointerId);
+            e.StopPropagation();
+        }
+
+        void Move(PointerMoveEvent e)
+        {
+            if (drag.Part == DragPart.None)
+            {
+                var part = HitTest(e.localPosition);
+                lane.EnableInClassList("move-window", part == DragPart.Body);
+                lane.EnableInClassList("resize-window", part != DragPart.None && part != DragPart.Body);
+                return;
+            }
+            if (!lane.HasPointerCapture(e.pointerId)) return;
+            float delta = (e.position.x - pressX) / (lane.contentRect.width * timeline.Zoom);
+            var data = timeline.Data;
+            data.UpdateIfRequiredOrScript();
+            var p = data.FindProperty(path);
+            drag.Apply(delta, timeline.Frames, single ? null : p.FindPropertyRelative("start"),
+                single ? p : p.FindPropertyRelative("end"));
+            timeline.Apply();
+            e.StopPropagation();
+        }
+
+        void Finish(int pointer)
+        {
+            if (drag.Part == DragPart.None) return;
+            drag = default;
+            Undo.CollapseUndoOperations(undo);
+            lane.ReleasePointer(pointer);
+        }
+    }
+}
