@@ -87,7 +87,8 @@ namespace CombatAuthoring.Tests
         [Test]
         public void AuthoredAttackAndProfilesAreValid()
         {
-            var (grunt, brute) = EnemyArenaSetup.EnsureProfiles();
+            var grunt = AssetDatabase.LoadAssetAtPath<EnemyProfile>("Assets/Scripts/Enemy/Data/Grunt.asset");
+            var brute = AssetDatabase.LoadAssetAtPath<EnemyProfile>("Assets/Scripts/Enemy/Data/Brute.asset");
             var attack = grunt.attack;
             Assert.IsNotNull(attack);
             Assert.AreSame(attack, brute.attack, "Both variants share one authored attack");
@@ -114,8 +115,7 @@ namespace CombatAuthoring.Tests
         [Test]
         public void PlayerPrefabCanBeHit()
         {
-            EnemyArenaSetup.EquipPlayerPrefab();
-            var root = PrefabUtility.LoadPrefabContents(EnemyArenaSetup.PlayerPrefab);
+            var root = PrefabUtility.LoadPrefabContents("Assets/Prefabs/Player.prefab");
             try
             {
                 Assert.IsNotNull(root.GetComponent<PlayerHealth>());
@@ -126,26 +126,6 @@ namespace CombatAuthoring.Tests
                 Assert.AreEqual(LayerMask.NameToLayer("Hurtbox"), hurtbox.gameObject.layer);
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
-        }
-
-        [Test]
-        public void BuiltEnemyIsWiredToHitThePlayer()
-        {
-            var (grunt, _) = EnemyArenaSetup.EnsureProfiles();
-            var enemy = EnemyArenaSetup.BuildEnemy("Test enemy", grunt, new Vector3(800, 0, 800), null, null);
-            try
-            {
-                Assert.IsTrue(enemy.TryGetComponent<ICombatTarget>(out _), "Hit response lives on the rigidbody root");
-                Assert.IsNotNull(enemy.GetComponent<Rigidbody>());
-                var hurtbox = enemy.GetComponentInChildren<Hurtbox>();
-                Assert.AreEqual(enemy, hurtbox.Owner);
-                Assert.AreEqual(HurtboxType.Enemy, hurtbox.Type);
-                var hitbox = enemy.GetComponentInChildren<Hitbox>();
-                using var data = new SerializedObject(hitbox);
-                Assert.AreEqual((int)HurtboxMask.Player, data.FindProperty("hurtboxMask").intValue);
-                Assert.AreNotEqual(0, data.FindProperty("layerMask").intValue & LayerMask.GetMask("Hurtbox"));
-            }
-            finally { Object.DestroyImmediate(enemy); }
         }
     }
 }

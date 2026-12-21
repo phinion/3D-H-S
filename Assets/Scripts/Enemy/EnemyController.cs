@@ -59,6 +59,9 @@ namespace Enemies
                 }
                 return;
             }
+            // Scene enemies cannot reference the player prefab instance, so unassigned targets resolve at start.
+            if (!targetHealth) targetHealth = FindFirstObjectByType<PlayerHealth>();
+            if (!target && targetHealth) target = targetHealth.transform;
             dummy = GetComponent<EnemyDummy>();
             dummy.Configure(profile.maxHealth, profile.resistance, profile.knockbackResistance);
             brain = new EnemyBrain(profile.reach, profile.recoverSeconds);

@@ -64,13 +64,10 @@ Rules worth remembering:
 ## Setup
 
 1. Open the project in Unity 6000.7.1f1 and let it import.
-2. Run **Tools > Combat > Build Enemy Arena**. This:
-   - creates `Assets/Scripts/Enemy/Data/Enemy_Swipe`, `Grunt` and `Brute`,
-   - adds `PlayerHealth` and a `Player Hurtbox` to `Assets/Prefabs/Player.prefab`,
-   - copies `SampleScene` to `Assets/Scenes/EnemyArena.unity` (replacing a previous copy), adds cover, bakes a NavMesh, a Grunt, a Brute, a reset controller and a health readout.
-3. Open `EnemyArena`, press Play. **R** resets the fight; the fight also resets 3 seconds after the player is defeated.
+2. Open `SampleScene`. The `Enemy` object carries `EnemyDummy` (health and hit response), `EnemyController` (Grunt profile), a `Hitbox` child and `EnemyTelegraph`. The player target is found at start.
+3. For pathing around obstacles, add a NavMeshSurface and bake. Without one the enemy steers straight at the player.
 
-`SampleScene` is not edited except through the player prefab. The `Grunt` is the baseline; the `Brute` has longer reach, is slower, hits harder, has more health and ignores weak hits.
+To add another enemy, copy `Enemy` and assign a different profile (`Grunt` or `Brute` in `Assets/Scripts/Enemy/Data`). `Player.prefab` has `PlayerHealth` and a `Player Hurtbox`, so enemy hits land.
 
 ## Test evidence
 
