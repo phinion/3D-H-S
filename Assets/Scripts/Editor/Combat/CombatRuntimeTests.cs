@@ -22,6 +22,23 @@ namespace CombatAuthoring.Tests
             Assert.AreEqual(expected, Move(file).ExistsIn(press));
         }
 
+        [TestCase(0.85f, 0f)]
+        [TestCase(2f, 0.8f)]
+        [TestCase(10f, 2.26f)]
+        public void LightDashStopsAtReachOrMaximumDistance(float gap, float expected)
+        {
+            var dash = (DashMotion)Move("DashAttack_Light").timing.motion;
+            Assert.AreEqual(expected, DashMotion.TravelLimit(dash.distance, gap, 1.2f), 0.001f);
+        }
+
+        [Test]
+        public void ThirdLightWaitsForTheForwardSwing()
+        {
+            var window = Move("Attack_Combo3_3").timing.damage;
+            Assert.IsFalse(window.Contains(0.30f));
+            Assert.IsTrue(window.Contains(0.33f));
+        }
+
         [Test]
         public void CrossingAWholeWindowStillSamplesOnce()
         {
