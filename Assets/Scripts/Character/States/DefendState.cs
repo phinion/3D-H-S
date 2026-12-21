@@ -48,6 +48,9 @@ public class DefendState : CharacterState
     {
         base.Exit();
 
+        // Only the old clip's animation event used to lower this flag. Without it, any other way out of the
+        // state, such as being hit, left the controller dragging the character back into Guard Start.
+        character.anim.SetBool(animBoolName, false);
         character.anim.SetInteger("comboCount", 0);
     }
 
