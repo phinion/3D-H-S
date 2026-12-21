@@ -34,6 +34,18 @@ public class EnemyDummy : MonoBehaviour, ICombatTarget
         if (Stunned) stunUntil += pause.Remaining - previous;
     }
     public bool Juggled => air?.Holding == true;
+    public bool Paused => pause && pause.Active;
+    // Held, slamming or stunned: the body belongs to the hit response, not to AI.
+    public bool Disabled => Stunned || Juggled || air?.Slamming == true;
+
+    // Applies per-variant data. Call before the first hit.
+    public void Configure(int maxHealth, int resistance, float knockbackResistance)
+    {
+        health = Mathf.Max(0, maxHealth);
+        this.resistance = Mathf.Max(0, resistance);
+        this.knockbackResistance = Mathf.Clamp01(knockbackResistance);
+        vitals = null;
+    }
 
     private void Awake()
     {
