@@ -45,6 +45,7 @@ public class HurtState : CharacterState
         }
         bool disabled = character.Health && character.Health.Disabled;
         var exit = HurtRecovery.Decide(disabled, Time.time - startTime, character.IsGrounded, input.Move != Vector3.zero);
+        if (exit != HurtExit.Stay && exit != HurtExit.Fall && !knockedDown && !ClipReadyToLeave(exit == HurtExit.Move)) return;
         if (knockedDown && exit != HurtExit.Stay && exit != HurtExit.Fall && anim.HasState(0, StandUpHash))
         {
             SetGettingUp(true);
@@ -54,6 +55,21 @@ public class HurtState : CharacterState
         }
         Leave(exit);
     }
+
+    // Leaving while the clip is still mid-flinch blends a leaning, lifted pose into idle and the body looks like it hovers
+    // over the floor. Let the clip come back near neutral first. A held direction may cut in earlier.
+    bool ClipReadyToLeave(bool moveHeld)
+    {
+        if (!playedClip) return true;
+        var info = anim.GetCurrentAnimatorStateInfo(0);
+        if (!info.IsName(clipName) || anim.IsInTransition(0)) return Time.time - startTime > MaxClipHold;
+        float progress = info.normalizedTime;
+        return progress >= 0.85f || (moveHeld && progress >= 0.5f) || Time.time - startTime > MaxClipHold;
+    }
+
+    bool playedClip;
+    string clipName;
+    const float MaxClipHold = 1.2f;
 
     // Armor keeps further hits from interrupting the stand-up. They still cost health.
     void SetGettingUp(bool value)
@@ -79,7 +95,7 @@ public class HurtState : CharacterState
                 break;
             case HurtExit.Idle:
                 // The hurt clips have no way out in the controller, so leaving has to play idle itself.
-                anim.CrossFadeInFixedTime("Base Layer.Idle", 0.15f, 0, 0);
+                anim.CrossFadeInFixedTime("Base Layer.Idle", 0.2f, 0, 0);
                 stateMachine.ChangeState(character.idleState);
                 break;
         }
@@ -94,7 +110,9 @@ public class HurtState : CharacterState
             : HitSide.Front;
         var path = "Base Layer." + HurtAnimations.Pick(side, hit?.reaction, variant++);
         // A rig without the clip settles into idle, so the stagger still reads as a loss of control.
-        if (!anim.HasState(0, Animator.StringToHash(path))) path = "Base Layer.Idle";
+        playedClip = anim.HasState(0, Animator.StringToHash(path));
+        clipName = path.Substring("Base Layer.".Length);
+        if (!playedClip) path = "Base Layer.Idle";
         anim.CrossFadeInFixedTime(path, 0.05f, 0, 0f);
     }
 
