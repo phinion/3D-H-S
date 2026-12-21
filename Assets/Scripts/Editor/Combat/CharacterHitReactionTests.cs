@@ -35,6 +35,25 @@ namespace CombatAuthoring.Tests
         }
 
         [Test]
+        public void ArmoredCharacterTakesDamageButIsNotStaggered()
+        {
+            var actor = new GameObject("Standing up");
+            try
+            {
+                actor.AddComponent<Rigidbody>();
+                var health = actor.AddComponent<CharacterHealth>();
+                int hurts = 0;
+                health.Hurt += _ => hurts++;
+                health.Armored = true;
+                health.Response(Hit(10));
+                Assert.AreEqual(0, hurts);
+                Assert.AreEqual(10, health.Vitals.Taken);
+                Assert.IsFalse(health.Disabled);
+            }
+            finally { Object.DestroyImmediate(actor); }
+        }
+
+        [Test]
         public void EveryHitReportsItsOutcome()
         {
             var actor = new GameObject("Reporting character");

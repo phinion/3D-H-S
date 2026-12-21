@@ -6,6 +6,13 @@ using UnityEngine;
 public class HurtState : CharacterState
 {
     int variant;
+    bool knockedDown, gettingUp;
+    float getUpStart;
+    static readonly int StandUpHash = Animator.StringToHash("Base Layer.Stand Up");
+    const float GetUpTimeout = 3f;
+
+    // Once a knockdown has hit the ground the character must stand all the way up. Nothing interrupts that.
+    public bool GettingUp => gettingUp;
 
     public HurtState(CharacterManager _character, CharacterStateMachine _stateMachine, string _animBoolName) : base(_character, _stateMachine, _animBoolName)
     {
@@ -14,6 +21,8 @@ public class HurtState : CharacterState
     public override void Enter()
     {
         base.Enter();
+        knockedDown = character.LastHit?.reaction?.air == Attack.AirResponse.Slam;
+        SetGettingUp(false);
         input.ClearBuffered();
         character.movesManager.ResetAvailableMoves();
         character.locomotion.RestoreGravity();
@@ -27,8 +36,41 @@ public class HurtState : CharacterState
     public override void LogicUpdate()
     {
         base.LogicUpdate();
+        if (gettingUp)
+        {
+            var info = anim.GetCurrentAnimatorStateInfo(0);
+            bool stood = info.IsName("Stand Up") && !anim.IsInTransition(0) && info.normalizedTime >= 0.95f;
+            if (stood || Time.time - getUpStart > GetUpTimeout) Leave(HurtRecovery.Decide(false, 1f, character.IsGrounded, input.Move != Vector3.zero));
+            return;
+        }
         bool disabled = character.Health && character.Health.Disabled;
-        switch (HurtRecovery.Decide(disabled, Time.time - startTime, character.IsGrounded, input.Move != Vector3.zero))
+        var exit = HurtRecovery.Decide(disabled, Time.time - startTime, character.IsGrounded, input.Move != Vector3.zero);
+        if (knockedDown && exit != HurtExit.Stay && exit != HurtExit.Fall && anim.HasState(0, StandUpHash))
+        {
+            SetGettingUp(true);
+            getUpStart = Time.time;
+            anim.CrossFadeInFixedTime("Base Layer.Stand Up", 0.1f, 0, 0f);
+            return;
+        }
+        Leave(exit);
+    }
+
+    // Armor keeps further hits from interrupting the stand-up. They still cost health.
+    void SetGettingUp(bool value)
+    {
+        gettingUp = value;
+        if (character.Health) character.Health.Armored = value;
+    }
+
+    public override void Exit()
+    {
+        base.Exit();
+        SetGettingUp(false);
+    }
+
+    void Leave(HurtExit exit)
+    {
+        switch (exit)
         {
             case HurtExit.Fall: stateMachine.ChangeState(character.fallState); break;
             case HurtExit.Move:

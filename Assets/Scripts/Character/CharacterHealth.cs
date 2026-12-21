@@ -29,6 +29,8 @@ public class CharacterHealth : MonoBehaviour, ICombatTarget, IDamageable
     public bool Juggled => reactor?.Juggled == true;
     // Stunned, held or slamming. Whoever drives the character must wait.
     public bool Disabled => reactor?.Disabled == true;
+    // While set, hits cost health but never stagger. Used while standing up from a knockdown.
+    public bool Armored { get; set; }
 
     private void Awake()
     {
@@ -99,7 +101,7 @@ public class CharacterHealth : MonoBehaviour, ICombatTarget, IDamageable
             Defeated?.Invoke();
             return;
         }
-        if (!stagger || !Reactor.Accepts(hit)) return;
+        if (!stagger || Armored || !Reactor.Accepts(hit)) return;
         Hurt?.Invoke(hit);
         Reactor.Apply(hit);
     }

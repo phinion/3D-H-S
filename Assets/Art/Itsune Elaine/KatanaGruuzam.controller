@@ -2188,6 +2188,9 @@ AnimatorStateMachine:
     m_State: {fileID: -8095054382233530022}
     m_Position: {x: 600, y: 310, z: 0}
   - serializedVersion: 1
+    m_State: {fileID: -7844151329094061962}
+    m_Position: {x: 900, y: 700, z: 0}
+  - serializedVersion: 1
     m_State: {fileID: -3733460531634925851}
     m_Position: {x: 900, y: -60, z: 0}
   - serializedVersion: 1
@@ -3811,6 +3814,32 @@ AnimatorState:
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
   m_Motion: {fileID: 7400000, guid: b5ac8ed5fb6cd85408a7de663521ab91, type: 3}
+  m_Tag: 
+  m_SpeedParameter: 
+  m_MirrorParameter: 
+  m_CycleOffsetParameter: 
+  m_TimeParameter: 
+--- !u!1102 &-7844151329094061962
+AnimatorState:
+  serializedVersion: 6
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Stand Up
+  m_Speed: 1
+  m_CycleOffset: 0
+  m_Transitions: []
+  m_StateMachineBehaviours: []
+  m_Position: {x: 50, y: 50, z: 0}
+  m_IKOnFeet: 0
+  m_WriteDefaultValues: 1
+  m_Mirror: 0
+  m_SpeedParameterActive: 0
+  m_MirrorParameterActive: 0
+  m_CycleOffsetParameterActive: 0
+  m_TimeParameterActive: 0
+  m_Motion: {fileID: 7400000, guid: 3613f44b4c08cc744bca090c3ab628d2, type: 3}
   m_Tag: 
   m_SpeedParameter: 
   m_MirrorParameter: 
