@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Combat flow | Phase 5</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1140px;padding:3vw;background:#faf9f1;color:#142e36;font:17px/1.45 'Segoe UI',sans-serif}
+h1{font:900 clamp(34px,5vw,60px)/1 Arial;letter-spacing:-2px;margin:8px 0 14px}h2{margin:22px 0 10px;letter-spacing:-.6px}
+small{font:bold 14px Consolas,monospace;color:#087462;letter-spacing:1px}p{margin:8px 0}b{display:block}
+.flow{display:flex;align-items:stretch;gap:28px;margin:12px 0}.flow div{position:relative;flex:1;padding:14px;background:#def0e8;border-top:4px solid #078271}
+.flow div+div:before{content:'→';position:absolute;left:-25px;top:32%;font:bold 22px Arial}
+.flow div:last-child{background:#ffeadb;border-color:#e27b51}aside{background:#142e36;color:white;padding:16px 22px;margin:15px 0;border-radius:6px}
+summary{cursor:pointer;font-weight:700}details{padding:10px 0;border-bottom:1px solid #98b3af}
+@media(max-width:710px){.flow{flex-direction:column}.flow div+div:before{content:'↓';left:45%;top:-30px}}
+@media print{body{font-size:14px;padding:0}section,.flow{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+<small>COMBAT / 05 &nbsp; • &nbsp; PLAYER FLOW</small><h1>From input to impact</h1>
+<p>Follow one attack from a button press to the next decision. Each box names the code responsible.</p>
+<h2>01 &nbsp; Who owns the move?</h2>
+<div class="flow"><div><b>InputManager</b>Snapshot button, facing-relative input and airborne state.</div>
+<div><b>MovesManager</b>Match requirements. Resolve priority and combo branches.</div>
+<div><b>PlayerAttack</b>Exit the old move before starting the selected animation.</div>
+<div><b>AttackSO</b>Read the current phase, windows and shapes from the asset.</div></div>
+<aside>Before commit, a higher priority move can replace the opening. The buffer accepts a follow-up. Combo decides when it can play.</aside>
+<details><summary>Why change the old flow?</summary><p>Previously MovesManager started the next animation before PlayerAttack.Exit. PlayerAttack also owned gravity, launcher height, dive contact and hit sampling. Jump and fall shared mutable flags. A late event could interrupt the wrong move.</p></details>
+</html>
