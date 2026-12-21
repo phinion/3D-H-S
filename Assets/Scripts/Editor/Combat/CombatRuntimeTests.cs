@@ -31,6 +31,43 @@ namespace CombatAuthoring.Tests
             Assert.AreEqual(expected, DashMotion.TravelLimit(dash.distance, gap, 1.2f), 0.001f);
         }
 
+        [TestCase(0f, 0.9f, true)]
+        [TestCase(-0.85f, 1.2f, true)]
+        [TestCase(0.85f, 1.2f, true)]
+        [TestCase(0f, 2.8f, false)]
+        [TestCase(0f, -1f, false)]
+        public void LauncherCoverageOnNarrowTargets(float lateral, float forward, bool expected)
+        {
+            var source = new GameObject("Launcher");
+            var target = new GameObject("Narrow target");
+            try
+            {
+                source.transform.SetPositionAndRotation(new Vector3(500, 0, 500), Quaternion.Euler(0, 60, 0));
+                var blade = source.AddComponent<Hitbox>();
+                using var settings = new SerializedObject(blade);
+                settings.FindProperty("layerMask").intValue = 1 << 7;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+                blade.Phase = Move("UpperAttack").timing;
+                target.layer = 7;
+                target.transform.position = source.transform.TransformPoint(lateral, 1, forward);
+                var capsule = target.AddComponent<CapsuleCollider>();
+                capsule.radius = 0.25f;
+                capsule.height = 2;
+                capsule.isTrigger = true;
+                var enemy = target.AddComponent<EnemyDummy>();
+                target.AddComponent<Hurtbox>().HurtResponder = enemy;
+                Physics.SyncTransforms();
+
+                blade.CheckHit(blade.Phase.hitboxes, source.transform);
+                Assert.AreEqual(expected ? 15 : 0, enemy.DamageTaken);
+            }
+            finally
+            {
+                Object.DestroyImmediate(source);
+                Object.DestroyImmediate(target);
+            }
+        }
+
         [Test]
         public void ThirdLightWaitsForTheForwardSwing()
         {
