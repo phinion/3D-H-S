@@ -25,7 +25,7 @@ MonoBehaviour:
     accent: {r: 1, g: 0.72, b: 0.34, a: 1}
   timing:
     motion: {rid: 10001}
-    damage: {start: 0.15, end: 0.4468726}
+    damage: {start: 0.31, end: 0.4468726}
     buffer: {start: 0.2, end: 1}
     combo: {start: 0.4468726, end: 1}
     dodgeCancel: {start: 0.4468726, end: 1}
