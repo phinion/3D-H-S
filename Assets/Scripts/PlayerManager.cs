@@ -17,15 +17,14 @@ public class PlayerManager : MonoBehaviour, IHitResponder
     public PlayerLocamotion playerLocamotion;
     public Animator anim;
 
-    public PlayerIdle idleState;
-    public PlayerMove moveState;
-    public PlayerFall fallState;
-    public PlayerJump jumpState;
-    
+    public PlayerIdle idleState { get; private set; }
+    public PlayerMove moveState { get; private set; }
+    public PlayerFall fallState { get; private set; }
+    public PlayerJump jumpState { get; private set; }
 
-    public PlayerAttack attackState;
-    public PlayerDefend defendState;
-    public PlayerDodge dodgeState;
+    public PlayerAttack attackState { get; private set; }
+    public PlayerDefend defendState { get; private set; }
+    public PlayerDodge dodgeState { get; private set; }
 
     [Header("Attacking")]
     [SerializeField] private int damage = 10;
