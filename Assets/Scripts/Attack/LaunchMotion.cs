@@ -9,7 +9,7 @@ namespace Attack
         [Min(0)] public float height = 4.5f;
         [Range(0, 1)] public float start = 0.234f;
         [Min(0.02f)] public float duration = 0.28f;
-        public override MotionDriver Create(PlayerManager player) => new Driver(player, this);
+        public override MotionDriver Create(CharacterManager player) => new Driver(player, this);
 
         sealed class Driver : SuspendedDriver
         {
@@ -18,7 +18,7 @@ namespace Attack
             float takeoff, elapsed;
             bool lifting;
 
-            public Driver(PlayerManager player, LaunchMotion settings) : base(player) => this.settings = settings;
+            public Driver(CharacterManager player, LaunchMotion settings) : base(player) => this.settings = settings;
             public override bool AllowCorrection => !lifting;
             public override bool CanBufferAirChain => lifting && !CanStartAirChain;
             public override bool CanStartAirChain => lifting && elapsed >= settings.duration;

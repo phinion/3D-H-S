@@ -8,7 +8,7 @@ public class MovesManager : MonoBehaviour
     [SerializeField] private List<AttackCombo> availableMoves = new List<AttackCombo>();
 
     private readonly List<AttackCombo> previousMoves = new List<AttackCombo>();
-    private PlayerManager player;
+    private CharacterManager player;
     private int comboCount = -1;
     private AttackSO buffered;
     public AttackSO CurrentAttack { get; private set; }
@@ -22,7 +22,7 @@ public class MovesManager : MonoBehaviour
         return CurrentAttack;
     }
 
-    public void Initialize(PlayerManager owner) => player = owner;
+    public void Initialize(CharacterManager owner) => player = owner;
 
     private AttackSO opening;
     private bool openingInAir;
@@ -37,7 +37,7 @@ public class MovesManager : MonoBehaviour
     // Resolve at press time so turning does not reinterpret the input.
     public void BufferOpening(float seconds)
     {
-        bool airborne = !player.playerLocamotion.isGrounded;
+        bool airborne = !player.locomotion.isGrounded;
         var candidate = ResolveOpening(airborne);
         if (!candidate) return;
         opening = candidate;
@@ -77,7 +77,7 @@ public class MovesManager : MonoBehaviour
     private AttackSO ResolveOpening(bool airborne)
     {
         AttackSO first = null;
-        var presses = player.inputManager.AttackPresses;
+        var presses = player.Input.AttackPresses;
         for (int i = 0; i < presses.Count; i++)
         {
             if (presses[i].Airborne != airborne) continue;
@@ -90,8 +90,8 @@ public class MovesManager : MonoBehaviour
 
     public bool TryStartAttack()
     {
-        bool airborne = !player.playerLocamotion.isGrounded;
-        if (player.playerLocamotion.JumpPending || (airborne && !player.AirActions.CanAirCombo)) return false;
+        bool airborne = !player.locomotion.isGrounded;
+        if (player.locomotion.JumpPending || (airborne && !player.AirActions.CanAirCombo)) return false;
         var first = ResolveOpening(airborne);
         if (!first && openingInAir == airborne && Time.time <= openingUntil) first = opening;
         if (!first) return false;
@@ -106,7 +106,7 @@ public class MovesManager : MonoBehaviour
         AttackSO replacement = null;
         bool accepting = timing.buffer.Contains(progress);
 
-        var presses = player.inputManager.AttackPresses;
+        var presses = player.Input.AttackPresses;
         for (int i = 0; i < presses.Count; ++i)
         {
             if (inStartup)

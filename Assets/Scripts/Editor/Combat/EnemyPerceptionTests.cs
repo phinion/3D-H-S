@@ -65,29 +65,20 @@ namespace CombatAuthoring.Tests
         {
             var corners = new[] { Origin, Origin + new Vector3(0, 0, 0.2f), Origin + new Vector3(4, 0, 0), Origin + new Vector3(4, 0, 6) };
             var goal = Origin + new Vector3(4, 0, 6);
-            Assert.AreEqual(corners[2], EnemyMover.PickCorner(corners, Origin, goal), "Skips corners already reached");
+            Assert.AreEqual(corners[2], PathFollower.PickCorner(corners, Origin, goal), "Skips corners already reached");
             // The mover re-plans from its own position, so a path always starts where the body is.
             var replanned = new[] { corners[2], corners[3] };
-            Assert.AreEqual(corners[3], EnemyMover.PickCorner(replanned, corners[2], goal));
-            Assert.AreEqual(goal, EnemyMover.PickCorner(new Vector3[0], Origin, goal), "No path falls back to the goal");
+            Assert.AreEqual(corners[3], PathFollower.PickCorner(replanned, corners[2], goal));
+            Assert.AreEqual(goal, PathFollower.PickCorner(new Vector3[0], Origin, goal), "No path falls back to the goal");
         }
 
         [Test]
-        public void MoverSteersStraightWithoutNavigationData()
+        public void WithoutNavigationDataThePathPointsStraightAtTheGoal()
         {
-            var actor = new GameObject("Mover");
-            try
-            {
-                actor.transform.position = Origin + new Vector3(0, 50, 0);
-                var body = actor.AddComponent<Rigidbody>();
-                var mover = new EnemyMover(body, 720f);
-                mover.MoveToward(body.position + new Vector3(10, 0, 0), 4f, 0f, 0.02f);
-                Assert.AreEqual(4f, body.linearVelocity.x, 0.01f);
-                Assert.AreEqual(0f, body.linearVelocity.z, 0.01f);
-                mover.Stop();
-                Assert.AreEqual(0f, body.linearVelocity.x, 0.001f);
-            }
-            finally { Object.DestroyImmediate(actor); }
+            var path = new PathFollower();
+            var from = Origin + new Vector3(0, 50, 0);
+            Assert.AreEqual(Vector3.right, path.Direction(from, from + new Vector3(10, 3, 0), 0f));
+            Assert.AreEqual(Vector3.zero, path.Direction(from, from, 1f), "Nowhere left to go");
         }
     }
 }

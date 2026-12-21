@@ -7,25 +7,25 @@ namespace Attack
     [Serializable]
     public abstract class AttackMotion
     {
-        public abstract MotionDriver Create(PlayerManager player);
+        public abstract MotionDriver Create(CharacterManager player);
     }
 
     // No root displacement or gravity override during planted recovery.
     [Serializable]
     public sealed class StationaryMotion : AttackMotion
     {
-        public override MotionDriver Create(PlayerManager player) => new Driver(player);
+        public override MotionDriver Create(CharacterManager player) => new Driver(player);
         sealed class Driver : MotionDriver
         {
-            public Driver(PlayerManager player) : base(player) { }
+            public Driver(CharacterManager player) : base(player) { }
         }
     }
 
     public abstract class MotionDriver
     {
-        protected readonly PlayerManager Player;
-        protected PlayerLocamotion Body => Player.playerLocamotion;
-        protected MotionDriver(PlayerManager player) => Player = player;
+        protected readonly CharacterManager Player;
+        protected CharacterLocomotion Body => Player.locomotion;
+        protected MotionDriver(CharacterManager player) => Player = player;
         public virtual bool AllowCorrection => false;
         public virtual bool CanBufferAirChain => false;
         public virtual bool CanStartAirChain => false;

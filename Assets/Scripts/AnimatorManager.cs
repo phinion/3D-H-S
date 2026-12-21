@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class AnimatorManager : MonoBehaviour
 {
-    PlayerManager playerManager;
+    CharacterManager playerManager;
     Animator animator;
     int horizontal;
     int vertical;
@@ -12,7 +12,7 @@ public class AnimatorManager : MonoBehaviour
 
     private void Awake()
     {
-        playerManager = GetComponentInParent<PlayerManager>();
+        playerManager = GetComponentInParent<CharacterManager>();
         animator = GetComponentInChildren<Animator>();
         horizontal = Animator.StringToHash("Horizontal");
         vertical = Animator.StringToHash("Vertical");

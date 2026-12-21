@@ -16,7 +16,8 @@ public class EnemyLockOn : MonoBehaviour
 
     public Transform currentTarget { get; private set; }
     public bool enemyLocked => currentTarget && currentTarget.gameObject.activeInHierarchy;
-    public bool CanTrack => enemyLocked && blockedTime <= 0;
+    // A target hidden for a blink is still tracked, so the player does not stop facing it at every pillar edge.
+    public bool CanTrack => enemyLocked && blockedTime < 0.15f;
     Transform cam;
     float blockedTime;
     readonly List<Transform> candidates = new();
@@ -29,7 +30,7 @@ public class EnemyLockOn : MonoBehaviour
     [SerializeField, Min(1)] float maxTurnSpeed = 75f;
     CinemachineStateDrivenCamera rigs;
     CinemachineInputProvider look;
-    PlayerManager player;
+    CharacterManager player;
     bool returning;
     float turnVelocity;
     Vector2 heldInput;
@@ -48,6 +49,23 @@ public class EnemyLockOn : MonoBehaviour
             var bottom = followCamera.m_Orbits[2];
             return Mathf.Max(0, bottom.m_Height) / Mathf.Max(0.01f, bottom.m_Radius);
         }
+    }
+
+    // Aim at the middle of the body, not the feet. Targets without a collider get a chest height guess.
+    static Vector3 AimPoint(Transform target)
+    {
+        // Collider.bounds only changes on physics steps. The transform is interpolated, so aim through it
+        // or a moving target makes the camera and reticle stutter.
+        if (target.TryGetComponent<Collider>(out var body) && !body.isTrigger)
+        {
+            switch (body)
+            {
+                case CapsuleCollider capsule: return target.TransformPoint(capsule.center);
+                case BoxCollider box: return target.TransformPoint(box.center);
+                case SphereCollider sphere: return target.TransformPoint(sphere.center);
+            }
+        }
+        return target.position + Vector3.up;
     }
 
     void AimAtTarget(Vector3 position)
@@ -91,7 +109,7 @@ public class EnemyLockOn : MonoBehaviour
     void Start()
     {
         if (Camera.main) cam = Camera.main.transform;
-        player = GetComponent<PlayerManager>();
+        player = GetComponent<CharacterManager>();
         if (followCamera) look = followCamera.GetComponent<CinemachineInputProvider>();
         if (cinemachineAnimator) rigs = cinemachineAnimator.GetComponent<CinemachineStateDrivenCamera>();
         if (lockOnCanvas) lockOnCanvas.gameObject.SetActive(false);
@@ -124,6 +142,33 @@ public class EnemyLockOn : MonoBehaviour
         Select(candidates[i < 0 ? 0 : (i + direction + candidates.Count) % candidates.Count]);
     }
 
+    // Moves the lock to the nearest visible target on one side of the current one, as seen from the camera.
+    // Does nothing when nothing is there, so a stray flick never drops the lock.
+    public void Switch(int side)
+    {
+        if (!enemyLocked || side == 0) return;
+        Scan();
+        float from = Bearing(currentTarget);
+        Transform best = null;
+        float bestGap = float.PositiveInfinity;
+        foreach (var candidate in candidates)
+        {
+            if (candidate == currentTarget) continue;
+            float gap = Mathf.DeltaAngle(from, Bearing(candidate)) * Mathf.Sign(side);
+            if (gap <= 1f || gap >= bestGap) continue;
+            bestGap = gap;
+            best = candidate;
+        }
+        if (best) Select(best);
+    }
+
+    // Horizontal angle of a target as the camera sees it, positive to the right.
+    float Bearing(Transform target)
+    {
+        var local = cam.InverseTransformPoint(AimPoint(target));
+        return Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
+    }
+
     void Scan()
     {
         candidates.Clear();
@@ -141,19 +186,33 @@ public class EnemyLockOn : MonoBehaviour
     float Angle(Transform target) => Vector3.Angle(cam.forward, target.position - cam.position);
     float Score(Transform target) => Angle(target) + 10 * Vector3.Distance(target.position, transform.position) / noticeZone;
 
+    // The target counts as hidden only when every sight line is cut. One grazing ray, for example a corner or
+    // a low step, must not drop the lock on a target that is plainly in view.
     bool Blocked(Transform target)
     {
+        var chest = AimPoint(target);
         var start = transform.position + Vector3.up * 0.85f;
-        var ray = target.position - start;
+        return LineBlocked(start, chest, target) &&
+               LineBlocked(start, chest + Vector3.up * 0.6f, target) &&
+               LineBlocked(start + Vector3.up * 0.5f, chest + Vector3.up * 0.6f, target);
+    }
+
+    bool LineBlocked(Vector3 start, Vector3 end, Transform target)
+    {
+        var ray = end - start;
         int count = Physics.RaycastNonAlloc(start, ray.normalized, contacts, ray.magnitude,
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
         {
             var hit = contacts[i].transform;
-            if (!hit.IsChildOf(transform) && !hit.IsChildOf(target)) return true;
+            if (hit.IsChildOf(transform) || hit.IsChildOf(target)) continue;
+            lastBlocker = hit;
+            return true;
         }
         return false;
     }
+
+    Transform lastBlocker;
 
     void Select(Transform target)
     {
@@ -162,7 +221,7 @@ public class EnemyLockOn : MonoBehaviour
         currentTarget = target;
         blockedTime = 0;
         if (lockOnCanvas) lockOnCanvas.gameObject.SetActive(true);
-        AimAtTarget(target.position);
+        AimAtTarget(AimPoint(target));
         if (followCamera) followCamera.LookAt = enemyTarget_Locator ? enemyTarget_Locator : target;
         if (acquiring && cinemachineAnimator) cinemachineAnimator.Play("TargetCamera");
     }
@@ -248,8 +307,13 @@ public class EnemyLockOn : MonoBehaviour
             return;
         }
         blockedTime = Blocked(currentTarget) ? blockedTime + Time.deltaTime : 0;
-        if (blockedTime > blockedGrace) { Release(); return; }
-        var pos = currentTarget.position;
+        if (blockedTime > blockedGrace)
+        {
+            Debug.Log("Lock-on released: " + currentTarget.name + " hidden behind " + (lastBlocker ? lastBlocker.name : "something"), this);
+            Release();
+            return;
+        }
+        var pos = AimPoint(currentTarget);
         AimAtTarget(pos);
         if (lockOnCanvas)
         {

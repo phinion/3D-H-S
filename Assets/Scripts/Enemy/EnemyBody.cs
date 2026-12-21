@@ -3,45 +3,38 @@ using UnityEngine;
 
 namespace Enemies
 {
-    // Health, hit response, knockback, stun and juggle for anything the player can hit. It makes no AI
-    // decisions; EnemyController drives behaviour from its events. Health 0 is an unlimited practice target.
+    // A hittable target that is not a full character: the practice dummy and simple props. Health comes
+    // from Vitals and the reaction from the same HitReactor characters use. Health 0 is unlimited.
     public sealed class EnemyBody : MonoBehaviour, ICombatTarget, IDamageable
     {
         [SerializeField] private Rigidbody rb;
         [SerializeField] private Animator anim;
         [SerializeField, Min(0)] private int resistance;
         [SerializeField, Range(0, 1)] private float knockbackResistance;
-        [SerializeField, Tooltip("Zero keeps a practice target alive indefinitely. An EnemyController overrides this from its profile."), Min(0)]
+        [SerializeField, Tooltip("Zero keeps a practice target alive indefinitely."), Min(0)]
         private int health;
 
         [SerializeField, Tooltip("Keep a defeated target visible this long before it switches off."), Min(0)]
         private float despawnDelay;
 
         Vitals vitals;
+        HitReactor reactor;
+        HitReactor Reactor => reactor ??= new HitReactor(this, rb)
+        {
+            Animator = anim, Resistance = resistance, KnockbackResistance = knockbackResistance
+        };
+
         public Vitals Vitals => vitals ??= new Vitals(health);
         public int DamageTaken => Vitals.Taken;
         public bool IsDefeated => Vitals.Defeated;
         public event System.Action<HitData> Hurt;
         public event System.Action Defeated;
-        public bool Stunned => Time.time < stunUntil;
-        float stunUntil;
-        int strength;
-        bool pushing;
-        EnemyAirMotion air;
-        HitPause pause;
+        public bool Stunned => Reactor.Stunned;
+        public bool Juggled => Reactor.Juggled;
+        public bool Paused => Reactor.Paused;
+        public bool Disabled => Reactor.Disabled;
 
-        public void Pause(float seconds)
-        {
-            if (!isActiveAndEnabled || seconds <= 0) return;
-            if (!pause) pause = gameObject.AddComponent<HitPause>();
-            float previous = pause.Remaining;
-            pause.Begin(anim, rb, seconds);
-            if (Stunned) stunUntil += pause.Remaining - previous;
-        }
-        public bool Juggled => air?.Holding == true;
-        public bool Paused => pause && pause.Active;
-        // Held, slamming or stunned: the body belongs to the hit response, not to AI.
-        public bool Disabled => Stunned || Juggled || air?.Slamming == true;
+        public void Pause(float seconds) => Reactor.Pause(seconds);
 
         // Applies per-variant data. Call before the first hit.
         public void Configure(int maxHealth, int resistance, float knockbackResistance)
@@ -50,11 +43,13 @@ namespace Enemies
             this.resistance = Mathf.Max(0, resistance);
             this.knockbackResistance = Mathf.Clamp01(knockbackResistance);
             vitals = null;
+            reactor = null;
         }
 
         private void Awake()
         {
             if (!rb) rb = GetComponent<Rigidbody>();
+            reactor = null;
             foreach (var box in GetComponentsInChildren<Hurtbox>(true)) box.HurtResponder = this;
         }
 
@@ -70,24 +65,10 @@ namespace Enemies
                 return;
             }
 
-            var response = hit.reaction ?? new HitReaction();
-            if (response.strength < resistance || (Stunned && response.strength < strength)) return;
+            if (!Reactor.Accepts(hit)) return;
             Hurt?.Invoke(hit);
-            // Restore the saved velocity before applying a new impulse during hitstop.
-            if (pause) pause.Resume();
-            strength = response.strength;
-            stunUntil = Time.time + response.stun;
+            Reactor.Apply(hit);
             if (anim) anim.SetTrigger("Hurt");
-            if (!rb || rb.isKinematic) return;
-            air ??= new EnemyAirMotion(rb);
-            if (air.Begin(hit.attacker, response))
-            {
-                pushing = false;
-                return;
-            }
-            var push = hit.DirectionFrom(rb.position) * (response.knockback * (1 - knockbackResistance));
-            rb.linearVelocity = push + Vector3.up * rb.linearVelocity.y;
-            pushing = push.sqrMagnitude > 0;
         }
 
         private void Despawn() => gameObject.SetActive(false);
@@ -98,11 +79,7 @@ namespace Enemies
             CancelInvoke(nameof(Despawn));
             gameObject.SetActive(true);
             Vitals.Reset();
-            stunUntil = 0;
-            strength = 0;
-            pushing = false;
-            if (pause) pause.Resume();
-            air?.Release();
+            Reactor.Reset();
             if (rb && !rb.isKinematic)
             {
                 rb.linearVelocity = Vector3.zero;
@@ -118,34 +95,12 @@ namespace Enemies
         private void OnDisable()
         {
             if (rb) CharacterContacts.Unregister(rb);
-            if (pause) pause.Resume();
-            air?.Release();
+            reactor?.Release();
         }
 
-        private void OnCollisionEnter(Collision collision) => CheckLanding(collision);
-        private void OnCollisionStay(Collision collision) => CheckLanding(collision);
+        private void OnCollisionEnter(Collision collision) => reactor?.Contact(collision);
+        private void OnCollisionStay(Collision collision) => reactor?.Contact(collision);
 
-        private void CheckLanding(Collision collision)
-        {
-            if (air?.Slamming != true) return;
-            for (int i = 0; i < collision.contactCount; i++)
-            {
-                if (collision.GetContact(i).normal.y < 0.5f) continue;
-                air.Release();
-                stunUntil = Mathf.Max(stunUntil, Time.time + 0.2f);
-                return;
-            }
-        }
-
-        private void FixedUpdate()
-        {
-            if (pause && pause.Active) return;
-            air?.Tick(Time.fixedDeltaTime);
-            if (!pushing || !rb || rb.isKinematic) return;
-            var velocity = rb.linearVelocity;
-            float decay = Stunned ? Mathf.Exp(-6 * Time.fixedDeltaTime) : 0;
-            rb.linearVelocity = new Vector3(velocity.x * decay, velocity.y, velocity.z * decay);
-            if (!Stunned) pushing = false;
-        }
+        private void FixedUpdate() => reactor?.Tick(Time.fixedDeltaTime);
     }
 }

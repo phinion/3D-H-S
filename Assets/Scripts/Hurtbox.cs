@@ -12,7 +12,7 @@ public class Hurtbox : MonoBehaviour, IHurtbox
     public bool Active { get => active; }
     public GameObject Owner { get => owner; }
     public Transform Transform { get => transform; }
-    public HurtboxType Type { get => hurtboxType; }
+    public HurtboxType Type { get => hurtboxType; set => hurtboxType = value; }
     public IHurtResponder HurtResponder { get => hurtResponder; set => hurtResponder = value; }
 
     public bool CheckHit(HitData hitData)

@@ -1,103 +1,107 @@
-# Enemy encounter (Phase 7B–7G)
+# Characters, input sources and the first enemy
 
 [Roadmap](CombatRoadmap.md)
 
-One enemy finds the player, walks around cover, telegraphs a swing, recovers, takes damage and dies. The unlimited practice dummy still works.
+Every fighter is the same `CharacterManager`: one state machine, one move list, one health and hit reaction. What differs is where its intent comes from and whose side it is on. A gamepad makes it the player. `AiInput` makes it an enemy or a friend.
 
 ## How it fits together
 
 ```mermaid
 flowchart TD
-    S[EnemySenses<br/>view cone, line of sight, memory] --> B[EnemyBrain<br/>picks the state]
-    D[EnemyBody<br/>hit response, Vitals] -->|Hurt / Defeated| B
-    B --> C[EnemyController<br/>runs the state each fixed step]
-    C -->|Pursue| M[EnemyMover<br/>navmesh corners, rigidbody velocity]
-    C -->|Attack| R[EnemyAttackRunner<br/>clock drives AttackSO timing]
-    R --> X[AttackExecution + Hitbox<br/>shared with the player]
-    X --> P[PlayerHealth<br/>Vitals, no invulnerability]
-    P -->|Defeated| PM[PlayerManager.Defeat<br/>state change cancels attack, holds, buffers]
-    R --> T[EnemyTelegraph<br/>colour from damage window]
-    P2[EnemyProfile<br/>reach, speed, resistance, health] --> C
+    H[InputManager<br/>gamepad, camera, lock-on] -->|ICharacterInput| C
+    A[AiInput<br/>senses, brain, path] -->|ICharacterInput| C
+    C[CharacterManager<br/>state machine, team] --> L[CharacterLocomotion<br/>world-space movement]
+    C --> M[MovesManager + AttackState<br/>combos, motion, hitbox]
+    M --> X[AttackExecution + Hitbox]
+    X --> HP[CharacterHealth<br/>Vitals + HitReactor]
+    HP -->|Hurt| HS[HurtState]
+    HP -->|Defeated| DS[DefeatedState]
+    X --> EB[EnemyBody<br/>practice target, same HitReactor]
 ```
+
+`AiInput` decides with the same small brain as before:
 
 ```mermaid
 stateDiagram-v2
     [*] --> Idle
     Idle --> Pursue: target known
     Pursue --> Idle: target lost
-    Pursue --> Attack: within reach and seen
-    Attack --> Recover: swing finished
+    Pursue --> Attack: within reach and seen (presses Light)
+    Attack --> Recover: the character left its attack state
     Recover --> Pursue: time elapsed
-    Idle --> Hurt: accepted hit
-    Pursue --> Hurt: accepted hit
-    Attack --> Hurt: accepted hit, swing cancelled
-    Recover --> Hurt: accepted hit
-    Hurt --> Pursue: stun, hold and slam over
-    Hurt --> Idle: target lost
+    Idle --> Hurt: character staggered
+    Pursue --> Hurt: character staggered
+    Attack --> Hurt: character staggered
+    Recover --> Hurt: character staggered
+    Hurt --> Pursue: character back in control
     Hurt --> Defeat: health gone
-    Attack --> Defeat: health gone
-    Defeat --> Idle: reset
 ```
+
+These are AI intentions, not character states. The character's own states are Idle, Move, Jump, Fall, Attack, Dodge, Defend, Hurt and Defeated, for everyone.
 
 ## Responsibilities
 
 | Part | Owns | Does not touch |
 | --- | --- | --- |
-| `Vitals` | Health arithmetic. Max 0 means unlimited. | Scenes, physics |
-| `EnemyBody` | Hit response, knockback, stun, juggle, defeat event, reset | AI decisions |
-| `EnemyBrain` | State transitions and interruption rules | Physics, animation |
-| `EnemySenses` | Cone, line of sight, memory of last seen position | Movement |
-| `EnemyMover` | Velocity and facing along NavMesh corners (straight line without a baked NavMesh) | Hits, states |
-| `EnemyAttackRunner` | Plays an `AttackSO` on a clock through `AttackExecution` and `Hitbox` | `PlayerManager`, motion drivers |
-| `PlayerHealth` | Player damage and defeat event | Dodge state, so dodges give no invulnerability |
+| `ICharacterInput` | The contract: world-space move, target to face, run, jump, defend, dodge, attack presses | Devices, cameras |
+| `InputManager` | Gamepad and keyboard, camera-relative movement, lock-on, cursor | Character rules |
+| `AiInput` | Sight, memory, pathing and when to press attack. Switches off the human-only parts on its object | Movement, moves, animation |
+| `CharacterManager` | State machine, team, who is driving (`Possess`) | Where intent comes from |
+| `CharacterLocomotion` | Movement from a world direction, facing the input's target | Cameras, lock-on |
+| `CharacterHealth` | Vitals and hit reaction. Raises `Hurt` and `Defeated` | States, so dodges give no invulnerability |
+| `HitReactor` | Stun, knockback, air hold, slam and hit pause for any body | Health, AI |
+| `HurtState` | Loss of control while the reaction owns the body | Input |
+| `EnemyBody` | Practice targets that are not characters. Health 0 is unlimited | AI |
+| `EnemyBrain`, `EnemySenses`, `PathFollower` | Pure decisions, sight and "which way now" | Physics, animation |
+| `EnemyProfile` | Toughness, awareness, reach and recovery of an AI character | Moves and speed, which belong to the character |
 
 Rules worth remembering:
 
-- Enemy attacks reuse `AttackSO` damage windows, shapes and the per-swing `AttackExecution` (one hit per target per swing). They do not call `AttackMotion.Create`, which needs a `PlayerManager`. Enemy attack assets use `StationaryMotion`.
-- Reach scaling copies the shapes into a private `AttackTiming`. Shared assets are never written at runtime.
-- The AI stays passive while the body is stunned, held, slamming or in hit pause, so the launcher, aerial Lights and G2 keep full control.
-- Player defeat is a state change, so `PlayerAttack.Exit` and the other exits run the same cleanup as any interruption.
-- Windup and recovery colours come from the attack's own damage window: amber before it, red during it, blue after it.
-- The player has no hit reaction yet. Getting hit only costs health until Phase 8.
+- States and movement read `character.Input`. Nothing below `InputManager` knows about a device or a camera.
+- Team is data on `CharacterManager`. It sets the hurtbox type, what the hitbox may damage, and for enemies the `Enemies` layer and tag that lock-on looks for.
+- A hit first raises `Hurt`, so the state machine cancels the attack or air hold, and only then moves the body.
+- The player can now be staggered, held and slammed by the same rules as an enemy.
+- Add `AiInput` in the editor, not at runtime. It must wake before the device components enable.
 
 ## Setup
 
-1. Open the project in Unity 6000.7.1f1 and let it import.
-2. Open `SampleScene`. The `Enemy` object carries `EnemyBody` (health and hit response), `EnemyController` (Grunt profile), a `Hitbox` child and `EnemyTelegraph`. The player target is found at start.
-3. For pathing around obstacles, add a NavMeshSurface and bake. Without one the enemy steers straight at the player.
+`SampleScene` contains:
 
-To add another enemy, copy `Enemy` and assign a different profile (`Grunt` or `Brute` in `Assets/Scripts/Enemy/Data`). `Player.prefab` has `PlayerHealth` and a `Player Hurtbox`, so enemy hits land.
+- `Itsune_elaine`: the player.
+- `Enemy Character`: a copy of the player with `AiInput` (Grunt profile) and Team set to Enemy.
+- `Enemy`: the capsule practice target with `EnemyBody`.
+
+To make another AI character, duplicate the player in the Hierarchy, add `AiInput`, and set Team on `CharacterManager`. Enemy for a foe, Ally for a friend. Assign a profile from `Assets/Scripts/Enemy/Data` or leave it empty for defaults.
+
+For pathing around obstacles, add a NavMeshSurface and bake. Without one the AI heads straight at its target.
 
 ## Test evidence
 
 | Area | Tests (Edit Mode) |
 | --- | --- |
-| 7B | `HealthTests`: vitals, unlimited dummy, defeat and reset, player defeat |
-| 7C | `EnemyBrainTests`: transitions, interruption from every state, hold while disabled, defeat |
-| 7D | `EnemyPerceptionTests`: cone, range, awareness, wall, memory, corners, straight steering |
-| 7E | `EnemyCombatTests`: windup has no damage, one hit per swing, next swing hits again, interrupt cancels, resisted hit, dead player, no `PlayerManager` |
-| 7F | `EnemyTelegraphTests`: stage boundaries, distinct colours, live stage sequence |
-| 7 | `EnemyIntegrationTests`: sight against a solid player body and cover, shared damageable contract, animation-driven attack progress |
-| 7G | `EnemyVariantTests`: reach, speed, resistance, shared asset unchanged, authored data, player prefab and enemy wiring |
+| Health | `HealthTests`: vitals, unlimited dummy, defeat and reset, player defeat |
+| Hit reaction | `CharacterHitReactionTests`: stagger and push, resistance, air hold, defeat before hurt |
+| AI decisions | `EnemyBrainTests`: transitions, interruption from every state, hold while disabled, defeat |
+| Sight and paths | `EnemyPerceptionTests`: cone, range, awareness, walls, memory, path corners, straight-line fallback |
+| AI as input | `AiInputTests`: walks toward a visible target, cover hides it, one press in reach, ignores the defeated, team hostility |
+| Data | `EnemyVariantTests`: authored profiles, hittable character prefab |
 
-**Status: not run.** The Unity project was open in the editor and this session could not launch Unity or `dotnet`, so none of the code has been compiled or tested. The 38 existing tests also have not been re-run after these changes. Run them first: **Window > General > Test Runner > EditMode > Run All**.
+**Status: compiled outside Unity, not run.** The refactor was checked with the C# compiler against the project's references. The Edit Mode suite and Play have not been run since.
 
 ## Manual checks
 
-- [ ] Compile is clean and all Edit Mode tests pass (38 existing plus the new ones).
-- [ ] Run the arena. The Grunt notices you, walks around the wall, swings, and the colour changes amber, red, blue.
-- [ ] Dodge through a swing: you still take the hit (no invulnerability).
-- [ ] Hit the Grunt during windup: the swing stops and no damage lands.
-- [ ] Brute: light hits do not flinch it but still reduce health; it swings from farther away.
-- [ ] Launcher, three aerial Lights and G2 on the Grunt, with and without lock-on. It stays held, slams, and only then pursues.
-- [ ] Defeat an enemy while locked on: the lock releases. Let the player die mid-swing and mid-air: no lingering trail, normal gravity, attacks work after R.
-- [ ] The practice `Enemy` still takes unlimited damage and resets with R.
-- [ ] Break line of sight and hide for 3 seconds: the enemy gives up and idles.
+- [ ] Edit Mode suite passes.
+- [ ] The player moves, jumps, dodges, combos and locks on exactly as before.
+- [ ] `Enemy Character` notices you, walks up, swings a real move, pauses and comes again.
+- [ ] Its hit staggers you briefly and costs health. Dodging through it does not avoid the hit.
+- [ ] Your hits stagger it. Launcher, three aerial Lights and G2 hold and slam it like the practice target.
+- [ ] Lock-on can target it and releases when it is defeated and switches off.
+- [ ] The camera and cursor still follow only the player.
+- [ ] The capsule `Enemy` still takes unlimited damage.
 
 ## Limitations
 
-- No enemy or player animation clips: the enemy is a capsule coloured by phase, and a defeated player simply stops.
-- The enemy swing has no lunge and no hit pause or camera kick on the player.
-- Enemy attacks do not use the motion drivers.
-- No player hit reaction, dodge window or invulnerability (Phase 8).
-- New files have no `.meta` yet; Unity will generate them on first import and they should be committed then.
+- The AI character uses the player's model, moves and animations. There is no hurt or defeat clip, so both settle into idle.
+- The AI presses Light once per approach. It does not combo, dodge, jump or defend yet.
+- Each AI looks up its target with a scene search. A shared locator comes later.
+- No baked NavMesh in `SampleScene`.

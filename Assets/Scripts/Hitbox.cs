@@ -7,6 +7,9 @@ public class Hitbox : MonoBehaviour, IHitDetector
     [SerializeField] private LayerMask layerMask;
     [SerializeField] private HurtboxMask hurtboxMask = HurtboxMask.Enemy;
 
+    // Which teams this hitbox can damage.
+    public HurtboxMask Targets { get => hurtboxMask; set => hurtboxMask = value; }
+
     private Collider[] overlaps = new Collider[16];
     public Vector3 Tip => boxCollider
         ? boxCollider.transform.TransformPoint(boxCollider.center + Vector3.up * (boxCollider.size.y * 0.5f))

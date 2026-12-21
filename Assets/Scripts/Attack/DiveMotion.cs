@@ -7,13 +7,13 @@ namespace Attack
     public sealed class DiveMotion : AttackMotion
     {
         [Min(0.1f)] public float speed = 24;
-        public override MotionDriver Create(PlayerManager player) => new Driver(player, speed);
+        public override MotionDriver Create(CharacterManager player) => new Driver(player, speed);
 
         sealed class Driver : SuspendedDriver
         {
             readonly float speed;
             bool landed;
-            public Driver(PlayerManager player, float speed) : base(player) => this.speed = speed;
+            public Driver(CharacterManager player, float speed) : base(player) => this.speed = speed;
 
             public override bool AllowCorrection => false;
             public override void Tick(float progress, float dt)
