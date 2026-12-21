@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEditor;
 
 public class PlayerLocamotion : MonoBehaviour
 {
@@ -258,6 +257,28 @@ public class PlayerLocamotion : MonoBehaviour
 
         rb.linearVelocity = Vector3.ClampMagnitude(rb.linearVelocity, 5f);
     }
+
+    private bool gravityOverridden;
+    private bool savedGravity;
+    public float Height => rb.position.y;
+
+    public void Suspend()
+    {
+        if (!gravityOverridden) savedGravity = rb.useGravity;
+        gravityOverridden = true;
+        rb.useGravity = false;
+        SetVelocity(Vector3.zero);
+    }
+
+    public void RestoreGravity()
+    {
+        if (!gravityOverridden) return;
+        rb.useGravity = savedGravity;
+        gravityOverridden = false;
+        SetVelocity(Vector3.zero);
+    }
+
+    public void SetVelocity(Vector3 velocity) => rb.linearVelocity = velocity;
 
     public void CaptureTakeoffMomentum()
     {

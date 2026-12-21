@@ -16,7 +16,6 @@ public class PlayerAttack : PlayerState
     private bool ControlsGravity => attack.isLauncher || attack.suspendGravity || attack.IsSmash;
     private bool diving;
     private bool smashLanded;
-    private bool previousGravity;
     private bool lifting;
     private float takeoffY;
     private float riseTime;
@@ -53,10 +52,7 @@ public class PlayerAttack : PlayerState
 
         if (ControlsGravity)
         {
-            var body = player.playerLocamotion.rb;
-            previousGravity = body.useGravity;
-            body.useGravity = false;
-            body.linearVelocity = Vector3.zero;
+            player.playerLocamotion.Suspend();
         }
         else
         {
@@ -75,9 +71,7 @@ public class PlayerAttack : PlayerState
 
         if (ControlsGravity)
         {
-            var body = player.playerLocamotion.rb;
-            body.useGravity = previousGravity;
-            body.linearVelocity = Vector3.zero;
+            player.playerLocamotion.RestoreGravity();
         }
 
         player.anim.ResetTrigger(animBoolName);
@@ -119,7 +113,7 @@ public class PlayerAttack : PlayerState
             if (!smashLanded && attack.DiveTiming != null && attack.TimingFor(ActiveAnimation) == attack.DiveTiming)
             {
                 diving = true;
-                player.playerLocamotion.rb.linearVelocity = Vector3.down * attack.smashSpeed;
+                player.playerLocamotion.SetVelocity(Vector3.down * attack.smashSpeed);
             }
             return;
         }
@@ -128,24 +122,24 @@ public class PlayerAttack : PlayerState
             return;
         }
 
-        var body = player.playerLocamotion.rb;
+        var body = player.playerLocamotion;
         if (!lifting)
         {
             if (ProgressOf(ActiveAnimation) < attack.launchStart)
             {
-                body.linearVelocity = approachVelocity;
+                body.SetVelocity(approachVelocity);
                 return;
             }
             lifting = true;
-            takeoffY = body.position.y;
+            takeoffY = body.Height;
         }
 
         riseTime += Time.fixedDeltaTime;
         var duration = Mathf.Max(Time.fixedDeltaTime, attack.launchDuration);
         var targetY = takeoffY + Mathf.SmoothStep(0f, attack.launchHeight, riseTime / duration);
         var maxSpeed = 2f * attack.launchHeight / duration;
-        var speed = Mathf.Clamp((targetY - body.position.y) / Time.fixedDeltaTime, 0f, maxSpeed);
-        body.linearVelocity = Vector3.up * speed;
+        var speed = Mathf.Clamp((targetY - body.Height) / Time.fixedDeltaTime, 0f, maxSpeed);
+        body.SetVelocity(Vector3.up * speed);
     }
 
     public override void OnCollision(Collision contact)
@@ -168,9 +162,7 @@ public class PlayerAttack : PlayerState
             {
                 player.hitbox.CheckHit(timing.ImpactShapes, player.transform);
             }
-            var body = player.playerLocamotion.rb;
-            body.linearVelocity = Vector3.zero;
-            body.useGravity = previousGravity;
+            player.playerLocamotion.RestoreGravity();
             player.AirActions.Land();
             anim.SetBool("smashLanded", true);
             return;
