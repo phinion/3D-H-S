@@ -159,6 +159,57 @@ namespace CombatAuthoring.Tests
         }
 
         [Test]
+        public void OverlappingPausesRestoreTheOriginalBodyOnce()
+        {
+            var actor = new GameObject("Pause");
+            try
+            {
+                var body = actor.AddComponent<Rigidbody>();
+                body.constraints = RigidbodyConstraints.FreezeRotation;
+                body.linearVelocity = Vector3.forward * 3;
+                var pause = actor.AddComponent<HitPause>();
+                pause.Begin(null, body, 0.03f);
+                pause.Begin(null, body, 0.05f);
+                Assert.AreEqual(RigidbodyConstraints.FreezeAll, body.constraints);
+                pause.Resume();
+                pause.Resume();
+                Assert.AreEqual(RigidbodyConstraints.FreezeRotation, body.constraints);
+                Assert.AreEqual(Vector3.forward * 3, body.linearVelocity);
+            }
+            finally { Object.DestroyImmediate(actor); }
+        }
+
+        [Test]
+        public void ASecondColliderCannotDamageTheSameOwnerTwice()
+        {
+            var player = new GameObject("Player");
+            var first = new GameObject("First");
+            var second = new GameObject("Second");
+            try
+            {
+                IHitResponder source = player.AddComponent<PlayerManager>();
+                var hit = new HitData();
+                foreach (var target in new[] { first, second })
+                {
+                    var box = target.AddComponent<Hurtbox>();
+                    using var data = new SerializedObject(box);
+                    data.FindProperty("owner").objectReferenceValue = target;
+                    data.ApplyModifiedPropertiesWithoutUndo();
+                    hit.hurtbox = box;
+                    Assert.IsTrue(source.CheckHit(hit));
+                    source.Response(hit);
+                    Assert.IsFalse(source.CheckHit(hit));
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(player);
+                Object.DestroyImmediate(first);
+                Object.DestroyImmediate(second);
+            }
+        }
+
+        [Test]
         public void SmashImpactBelongsToDive()
         {
             var move = Move("G2Smash");
