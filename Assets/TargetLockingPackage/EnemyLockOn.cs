@@ -41,6 +41,28 @@ public class EnemyLockOn : MonoBehaviour
 
     void OnEnable() => CinemachineCore.CameraUpdatedEvent.AddListener(ProtectCamera);
 
+    float LowestOrbitSlope
+    {
+        get
+        {
+            var bottom = followCamera.m_Orbits[2];
+            return Mathf.Max(0, bottom.m_Height) / Mathf.Max(0.01f, bottom.m_Radius);
+        }
+    }
+
+    void AimAtTarget(Vector3 position)
+    {
+        if (!enemyTarget_Locator) return;
+        if (followCamera && followCamera.Follow)
+        {
+            // Only the camera aim is limited. The reticle stays on the actual enemy.
+            var pivot = followCamera.Follow.position;
+            var distance = Vector3.ProjectOnPlane(position - pivot, Vector3.up).magnitude;
+            position.y = Mathf.Min(position.y, pivot.y - distance * LowestOrbitSlope);
+        }
+        enemyTarget_Locator.position = position;
+    }
+
     // Check the final blended pose as well as the two individual rigs.
     void ProtectCamera(CinemachineBrain brain)
     {
@@ -48,6 +70,18 @@ public class EnemyLockOn : MonoBehaviour
             brain.OutputCamera.transform != cam) return;
         var origin = followCamera.Follow.position;
         var offset = cam.position - origin;
+        if (enemyLocked || (rigs && rigs.IsBlending))
+        {
+            // A fast launch can outrun the rig's damping even with a safe aim point.
+            float floor = Vector3.ProjectOnPlane(offset, Vector3.up).magnitude * LowestOrbitSlope;
+            if (offset.y < floor)
+            {
+                offset.y = floor;
+                cam.position = origin + offset;
+            }
+            if (cam.forward.y > 0)
+                cam.rotation = Quaternion.Euler(0, cam.eulerAngles.y, 0);
+        }
         float radius = Mathf.Max(0.25f, brain.OutputCamera.nearClipPlane + 0.08f);
         if (Physics.SphereCast(origin, radius, offset.normalized, out var hit, offset.magnitude,
                 environment, QueryTriggerInteraction.Ignore) && !hit.transform.IsChildOf(transform))
@@ -123,8 +157,8 @@ public class EnemyLockOn : MonoBehaviour
         currentTarget = target;
         blockedTime = 0;
         if (lockOnCanvas) lockOnCanvas.gameObject.SetActive(true);
-        if (enemyTarget_Locator) enemyTarget_Locator.position = target.position;
-        if (followCamera) followCamera.LookAt = target;
+        AimAtTarget(target.position);
+        if (followCamera) followCamera.LookAt = enemyTarget_Locator ? enemyTarget_Locator : target;
         if (acquiring && cinemachineAnimator) cinemachineAnimator.Play("TargetCamera");
     }
 
@@ -211,7 +245,7 @@ public class EnemyLockOn : MonoBehaviour
         blockedTime = Blocked(currentTarget) ? blockedTime + Time.deltaTime : 0;
         if (blockedTime > blockedGrace) { Release(); return; }
         var pos = currentTarget.position;
-        if (enemyTarget_Locator) enemyTarget_Locator.position = pos;
+        AimAtTarget(pos);
         if (lockOnCanvas)
         {
             lockOnCanvas.position = pos;
