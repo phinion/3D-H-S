@@ -12,6 +12,8 @@ namespace Attack
         
         [Header("Attack selection")]
         public int priority;
+        [Tooltip("Rotate toward the locked enemy and close a short gap during startup.")]
+        public bool trackTarget = true;
         
         [Tooltip("Normalized time in the opening clip when higher-priority replacement ends.")]
         [Range(0f, 1f)] public float commitTime;

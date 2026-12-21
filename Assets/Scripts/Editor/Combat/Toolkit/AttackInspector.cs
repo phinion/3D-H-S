@@ -30,6 +30,7 @@ namespace CombatAuthoring
             var general = Section("Attack", true);
             Field(general, "Name");
             Field(general, "priority");
+            Field(general, "trackTarget");
             if (opening) Field(general, "commitTime");
             Field(general, "requiredInputs");
 

@@ -39,6 +39,12 @@ public class PlayerLocamotion : MonoBehaviour
     [Min(0f)] public float airAcceleration = 18f;
     [Min(0f)] public float airRotationSpeed = 6f;
 
+    [Header("Locked attacks")]
+    [Min(0)] public float turnDegreesPerSecond = 540;
+    [Min(0)] public float assistDistance = 3.2f;
+    [Min(0)] public float strikeDistance = 1.2f;
+    [Min(0)] public float correctionSpeed = 5;
+
     [Header("Ground Check Settings")] public float groundedDistanceCheck = 0.2f;
     public bool isGrounded = false;
 
@@ -183,6 +189,27 @@ public class PlayerLocamotion : MonoBehaviour
         }
 
         TurnTowards(targetDirection);
+    }
+
+    public void TrackAttack(bool closeGap, bool suspended)
+    {
+        if (!enemyTargetting || !enemyTargetting.CanTrack) return;
+        var target = enemyTargetting.currentTarget;
+        Vector3 toTarget = target.position - rb.position;
+        var planar = Vector3.ProjectOnPlane(toTarget, Vector3.up);
+        float dt = Time.fixedDeltaTime;
+        if (planar.sqrMagnitude > 0.001f)
+            rb.MoveRotation(Quaternion.RotateTowards(rb.rotation, Quaternion.LookRotation(planar), turnDegreesPerSecond * dt));
+
+        if (!closeGap || toTarget.sqrMagnitude > assistDistance * assistDistance) return;
+        var correction = planar.normalized * Mathf.Max(0, planar.magnitude - strikeDistance);
+        if (suspended && target.TryGetComponent<EnemyDummy>(out var enemy) && enemy.Juggled)
+            correction.y = Mathf.Clamp(toTarget.y - 0.95f, -0.5f, 0.5f);
+        float distance = Mathf.Min(correction.magnitude, correctionSpeed * dt);
+        if (distance <= 0) return;
+        if (rb.SweepTest(correction.normalized, out var hit, distance, QueryTriggerInteraction.Ignore))
+            distance = Mathf.Max(0, hit.distance - 0.02f);
+        rb.MovePosition(rb.position + correction.normalized * distance);
     }
 
     private void LockedRotation()

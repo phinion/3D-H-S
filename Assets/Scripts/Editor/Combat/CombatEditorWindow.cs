@@ -281,6 +281,7 @@ namespace CombatAuthoring
             inspectorScroll = EditorGUILayout.BeginScrollView(inspectorScroll);
             EditorGUILayout.PropertyField(data.FindProperty("Name"));
             EditorGUILayout.PropertyField(data.FindProperty("priority"));
+            EditorGUILayout.PropertyField(data.FindProperty("trackTarget"));
             if (phaseIndex == 0) EditorGUILayout.PropertyField(data.FindProperty("commitTime"));
             GUILayout.Space(6);
             GUILayout.Label("Selected phase", EditorStyles.boldLabel);

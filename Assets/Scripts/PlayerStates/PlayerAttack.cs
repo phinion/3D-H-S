@@ -91,7 +91,11 @@ public class PlayerAttack : PlayerState
         var next = attack.TimingFor(state);
         if (next == null) return;
         if (next != phase) BeginPhase(next);
-        motion.Tick(Mathf.Clamp01(state.normalizedTime), Time.fixedDeltaTime);
+        float progress = Mathf.Clamp01(state.normalizedTime);
+        if (attack.trackTarget)
+            player.playerLocamotion.TrackAttack(phase == attack.timing && progress < attack.commitTime &&
+                motion.AllowCorrection, motion.ControlsGravity);
+        motion.Tick(progress, Time.fixedDeltaTime);
     }
 
     public override void OnCollision(Collision contact) => motion.Contact(contact, phase);

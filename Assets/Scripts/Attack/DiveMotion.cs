@@ -15,6 +15,7 @@ namespace Attack
             bool landed;
             public Driver(PlayerManager player, float speed) : base(player) => this.speed = speed;
 
+            public override bool AllowCorrection => false;
             public override void Tick(float progress, float dt)
             {
                 if (!landed) Body.SetVelocity(Vector3.down * speed);

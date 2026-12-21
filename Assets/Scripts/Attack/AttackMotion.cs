@@ -26,6 +26,7 @@ namespace Attack
         protected readonly PlayerManager Player;
         protected PlayerLocamotion Body => Player.playerLocamotion;
         protected MotionDriver(PlayerManager player) => Player = player;
+        public virtual bool AllowCorrection => false;
         public virtual bool CanStartAirChain => false;
         public virtual bool ControlsGravity => false;
         public virtual void Enter() { }

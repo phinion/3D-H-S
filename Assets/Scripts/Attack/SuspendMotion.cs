@@ -11,6 +11,7 @@ namespace Attack
     public class SuspendedDriver : MotionDriver
     {
         public SuspendedDriver(PlayerManager player) : base(player) { }
+        public override bool AllowCorrection => true;
         public override bool ControlsGravity => true;
         public override void Enter() => Body.Suspend();
         public override void Exit() => Body.RestoreGravity();

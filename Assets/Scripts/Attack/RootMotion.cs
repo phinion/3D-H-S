@@ -14,6 +14,7 @@ namespace Attack
         {
             readonly RootMotion settings;
             public Driver(PlayerManager player, RootMotion settings) : base(player) => this.settings = settings;
+            public override bool AllowCorrection => settings.forwardImpulse == 0;
             public override void Enter() => Body.DashForward(settings.forwardImpulse);
             public override void Animate() => Body.RootAnimMove(Player.anim.deltaPosition, settings.useRootY);
         }
