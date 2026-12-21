@@ -9,12 +9,15 @@ public class CharacterHealth : MonoBehaviour, ICombatTarget, IDamageable
     [SerializeField, Min(1)] private int maxHealth = 100;
     [SerializeField, Min(0), Tooltip("Hits weaker than this still hurt but do not stagger.")] private int resistance;
     [SerializeField, Range(0, 1)] private float knockbackResistance;
+    [SerializeField, Tooltip("Keeps repeated hits from stunning this character for ever.")]
+    private RecoverySettings recovery = new RecoverySettings();
 
     Vitals vitals;
     HitReactor reactor;
     HitReactor Reactor => reactor ??= new HitReactor(this, GetComponent<Rigidbody>())
     {
-        Animator = GetComponentInChildren<Animator>(), Resistance = resistance, KnockbackResistance = knockbackResistance
+        Animator = GetComponentInChildren<Animator>(), Resistance = resistance, KnockbackResistance = knockbackResistance,
+        Chain = new StunChain(recovery)
     };
 
     public Vitals Vitals => vitals ??= new Vitals(maxHealth);

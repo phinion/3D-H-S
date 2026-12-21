@@ -17,6 +17,8 @@ namespace Attack
         public Animator Animator { get; set; }
         public int Resistance { get; set; }
         public float KnockbackResistance { get; set; }
+        // Optional. A practice target leaves it empty so combos can run as long as the tester likes.
+        public StunChain Chain { get; set; }
 
         public HitReactor(MonoBehaviour host, Rigidbody body)
         {
@@ -36,7 +38,7 @@ namespace Attack
         public bool Accepts(HitData hit)
         {
             int incoming = (hit.reaction ?? Default).strength;
-            return incoming >= Resistance && (!Stunned || incoming >= strength);
+            return incoming >= Resistance && (!Stunned || incoming >= strength) && (Chain?.CanStagger(Time.time) ?? true);
         }
 
         static readonly HitReaction Default = new HitReaction();
@@ -49,6 +51,7 @@ namespace Attack
             if (pause) pause.Resume();
             strength = response.strength;
             stunUntil = Time.time + response.stun;
+            Chain?.Staggered(Time.time);
             if (!body || body.isKinematic) return;
             if (air.Begin(hit.attacker, response))
             {
@@ -71,6 +74,7 @@ namespace Attack
 
         public void Tick(float dt)
         {
+            Chain?.Update(Time.time, Disabled);
             if (Paused) return;
             air?.Tick(dt);
             if (!pushing || !body || body.isKinematic) return;
@@ -104,6 +108,7 @@ namespace Attack
         {
             stunUntil = 0;
             strength = 0;
+            Chain?.Reset();
             pushing = false;
             Release();
         }
