@@ -12,6 +12,15 @@ public class MovesManager : MonoBehaviour
     private int comboCount = -1;
     private AttackSO buffered;
     public AttackSO CurrentAttack { get; private set; }
+    private AttackSO selected;
+    public int ComboIndex => comboCount;
+
+    public AttackSO BeginSelected()
+    {
+        CurrentAttack = selected;
+        selected = null;
+        return CurrentAttack;
+    }
 
     public void Initialize(PlayerManager owner) => player = owner;
 
@@ -19,13 +28,18 @@ public class MovesManager : MonoBehaviour
 
     public void ResetAvailableMoves()
     {
+        CurrentAttack = selected = null;
+        ResetBranches();
+        player.anim.SetInteger("comboCount", comboCount);
+    }
+
+    private void ResetBranches()
+    {
         DiscardBuffer();
-        CurrentAttack = null;
         previousMoves.Clear();
         availableMoves.Clear();
         availableMoves.AddRange(moves);
         comboCount = -1;
-        player.anim.SetInteger("comboCount", comboCount);
     }
 
     private static AttackSO Resolve(List<AttackCombo> branches, int step, AttackPress press)
@@ -58,8 +72,8 @@ public class MovesManager : MonoBehaviour
         if (first == null) return false;
 
         if (airborne) player.AirActions.StartAirCombo();
-        if (CurrentAttack != null) ResetAvailableMoves();
-        return Play(first, false);
+        if (CurrentAttack != null) ResetBranches();
+        return Select(first, false);
     }
 
     public bool TrySelectAttack(AttackTiming timing, float progress, bool inStartup)
@@ -98,13 +112,13 @@ public class MovesManager : MonoBehaviour
 
         if (replacement != null)
         {
-            return Play(replacement, true);
+            return Select(replacement, true);
         }
         
-        return buffered != null && timing.combo.Contains(progress) && Play(buffered, false);
+        return buffered != null && timing.combo.Contains(progress) && Select(buffered, false);
     }
 
-    private bool Play(AttackSO attack, bool replace)
+    private bool Select(AttackSO attack, bool replace)
     {
         if (!replace)
         {
@@ -122,15 +136,8 @@ public class MovesManager : MonoBehaviour
             }
         }
 
-        CurrentAttack = attack;
+        selected = attack;
         DiscardBuffer();
-        player.anim.SetInteger("comboCount", comboCount);
-        
-        if (!string.IsNullOrEmpty(attack.Anim))
-        {
-            player.anim.CrossFade(attack.Anim, 0.1f, 0, 0f);
-        }
-        
         return true;
     }
 }

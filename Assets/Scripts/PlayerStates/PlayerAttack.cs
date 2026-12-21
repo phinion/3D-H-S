@@ -30,7 +30,9 @@ public class PlayerAttack : PlayerState
     public override void Enter()
     {
         player.objectsHit.Clear();
-        attack = player.movesManager.CurrentAttack;
+        attack = player.movesManager.BeginSelected();
+        anim.SetInteger("comboCount", player.movesManager.ComboIndex);
+        if (!string.IsNullOrEmpty(attack.Anim)) anim.CrossFade(attack.Anim, 0.1f, 0, 0f);
         attackHash = Animator.StringToHash(attack.Anim);
         sampledTiming = null;
         base.Enter();
@@ -98,6 +100,9 @@ public class PlayerAttack : PlayerState
         }
         stateMachine.ChangeState(player.idleState);
     }
+
+    // Attack chaining uses authored timing windows rather than clip events.
+    public override void AnimationComboTrigger() { }
 
     public override void AnimationTrigger()
     {
