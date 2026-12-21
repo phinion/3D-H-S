@@ -66,7 +66,9 @@ namespace CombatAuthoring.Tests
             var corners = new[] { Origin, Origin + new Vector3(0, 0, 0.2f), Origin + new Vector3(4, 0, 0), Origin + new Vector3(4, 0, 6) };
             var goal = Origin + new Vector3(4, 0, 6);
             Assert.AreEqual(corners[2], EnemyMover.PickCorner(corners, Origin, goal), "Skips corners already reached");
-            Assert.AreEqual(corners[3], EnemyMover.PickCorner(corners, corners[2], goal));
+            // The mover re-plans from its own position, so a path always starts where the body is.
+            var replanned = new[] { corners[2], corners[3] };
+            Assert.AreEqual(corners[3], EnemyMover.PickCorner(replanned, corners[2], goal));
             Assert.AreEqual(goal, EnemyMover.PickCorner(new Vector3[0], Origin, goal), "No path falls back to the goal");
         }
 

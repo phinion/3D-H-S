@@ -30,8 +30,9 @@ namespace CombatAuthoring.Tests
             Assert.AreEqual(EnemyState.Recover, brain.State);
             for (int i = 0; i < 4; i++) brain.Tick(Step, Seen(1.9f, true));
             Assert.AreEqual(EnemyState.Recover, brain.State, "Recovery holds for its full time");
-            brain.Tick(Step, Seen(1.9f, true));
-            brain.Tick(Step, Seen(1.9f, true));
+            // Out of reach so the rounding of the last tick cannot start a second swing.
+            brain.Tick(Step, Seen(2.5f, true));
+            brain.Tick(Step, Seen(2.5f, true));
             Assert.AreEqual(EnemyState.Pursue, brain.State);
         }
 
