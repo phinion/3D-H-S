@@ -6,17 +6,13 @@ public class PlayerAttack : PlayerState
     private Attack.AttackExecution execution;
     private Attack.AttackSO attack => execution.Move;
     private Attack.MotionDriver motion;
-    private int attackHash;
     private AnimatorStateInfo ActiveAnimation => anim.IsInTransition(0)
         ? anim.GetNextAnimatorStateInfo(0)
         : anim.GetCurrentAnimatorStateInfo(0);
 
-    private float ProgressOf(AnimatorStateInfo state) =>
-        state.shortNameHash == attackHash ? Mathf.Clamp01(state.normalizedTime) : 0f;
 
     private bool ControlsGravity => attack.isLauncher || attack.suspendGravity || attack.IsSmash;
-    private bool diving;
-    private bool smashLanded;
+    private Attack.AttackTiming phase;
 
     public PlayerAttack(PlayerManager _player, PlayerStateMachine _stateMachine, string _animBoolName) : base(_player, _stateMachine, _animBoolName)
     {
@@ -28,18 +24,16 @@ public class PlayerAttack : PlayerState
         execution = new Attack.AttackExecution(player.movesManager.BeginSelected());
         anim.SetInteger("comboCount", player.movesManager.ComboIndex);
         if (!string.IsNullOrEmpty(attack.Anim)) anim.CrossFade(attack.Anim, 0.1f, 0, 0f);
-        attackHash = Animator.StringToHash(attack.Anim);
         base.Enter();
         anim.SetBool("jump", false);
         anim.SetBool("fall", false);
 
         if (attack.IsSmash)
         {
-            diving = false;
-            smashLanded = false;
             anim.SetBool("smashLanded", false);
         }
 
+        phase = attack.timing;
         motion = attack.isLauncher ? new Attack.LaunchMotion
             { height = attack.launchHeight, start = attack.launchStart, duration = attack.launchDuration }.Create(player)
             : ControlsGravity ? new Attack.SuspendedDriver(player) : new Attack.RootMotion
@@ -53,7 +47,6 @@ public class PlayerAttack : PlayerState
         motion?.Exit();
         if (attack.IsSmash)
         {
-            diving = false;
             anim.SetBool("smashLanded", false);
         }
 
@@ -91,45 +84,20 @@ public class PlayerAttack : PlayerState
     public override void PhysicsUpdate()
     {
         base.PhysicsUpdate();
-        if (attack.IsSmash)
+        var state = ActiveAnimation;
+        var next = attack.TimingFor(state);
+        if (next == null) return;
+        if (next != phase && next == attack.DiveTiming)
         {
-            if (!smashLanded && attack.DiveTiming != null && attack.TimingFor(ActiveAnimation) == attack.DiveTiming)
-            {
-                diving = true;
-                player.playerLocamotion.SetVelocity(Vector3.down * attack.smashSpeed);
-            }
-            return;
+            motion.Exit();
+            phase = next;
+            motion = new Attack.DiveMotion { speed = attack.smashSpeed }.Create(player);
+            motion.Enter();
         }
-        motion.Tick(ProgressOf(ActiveAnimation), Time.fixedDeltaTime);
+        motion.Tick(Mathf.Clamp01(state.normalizedTime), Time.fixedDeltaTime);
     }
 
-    public override void OnCollision(Collision contact)
-    {
-        if (!diving)
-        {
-            return;
-        }
-        
-        for (var i = 0; i < contact.contactCount; i++)
-        {
-            if (contact.GetContact(i).normal.y < 0.5f)
-            {
-                continue;
-            }
-            diving = false;
-            smashLanded = true;
-            var timing = attack.TimingFor(ActiveAnimation);
-            if (timing?.damageOnImpact == true)
-            {
-                player.hitbox.CheckHit(timing.ImpactShapes, player.transform);
-            }
-            player.playerLocamotion.RestoreGravity();
-            player.AirActions.Land();
-            anim.SetBool("smashLanded", true);
-            return;
-        }
-
-    }
+    public override void OnCollision(Collision contact) => motion.Contact(contact, phase);
 
     public override void OnAnimatorMove()
     {
