@@ -15,6 +15,9 @@ public class PlayerFall : PlayerState
     {
     }
 
+    public override bool AcceptsAnimationEvent(AnimatorStateInfo source) =>
+        IsLanding(source.shortNameHash);
+
     public override void AnimationFinishTrigger()
     {
         if (!landing || !player.playerLocamotion.isGrounded) return;

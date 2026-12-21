@@ -79,6 +79,9 @@ public class PlayerState
         //player.playerLocamotion.RootAnimMove(player.anim.deltaPosition);
     }
 
+    public virtual bool AcceptsAnimationEvent(AnimatorStateInfo source) =>
+        !PlayerJump.IsJumpStart(source.shortNameHash) && !PlayerFall.IsLanding(source.shortNameHash);
+
     public virtual void AnimationFinishTrigger() 
     {
         isAnimationFinished = true;

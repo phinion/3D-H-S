@@ -85,47 +85,17 @@ public class AnimatorManager : MonoBehaviour
         playerManager.OnAnimatorMove();
     }
 
-    private bool IsCurrentEvent(AnimationEvent evt)
-    {
-        var attack = playerManager.movesManager.CurrentAttack;
-        int source = evt.animatorStateInfo.shortNameHash;
-        var active = playerManager.ActiveState;
-        if (active is PlayerJump jump)
-        {
-            return jump.IsTakeoff(source);
-        }
-        if (active is PlayerFall)
-        {
-            return PlayerFall.IsLanding(source);
-        }
-        if (PlayerJump.IsJumpStart(source) || PlayerFall.IsLanding(source))
-        {
-            return false;
-        }
-        if (attack != null)
-        {
-            return attack.TimingFor(evt.animatorStateInfo) == attack.FinalTiming;
-        }
-
-        return active is not PlayerDodge || source != playerManager.dodgeState.InterruptedAttackHash;
-    }
-
     public void SetAnimationFinishedTrigger(AnimationEvent evt)
     {
-        if (IsCurrentEvent(evt)) playerManager.SetAnimationFinishedTrigger();
+        var state = playerManager.ActiveState;
+        if (state != null && state.AcceptsAnimationEvent(evt.animatorStateInfo))
+            state.AnimationFinishTrigger();
     }
 
     public void SetAnimationComboTrigger(AnimationEvent evt)
     {
-        // Attacks use their own windows. Jump and dodge still use the clip event.
-        if (playerManager.movesManager.CurrentAttack != null)
-        {
-            return;
-        }
-        if (IsCurrentEvent(evt))
-        {
-            playerManager.SetAnimationComboTrigger();
-        }
+        var state = playerManager.ActiveState;
+        if (state != null && state.AcceptsAnimationEvent(evt.animatorStateInfo))
+            state.AnimationComboTrigger();
     }
-
 }

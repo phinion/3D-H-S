@@ -107,8 +107,6 @@ public class PlayerManager : MonoBehaviour, IHitResponder
         stateMachine.CurrentState.OnAnimatorMove();
     }
 
-    public void SetAnimationFinishedTrigger() => stateMachine.CurrentState.AnimationFinishTrigger();
-    public void SetAnimationComboTrigger() => stateMachine.CurrentState.AnimationComboTrigger();
 
     bool IHitResponder.CheckHit(HitData _data)
     {

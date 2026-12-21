@@ -83,6 +83,9 @@ public class PlayerAttack : PlayerState
         player.anim.ResetTrigger(animBoolName);
     }
 
+    public override bool AcceptsAnimationEvent(AnimatorStateInfo source) =>
+        attack && attack.TimingFor(source) == attack.FinalTiming;
+
     public override void AnimationFinishTrigger()
     {
         isAnimationFinished = true;

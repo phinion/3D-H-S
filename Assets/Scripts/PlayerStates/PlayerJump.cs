@@ -27,6 +27,9 @@ public class PlayerJump : PlayerState
         player.playerLocamotion.Jump();
     }
 
+    public override bool AcceptsAnimationEvent(AnimatorStateInfo source) =>
+        IsTakeoff(source.shortNameHash);
+
     public override void AnimationFinishTrigger()
     {
         isAnimationFinished = true;

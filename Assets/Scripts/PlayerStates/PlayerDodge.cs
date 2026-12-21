@@ -13,6 +13,9 @@ public class PlayerDodge : PlayerState
     {
     }
 
+    public override bool AcceptsAnimationEvent(AnimatorStateInfo source) =>
+        base.AcceptsAnimationEvent(source) && source.shortNameHash != InterruptedAttackHash;
+
     public override void AnimationFinishTrigger()
     {
         isAnimationFinished = true;
