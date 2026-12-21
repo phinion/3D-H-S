@@ -29,6 +29,7 @@ namespace Attack
                     if (contact.GetContact(i).normal.y < 0.5f) continue;
                     landed = true;
                     Body.RestoreGravity();
+                    Player.Feedback.Impact(contact.GetContact(i).point);
                     if (phase.damageOnImpact)
                         Player.hitbox.CheckHit(phase.ImpactShapes, Player.transform);
                     Player.AirActions.Land();

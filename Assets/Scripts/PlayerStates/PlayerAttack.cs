@@ -39,6 +39,7 @@ public class PlayerAttack : PlayerState
         motion?.Exit();
         phase = next;
         player.hitbox.Phase = next;
+        player.Feedback.Begin(attack.feedback);
         motion = (next.motion ?? new Attack.RootMotion()).Create(player);
         motion.Enter();
     }
@@ -112,7 +113,7 @@ public class PlayerAttack : PlayerState
         float progress = Mathf.Clamp01(state.normalizedTime);
         if (timing != phase) BeginPhase(timing);
         motion.Animate();
-        execution.Sample(timing, progress, player.hitbox, player.transform);
+        if (execution.Sample(timing, progress, player.hitbox, player.transform)) player.Feedback.Swing();
     }
 
     public override void LogicUpdate()

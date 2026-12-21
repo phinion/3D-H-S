@@ -15,19 +15,25 @@ namespace Attack
             (phase == Move.FinalTiming && time >= 1f) ||
             (phase == null && (controlsGravity || sampled == Move.FinalTiming));
 
-        public void Sample(AttackTiming phase, float progress, Hitbox blade, Transform root)
+        public bool Sample(AttackTiming phase, float progress, Hitbox blade, Transform root)
         {
             float previous = sampled == phase ? lastTime : -1f;
             sampled = phase;
             lastTime = progress;
             if (phase.hitboxes == null || phase.hitboxes.Length == 0)
             {
-                if (phase.damage.ShouldSample(previous, progress)) blade.CheckHit();
-                return;
+                if (!phase.damage.ShouldSample(previous, progress)) return false;
+                blade.CheckHit();
+                return true;
             }
+            bool active = false;
             foreach (var shape in phase.hitboxes)
                 if (shape.DamageWindowFor(phase.damage).ShouldSample(previous, progress))
+                {
                     blade.CheckShape(shape, root);
+                    active = true;
+                }
+            return active;
         }
     }
 }

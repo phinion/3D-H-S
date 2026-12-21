@@ -7,6 +7,7 @@ public class PlayerManager : MonoBehaviour, IHitResponder
     PlayerStateMachine stateMachine;
     public PlayerState ActiveState => stateMachine?.CurrentState;
 
+    public Attack.CombatFeedback Feedback { get; private set; }
     public Attack.HitPause HitPause { get; private set; }
     public string CurrentState;
     public bool IsGrounded => playerLocamotion.isGrounded;
@@ -67,6 +68,7 @@ public class PlayerManager : MonoBehaviour, IHitResponder
 
         hitbox = GetComponentInChildren<Hitbox>();
         hitbox.HitResponder = this;
+        Feedback = gameObject.AddComponent<Attack.CombatFeedback>();
         HitPause = gameObject.AddComponent<Attack.HitPause>();
         hitbox.Confirmed += OnHit;
     }
@@ -75,6 +77,7 @@ public class PlayerManager : MonoBehaviour, IHitResponder
     {
         var feedback = movesManager.CurrentAttack?.feedback;
         if (feedback == null) return;
+        Feedback.Hit(hit.hitPoint);
         HitPause.Begin(anim, playerLocamotion.rb, feedback.hitStop);
         if (hit.hurtbox.HurtResponder is EnemyDummy enemy && enemy)
             enemy.Pause(feedback.hitStop);
