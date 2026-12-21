@@ -63,8 +63,14 @@ public class EnemyDummy : MonoBehaviour, ICombatTarget
         pushing = push.sqrMagnitude > 0;
     }
 
+    private void OnEnable()
+    {
+        if (rb) CharacterContacts.Register(rb);
+    }
+
     private void OnDisable()
     {
+        if (rb) CharacterContacts.Unregister(rb);
         if (pause) pause.Resume();
         air?.Release();
     }

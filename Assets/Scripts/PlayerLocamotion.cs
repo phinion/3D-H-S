@@ -59,6 +59,7 @@ public class PlayerLocamotion : MonoBehaviour
 
     private void Awake()
     {
+        groundMask = Physics.DefaultRaycastLayers & ~LayerMask.GetMask("Enemies", "Hurtbox");
         owner = GetComponent<PlayerManager>();
         inputManager = GetComponent<InputManager>();
         animatorManager = GetComponentInChildren<AnimatorManager>();
@@ -67,6 +68,15 @@ public class PlayerLocamotion : MonoBehaviour
 
         enemyTargetting = GetComponent<EnemyLockOn>();
     }
+
+    int groundMask;
+    Attack.CharacterContacts contacts;
+    void OnEnable()
+    {
+        if (rb) contacts = new Attack.CharacterContacts(rb);
+    }
+
+    void OnDisable() => contacts?.Detach();
 
     private void FixedUpdate()
     {
@@ -112,7 +122,8 @@ public class PlayerLocamotion : MonoBehaviour
 
         var touchingGround = Physics.Raycast(
             rb.position + (Vector3.up * 0.5f), Vector3.down,
-            0.5f + groundedDistanceCheck
+            0.5f + groundedDistanceCheck, groundMask,
+            QueryTriggerInteraction.Ignore
         );
         
         isGrounded = !risingFromJump && touchingGround;
