@@ -1,3 +1,4 @@
+using Enemies;
 using UnityEngine;
 
 // Staggered, held in the air or slamming. Entering it exits the previous state, which cancels any attack,
@@ -15,6 +16,7 @@ public class HurtState : CharacterState
     {
         base.Enter();
         input.ClearBuffered();
+        FaceAttacker();
         character.movesManager.ResetAvailableMoves();
         character.locomotion.RestoreGravity();
         anim.SetBool("jump", false);
@@ -32,9 +34,26 @@ public class HurtState : CharacterState
     public override void LogicUpdate()
     {
         base.LogicUpdate();
-        if (character.Health && character.Health.Disabled) return;
-        if (Time.time <= startTime) return;
-        stateMachine.ChangeState(character.IsGrounded ? character.idleState : character.fallState);
+        bool disabled = character.Health && character.Health.Disabled;
+        switch (HurtRecovery.Decide(disabled, Time.time - startTime, character.IsGrounded, input.Move != Vector3.zero))
+        {
+            case HurtExit.Fall: stateMachine.ChangeState(character.fallState); break;
+            case HurtExit.Move:
+                anim.CrossFadeInFixedTime("Base Layer.Move.Movement", 0.1f, 0, 0);
+                stateMachine.ChangeState(character.moveState);
+                break;
+            case HurtExit.Idle: stateMachine.ChangeState(character.idleState); break;
+        }
+    }
+
+    // Turn toward whoever hit us so the reaction reads as being struck from that side.
+    void FaceAttacker()
+    {
+        var attacker = character.LastHit?.attacker;
+        if (!attacker) return;
+        var toward = Vector3.ProjectOnPlane(attacker.position - character.transform.position, Vector3.up);
+        if (toward.sqrMagnitude < 0.0001f) return;
+        character.locomotion.rb.MoveRotation(Quaternion.LookRotation(toward));
     }
 
     // Animation events from the interrupted clip must not move a staggered character.

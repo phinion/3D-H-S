@@ -35,6 +35,22 @@ namespace CombatAuthoring.Tests
         }
 
         [Test]
+        public void EveryHitReportsItsOutcome()
+        {
+            var actor = new GameObject("Reporting character");
+            try
+            {
+                actor.AddComponent<Rigidbody>();
+                var health = actor.AddComponent<CharacterHealth>();
+                HitOutcome? seen = null;
+                health.Resolved += (outcome, _) => seen = outcome;
+                health.Response(Hit(5));
+                Assert.AreEqual(HitOutcome.Hit, seen);
+            }
+            finally { Object.DestroyImmediate(actor); }
+        }
+
+        [Test]
         public void ResistedHitCostsHealthWithoutStagger()
         {
             var actor = new GameObject("Heavy character");

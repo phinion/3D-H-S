@@ -18,6 +18,8 @@ public class CharacterHealth : MonoBehaviour, ICombatTarget, IDamageable
 
     public Vitals Vitals => vitals ??= new Vitals(maxHealth);
     public event System.Action Defeated;
+    // Raised once per hit that reached this character, saying what became of it.
+    public event System.Action<HitOutcome, HitData> Resolved;
     // Raised for hits strong enough to stagger, before the reaction moves the body.
     public event System.Action<HitData> Hurt;
     public bool Juggled => reactor?.Juggled == true;
@@ -43,6 +45,7 @@ public class CharacterHealth : MonoBehaviour, ICombatTarget, IDamageable
 
     public void Response(HitData hit)
     {
+        Resolved?.Invoke(HitOutcome.Hit, hit);
         if (Vitals.Take(hit.damage))
         {
             reactor?.Reset();

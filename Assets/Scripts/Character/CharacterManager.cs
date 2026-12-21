@@ -105,9 +105,13 @@ public class CharacterManager : MonoBehaviour
     }
 
     // A hit strong enough to interrupt. The reaction moves the body right after this returns.
+    public HitData LastHit { get; private set; }
+
     void Stagger(HitData hit)
     {
-        if (!IsDefeated) stateMachine.ChangeState(hurtState);
+        if (IsDefeated) return;
+        LastHit = hit;
+        stateMachine.ChangeState(hurtState);
     }
 
     // Leaving the current state cancels its attack, motion and holds. Buffered input is cleared by the state.
