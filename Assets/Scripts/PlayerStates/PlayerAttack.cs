@@ -168,7 +168,7 @@ public class PlayerAttack : PlayerState
             var body = player.playerLocamotion.rb;
             body.linearVelocity = Vector3.zero;
             body.useGravity = previousGravity;
-            player.jumpState.RefreshOnLanding();
+            player.AirActions.Land();
             anim.SetBool("smashLanded", true);
             return;
         }

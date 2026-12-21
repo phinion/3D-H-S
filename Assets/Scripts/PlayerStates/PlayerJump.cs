@@ -2,18 +2,12 @@ using UnityEngine;
 
 public class PlayerJump : PlayerState
 {
-    public bool canDoubleJump = true;
+    private bool doubleJump;
     private static readonly int JumpStart = Animator.StringToHash("Jump Start");
     private static readonly int DoubleStart = Animator.StringToHash("Double Jump Start");
 
     public static bool IsJumpStart(int source) => source == JumpStart || source == DoubleStart;
-    public bool IsTakeoff(int source) => source == (canDoubleJump ? JumpStart : DoubleStart);
-
-    public void RefreshOnLanding()
-    {
-        canDoubleJump = true;
-        player.movesManager.RefreshAirCombo();
-    }
+    public bool IsTakeoff(int source) => source == (doubleJump ? DoubleStart : JumpStart);
 
     public PlayerJump(PlayerManager _player, PlayerStateMachine _stateMachine, string _animBoolName) : base(_player, _stateMachine, _animBoolName)
     {
@@ -41,9 +35,10 @@ public class PlayerJump : PlayerState
     {
         base.Enter();
         input.jump = false;
-        player.movesManager.RefreshAirCombo();
+        doubleJump = !player.AirActions.CanDoubleJump;
+        player.AirActions.TakeOff();
 
-        if (canDoubleJump)
+        if (!doubleJump)
         {
             player.playerLocamotion.CaptureTakeoffMomentum();
         }

@@ -12,7 +12,6 @@ public class MovesManager : MonoBehaviour
     private int comboCount = -1;
     private AttackSO buffered;
     public AttackSO CurrentAttack { get; private set; }
-    private bool airComboUsed;
 
     public void Initialize(PlayerManager owner) => player = owner;
 
@@ -42,12 +41,10 @@ public class MovesManager : MonoBehaviour
         return best;
     }
 
-    public void RefreshAirCombo() => airComboUsed = false;
-
     public bool TryStartAttack()
     {
         bool airborne = !player.playerLocamotion.isGrounded;
-        if (player.playerLocamotion.JumpPending || (airborne && airComboUsed)) return false;
+        if (player.playerLocamotion.JumpPending || (airborne && !player.AirActions.CanAirCombo)) return false;
 
         AttackSO first = null;
         var presses = player.inputManager.AttackPresses;
@@ -60,7 +57,7 @@ public class MovesManager : MonoBehaviour
         }
         if (first == null) return false;
 
-        airComboUsed = airborne;
+        if (airborne) player.AirActions.StartAirCombo();
         if (CurrentAttack != null) ResetAvailableMoves();
         return Play(first, false);
     }

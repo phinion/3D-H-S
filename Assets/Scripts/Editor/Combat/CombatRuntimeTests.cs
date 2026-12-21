@@ -41,6 +41,20 @@ namespace CombatAuthoring.Tests
         }
 
         [Test]
+        public void DoubleJumpRefreshesOneAirChain()
+        {
+            var air = new AirActionTracker();
+            air.StartAirCombo();
+            Assert.IsFalse(air.CanAirCombo);
+            Assert.IsTrue(air.TryDoubleJump());
+            air.TakeOff();
+            Assert.IsTrue(air.CanAirCombo);
+            Assert.IsFalse(air.TryDoubleJump());
+            air.Land();
+            Assert.IsTrue(air.CanDoubleJump);
+        }
+
+        [Test]
         public void SmashImpactBelongsToDive()
         {
             var move = Move("G2Smash");

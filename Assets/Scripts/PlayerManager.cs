@@ -8,7 +8,8 @@ public class PlayerManager : MonoBehaviour, IHitResponder
     public PlayerState ActiveState => stateMachine?.CurrentState;
 
     public string CurrentState;
-    public bool IsGrounded;
+    public bool IsGrounded => playerLocamotion.isGrounded;
+    public AirActionTracker AirActions { get; } = new();
 
     public MovesManager movesManager;
     public InputManager inputManager;
@@ -70,7 +71,6 @@ public class PlayerManager : MonoBehaviour, IHitResponder
     private void Update()
     {
         inputManager.HandleAllInput();
-        IsGrounded = playerLocamotion.isGrounded;
         stateMachine.CurrentState.LogicUpdate();
         inputManager.EndInputFrame();
 

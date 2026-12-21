@@ -41,7 +41,7 @@ public class PlayerFall : PlayerState
             {
                 landing = true;
                 landingStart = Time.time;
-                player.jumpState.RefreshOnLanding();
+                player.AirActions.Land();
                 anim.SetBool("jump", false);
                 anim.SetBool(animBoolName, false);
                 return;
@@ -64,9 +64,8 @@ public class PlayerFall : PlayerState
             anim.SetBool(animBoolName, true);
         }
 
-        if (input.jump && player.jumpState.canDoubleJump)
+        if (input.jump && player.AirActions.TryDoubleJump())
         {
-            player.jumpState.canDoubleJump = false;
             stateMachine.ChangeState(player.jumpState);
         }
         else if (player.movesManager.TryStartAttack())
