@@ -50,6 +50,13 @@ public class EnemyLockOn : MonoBehaviour
         }
     }
 
+    // Aim at the middle of the body, not the feet. Targets without a collider get a chest height guess.
+    static Vector3 AimPoint(Transform target)
+    {
+        if (target.TryGetComponent<Collider>(out var body) && !body.isTrigger) return body.bounds.center;
+        return target.position + Vector3.up;
+    }
+
     void AimAtTarget(Vector3 position)
     {
         if (!enemyTarget_Locator) return;
@@ -162,7 +169,7 @@ public class EnemyLockOn : MonoBehaviour
         currentTarget = target;
         blockedTime = 0;
         if (lockOnCanvas) lockOnCanvas.gameObject.SetActive(true);
-        AimAtTarget(target.position);
+        AimAtTarget(AimPoint(target));
         if (followCamera) followCamera.LookAt = enemyTarget_Locator ? enemyTarget_Locator : target;
         if (acquiring && cinemachineAnimator) cinemachineAnimator.Play("TargetCamera");
     }
@@ -249,7 +256,7 @@ public class EnemyLockOn : MonoBehaviour
         }
         blockedTime = Blocked(currentTarget) ? blockedTime + Time.deltaTime : 0;
         if (blockedTime > blockedGrace) { Release(); return; }
-        var pos = currentTarget.position;
+        var pos = AimPoint(currentTarget);
         AimAtTarget(pos);
         if (lockOnCanvas)
         {
