@@ -24,6 +24,9 @@ public class PlayerManager : MonoBehaviour
     public PlayerAttack attackState { get; private set; }
     public PlayerDefend defendState { get; private set; }
     public PlayerDodge dodgeState { get; private set; }
+    public PlayerDefeated defeatedState { get; private set; }
+    public PlayerHealth Health { get; private set; }
+    public bool IsDefeated => ActiveState == defeatedState;
 
     [Header("Attacking")]
     [SerializeField] private int damage = 10;
@@ -44,6 +47,7 @@ public class PlayerManager : MonoBehaviour
         attackState = new PlayerAttack(this, stateMachine, "attack");
         dodgeState = new PlayerDodge(this, stateMachine, "dodge");
         defendState = new PlayerDefend(this, stateMachine, "defend");
+        defeatedState = new PlayerDefeated(this, stateMachine, "");
 
         jumpState = new PlayerJump(this, stateMachine, "jump");
         fallState = new PlayerFall(this, stateMachine, "fall");
@@ -58,6 +62,26 @@ public class PlayerManager : MonoBehaviour
         Feedback = gameObject.AddComponent<Attack.CombatFeedback>();
         HitPause = gameObject.AddComponent<Attack.HitPause>();
         hitbox.Confirmed += OnHit;
+        Health = GetComponent<PlayerHealth>();
+        if (Health) Health.Defeated += Defeat;
+    }
+
+    // Leaving the current state cancels its attack, motion and holds. Lock-on and buffered input are cleared here.
+    public void Defeat()
+    {
+        if (IsDefeated) return;
+        GetComponent<EnemyLockOn>()?.ClearTarget();
+        stateMachine.ChangeState(defeatedState);
+    }
+
+    // Restores full health and returns control from wherever the player currently is.
+    public void ResetPlayer()
+    {
+        Health?.ResetHealth();
+        stateMachine.ChangeState(idleState);
+        HitPause?.Resume();
+        AirActions.Land();
+        inputManager.ClearBuffered();
     }
 
     private void OnHit(HitData hit)
@@ -73,6 +97,7 @@ public class PlayerManager : MonoBehaviour
     private void OnDestroy()
     {
         if (hitbox) hitbox.Confirmed -= OnHit;
+        if (Health) Health.Defeated -= Defeat;
     }
 
     private void Update()

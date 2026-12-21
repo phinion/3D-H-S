@@ -63,6 +63,13 @@ public class InputManager : MonoBehaviour
         dodgeUntil = float.NegativeInfinity;
         return true;
     }
+    // Drops stored presses and buffers so nothing queued before an interruption fires after it.
+    public void ClearBuffered()
+    {
+        presses.Clear();
+        dodgeUntil = float.NegativeInfinity;
+        movesManager?.DiscardBuffer();
+    }
     public event Action OnRun;
     public event Action OnWalk;
 
@@ -213,9 +220,7 @@ public class InputManager : MonoBehaviour
     {
         ApplyCursor(false);
         playerControls.Disable();
-        presses.Clear();
-        dodgeUntil = float.NegativeInfinity;
-        movesManager?.DiscardBuffer();
+        ClearBuffered();
     }
 
     public void HandleAllInput()

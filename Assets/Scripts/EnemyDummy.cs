@@ -9,7 +9,15 @@ public class EnemyDummy : MonoBehaviour, ICombatTarget
     [SerializeField, Range(0, 1)] private float knockbackResistance;
     [SerializeField, Tooltip("Zero keeps a practice target alive indefinitely."), Min(0)] private int health;
 
-    public int DamageTaken { get; private set; }
+    [SerializeField, Tooltip("Keep a defeated target visible this long before it switches off."), Min(0)]
+    private float despawnDelay;
+
+    Vitals vitals;
+    public Vitals Vitals => vitals ??= new Vitals(health);
+    public int DamageTaken => Vitals.Taken;
+    public bool IsDefeated => Vitals.Defeated;
+    public event System.Action<HitData> Hurt;
+    public event System.Action Defeated;
     public bool Stunned => Time.time < stunUntil;
     float stunUntil;
     int strength;
@@ -33,19 +41,21 @@ public class EnemyDummy : MonoBehaviour, ICombatTarget
         foreach (var box in GetComponentsInChildren<Hurtbox>(true)) box.HurtResponder = this;
     }
 
-    bool IHurtResponder.CheckHit(HitData hit) => isActiveAndEnabled && (health == 0 || DamageTaken < health);
+    bool IHurtResponder.CheckHit(HitData hit) => isActiveAndEnabled && !Vitals.Defeated;
 
     void IHurtResponder.Response(HitData hit)
     {
-        DamageTaken += Mathf.Max(0, hit.damage);
-        if (health > 0 && DamageTaken >= health)
+        if (Vitals.Take(hit.damage))
         {
-            gameObject.SetActive(false);
+            Defeated?.Invoke();
+            if (despawnDelay > 0) Invoke(nameof(Despawn), despawnDelay);
+            else Despawn();
             return;
         }
 
         var response = hit.reaction ?? new HitReaction();
         if (response.strength < resistance || (Stunned && response.strength < strength)) return;
+        Hurt?.Invoke(hit);
         // Restore the saved velocity before applying a new impulse during hitstop.
         if (pause) pause.Resume();
         strength = response.strength;
@@ -61,6 +71,26 @@ public class EnemyDummy : MonoBehaviour, ICombatTarget
         var push = hit.DirectionFrom(rb.position) * (response.knockback * (1 - knockbackResistance));
         rb.linearVelocity = push + Vector3.up * rb.linearVelocity.y;
         pushing = push.sqrMagnitude > 0;
+    }
+
+    private void Despawn() => gameObject.SetActive(false);
+
+    // Restores a defeated or damaged target to its starting condition. Safe on an inactive object.
+    public void ResetTarget()
+    {
+        CancelInvoke(nameof(Despawn));
+        gameObject.SetActive(true);
+        Vitals.Reset();
+        stunUntil = 0;
+        strength = 0;
+        pushing = false;
+        if (pause) pause.Resume();
+        air?.Release();
+        if (rb && !rb.isKinematic)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
     }
 
     private void OnEnable()
