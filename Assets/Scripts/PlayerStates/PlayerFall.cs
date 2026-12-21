@@ -32,7 +32,7 @@ public class PlayerFall : PlayerState
         else if (input.jump) stateMachine.ChangeState(player.jumpState);
         else if (input.MovementInput != Vector2.zero)
         {
-            anim.CrossFadeInFixedTime("Base Layer.Movement", 0.08f, 0, 0);
+            anim.CrossFadeInFixedTime("Base Layer.Move.Movement", 0.08f, 0, 0);
             stateMachine.ChangeState(player.moveState);
         }
         else

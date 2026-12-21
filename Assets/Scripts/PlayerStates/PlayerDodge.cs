@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerDodge : PlayerState
@@ -57,7 +55,7 @@ public class PlayerDodge : PlayerState
     {
         if (elapsed < duration && !isAnimationFinished) return;
         bool moving = input.MovementInput != Vector2.zero;
-        anim.CrossFadeInFixedTime(moving ? "Base Layer.Movement" : "Base Layer.Idle", 0.07f);
+        anim.CrossFadeInFixedTime(moving ? "Base Layer.Move.Movement" : "Base Layer.Idle", 0.07f);
         stateMachine.ChangeState(moving ? player.moveState : player.idleState);
     }
 

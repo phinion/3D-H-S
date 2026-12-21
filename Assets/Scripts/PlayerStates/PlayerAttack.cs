@@ -160,7 +160,7 @@ public class PlayerAttack : PlayerState
         }
         else if (grounded && timing.movementCancel.Contains(progress) && input.MovementInput != Vector2.zero)
         {
-            anim.CrossFade("Movement", 0.2f);
+            anim.CrossFade("Base Layer.Move.Movement", 0.2f);
             stateMachine.ChangeState(player.moveState);
         }
     }
