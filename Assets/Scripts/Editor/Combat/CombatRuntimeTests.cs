@@ -94,6 +94,33 @@ namespace CombatAuthoring.Tests
         }
 
         [Test]
+        public void AerialChainReleasesOnTimeoutAndSlam()
+        {
+            var target = new GameObject("Juggle");
+            var attacker = new GameObject("Launcher");
+            try
+            {
+                var body = target.AddComponent<Rigidbody>();
+                var air = new EnemyAirMotion(body);
+                air.Begin(attacker.transform, Move("UpperAttack").timing.reaction);
+                Assert.IsTrue(air.Holding && !body.useGravity);
+                air.Tick(2);
+                Assert.IsTrue(body.useGravity && !air.Holding);
+                air.Begin(attacker.transform, Move("Jump_Attack_Combo_1").timing.reaction);
+                air.Begin(attacker.transform, Move("G2Smash").DiveTiming.reaction);
+                Assert.IsTrue(air.Slamming && body.useGravity);
+                Assert.Less(body.linearVelocity.y, 0);
+                air.Release();
+                Assert.IsFalse(air.Slamming);
+            }
+            finally
+            {
+                Object.DestroyImmediate(target);
+                Object.DestroyImmediate(attacker);
+            }
+        }
+
+        [Test]
         public void SmashImpactBelongsToDive()
         {
             var move = Move("G2Smash");

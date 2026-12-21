@@ -17,6 +17,14 @@ MonoBehaviour:
   priority: 50
   commitTime: 0.75
   timing:
+    reaction:
+      damage: 20
+      knockback: 0
+      stun: 0.35
+      strength: 2
+      air: 3
+      holdSeconds: 0.95
+      slamSpeed: 24
     motion: {rid: 10001}
     damage: {start: 0.75, end: 1}
     buffer: {start: 0, end: 0}
@@ -26,6 +34,14 @@ MonoBehaviour:
     damageOnImpact: 0
   additionalPhases:
   - animatorTag: SmashDive
+    reaction:
+      damage: 20
+      knockback: 0
+      stun: 0.35
+      strength: 2
+      air: 3
+      holdSeconds: 0.95
+      slamSpeed: 24
     motion: {rid: 10002}
     damage: {start: 0, end: 1}
     buffer: {start: 0, end: 0}
@@ -46,6 +62,14 @@ MonoBehaviour:
       offset: {x: 0, y: 0.15, z: 0.55}
       radius: 1.6
   - animatorTag: SmashLand
+    reaction:
+      damage: 20
+      knockback: 0
+      stun: 0.35
+      strength: 2
+      air: 3
+      holdSeconds: 0.95
+      slamSpeed: 24
     motion: {rid: 10003}
     damage: {start: 0, end: 0.17142857}
     buffer: {start: 0, end: 0}
