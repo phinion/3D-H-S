@@ -4,8 +4,9 @@ public class PlayerDodge : PlayerState
 {
     Vector3 direction;
     float duration, speed, elapsed;
-    int spinHash;
-    bool spinStarted;
+    int fullClipHash;
+    bool clipStarted;
+    static readonly int Front = Animator.StringToHash("Front Dodge");
     static readonly int Left = Animator.StringToHash("Left Dodge");
     static readonly int Right = Animator.StringToHash("Right Dodge");
     public int InterruptedAttackHash { get; private set; }
@@ -41,8 +42,8 @@ public class PlayerDodge : PlayerState
         bool side = Mathf.Abs(local.x) >= Mathf.Abs(local.z);
         int clip = side ? (local.x < 0 ? 2 : 3) : (local.z > 0 ? 0 : 1);
         anim.SetInteger("comboCount", clip);
-        spinHash = side ? (local.x < 0 ? Left : Right) : 0;
-        spinStarted = false;
+        fullClipHash = clip switch { 0 => Front, 2 => Left, 3 => Right, _ => 0 };
+        clipStarted = false;
         duration = side ? body.spinDuration : body.rollDuration;
         speed = body.dodgeForce * (side ? body.spinSpeedMultiplier : 1);
         elapsed = 0;
@@ -60,23 +61,26 @@ public class PlayerDodge : PlayerState
 
     public override void LogicUpdate()
     {
-        // The burst ends before the spin. Keep the final poses even after speed reaches zero.
-        if (spinHash != 0)
+        // Movement can stop before the animation. The forward roll's finish event
+        // also fires just before its last frame, so wait for the clip itself.
+        if (fullClipHash != 0)
         {
             var state = anim.GetCurrentAnimatorStateInfo(0);
-            if (anim.IsInTransition(0) && anim.GetNextAnimatorStateInfo(0).shortNameHash == spinHash)
+            if (anim.IsInTransition(0) && anim.GetNextAnimatorStateInfo(0).shortNameHash == fullClipHash)
                 state = anim.GetNextAnimatorStateInfo(0);
 
-            if (state.shortNameHash == spinHash)
+            if (state.shortNameHash == fullClipHash)
             {
-                spinStarted = true;
-                if (state.normalizedTime < 1f && !isAnimationFinished) return;
+                clipStarted = true;
+                if (state.normalizedTime < 1f) return;
             }
-            else if (!spinStarted && elapsed < duration) return;
+            else if (!clipStarted && elapsed < duration) return;
         }
         else if (elapsed < duration && !isAnimationFinished) return;
         bool moving = input.MovementInput != Vector2.zero;
-        anim.CrossFadeInFixedTime(moving ? "Base Layer.Move.Movement" : "Base Layer.Idle", spinHash != 0 ? 0.1f : 0.07f);
+        float blend = fullClipHash == 0 ? 0.07f : 0.1f;
+        if (!moving && fullClipHash == Front) blend = 0.16f;
+        anim.CrossFadeInFixedTime(moving ? "Base Layer.Move.Movement" : "Base Layer.Idle", blend);
         stateMachine.ChangeState(moving ? player.moveState : player.idleState);
     }
 
