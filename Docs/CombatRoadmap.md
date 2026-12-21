@@ -6,7 +6,7 @@
 >
 > One character, one weapon, one intelligent enemy and one arena that stays fun for ten minutes.
 
-**Next up · Phase 7 sign-off** — 7B–7G are written but not yet run in Unity. Run the Edit Mode suite and play the [checks in the design doc](EnemyEncounter.md#manual-checks). Impact polish (6F) can wait until the first enemy fights back.
+**Next up · Phase 7 sign-off** — 7B–7G are written but not yet run in Unity. Run the Edit Mode suite and play the [checks in the design doc](EnemyEncounter.md#manual-checks). Impact polish (6F) can wait until the first enemy fights back. Phase 8 is written but also unplayed: see [DefensiveCombat.md](DefensiveCombat.md#manual-checks).
 
 ```mermaid
 flowchart TD
