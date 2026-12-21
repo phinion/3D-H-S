@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class CharacterManager : MonoBehaviour
+public class CharacterManager : MonoBehaviour, Attack.IDefender
 {
     CharacterStateMachine stateMachine;
     public CharacterState ActiveState => stateMachine?.CurrentState;
@@ -106,6 +106,18 @@ public class CharacterManager : MonoBehaviour
 
     // A hit strong enough to interrupt. The reaction moves the body right after this returns.
     public HitData LastHit { get; private set; }
+
+    // What this character is doing about incoming hits right now. Read by CharacterHealth.
+    public Attack.DefenseState Defense
+    {
+        get
+        {
+            var active = ActiveState;
+            if (active == dodgeState) return dodgeState.Defense;
+            if (active == attackState && attackState.Invulnerable) return new Attack.DefenseState(true, false);
+            return Attack.DefenseState.None;
+        }
+    }
 
     void Stagger(HitData hit)
     {

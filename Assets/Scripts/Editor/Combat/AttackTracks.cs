@@ -13,6 +13,7 @@ namespace CombatAuthoring
             (nameof(AttackTiming.buffer), "Input buffer", new Color(0.28f, 0.62f, 1)),
             (nameof(AttackTiming.combo), "Combo", new Color(0.26f, 0.8f, 0.5f)),
             (nameof(AttackTiming.dodgeCancel), "Dodge cancel", new Color(0.76f, 0.52f, 1)),
+            (nameof(AttackTiming.invulnerable), "Invulnerable", new Color(0.95f, 0.9f, 0.35f)),
             (nameof(AttackTiming.movementCancel), "Move cancel", new Color(1, 0.75f, 0.25f))
         };
 

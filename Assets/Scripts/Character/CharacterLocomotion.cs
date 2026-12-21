@@ -32,6 +32,10 @@ public class CharacterLocomotion : MonoBehaviour
     [Min(0.05f)] public float rollDuration = 0.44f;
     [Min(0.05f)] public float spinDuration = 0.35f;
     [Min(1)] public float spinSpeedMultiplier = 1.25f;
+    [Tooltip("Share of the dodge during which hits miss.")]
+    public Attack.AttackWindow dodgeInvulnerable = new Attack.AttackWindow(0.05f, 0.6f);
+    [Tooltip("The early part of the invulnerable window that counts as a perfect dodge.")]
+    public Attack.AttackWindow dodgePerfect = new Attack.AttackWindow(0.05f, 0.3f);
 
     public float movementMultiplier = 10f;
     public float groundDrag = 6f;

@@ -50,6 +50,50 @@ namespace CombatAuthoring.Tests
             finally { Object.DestroyImmediate(actor); }
         }
 
+        sealed class Stub : MonoBehaviour, IDefender
+        {
+            public DefenseState State;
+            public DefenseState Defense => State;
+        }
+
+        [Test]
+        public void InvulnerableCharacterRejectsAHitOncePerSwing()
+        {
+            var actor = new GameObject("Dodging character");
+            try
+            {
+                var stub = actor.AddComponent<Stub>();
+                stub.State = new DefenseState(true, false);
+                var health = actor.AddComponent<CharacterHealth>();
+                var outcomes = new System.Collections.Generic.List<HitOutcome>();
+                health.Resolved += (outcome, _) => outcomes.Add(outcome);
+                var swing = new Swing();
+                var detector = new Detector { HitResponder = swing };
+                var hit = Hit(10);
+                hit.hitDetector = detector;
+                for (int i = 0; i < 5; i++) Assert.IsFalse(health.CheckHit(hit), "A dodging character cannot be hit");
+                CollectionAssert.AreEqual(new[] { HitOutcome.Evaded }, outcomes, "One report per swing, not per check");
+
+                stub.State = DefenseState.None;
+                Assert.IsTrue(health.CheckHit(hit), "The same swing connects once the window closes");
+            }
+            finally { Object.DestroyImmediate(actor); }
+        }
+
+        sealed class Swing : IHitResponder
+        {
+            public Transform Attacker => null;
+            public int Damage => 0;
+            public bool CheckHit(HitData data) => true;
+            public void Response(HitData data) { }
+        }
+
+        sealed class Detector : IHitDetector
+        {
+            public IHitResponder HitResponder { get; set; }
+            public void CheckHit() { }
+        }
+
         [Test]
         public void ResistedHitCostsHealthWithoutStagger()
         {

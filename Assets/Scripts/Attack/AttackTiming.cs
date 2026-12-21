@@ -37,6 +37,8 @@ namespace Attack
         [Tooltip("When a stored attack can play.")]
         public AttackWindow combo = new AttackWindow(0.5f, 1f);
         public AttackWindow dodgeCancel = new AttackWindow(0.5f, 1f);
+        [Tooltip("When the attacker cannot be hurt. Independent of every other window.")]
+        public AttackWindow invulnerable;
         public AttackWindow movementCancel;
         [Tooltip("Shapes inherit the phase damage window unless overridden. Empty uses the weapon collider.")]
         public HitboxShape[] hitboxes = Array.Empty<HitboxShape>();

@@ -11,6 +11,10 @@ public class DodgeState : CharacterState
     static readonly int Right = Animator.StringToHash("Right Dodge");
     public int InterruptedAttackHash { get; private set; }
 
+    // Authored on CharacterLocomotion as shares of the dodge, so a longer roll keeps the same shape.
+    public Attack.DefenseState Defense => Attack.DodgeTimeline.At(elapsed, duration,
+        character.locomotion.dodgeInvulnerable, character.locomotion.dodgePerfect);
+
 
     public DodgeState(CharacterManager _character, CharacterStateMachine _stateMachine, string _animBoolName) : base(_character, _stateMachine, _animBoolName)
     {

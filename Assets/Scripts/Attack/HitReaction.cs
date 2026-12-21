@@ -5,6 +5,19 @@ namespace Attack
 {
     public enum AirResponse { None, Lift, Hold, Slam }
 
+    // Which defences a hit ignores. Use sparingly: every bypass needs a clear tell in the attack.
+    [Flags]
+    public enum DefenseBypass
+    {
+        None = 0,
+        // Lands through dodge invulnerability, for example a wide ground slam.
+        Invulnerability = 1,
+        // Cannot be blocked. Guard does nothing against it.
+        Guard = 2,
+        // Cannot be parried, but can still be blocked.
+        Parry = 4
+    }
+
     [Serializable]
     public sealed class HitReaction
     {
@@ -16,5 +29,6 @@ namespace Attack
         public AirResponse air;
         [Min(0.01f)] public float holdSeconds = 0.85f;
         [Min(0.1f)] public float slamSpeed = 24f;
+        public DefenseBypass bypass;
     }
 }

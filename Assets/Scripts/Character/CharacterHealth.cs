@@ -1,8 +1,9 @@
 using Attack;
 using UnityEngine;
 
-// Health and hit reaction for a character. It never inspects the current action, so a dodge gives no
-// invulnerability. The character listens to Hurt and Defeated and changes state; nothing here does.
+// Health and hit reaction for a character. Invulnerability comes from the character's own defence state;
+// nothing else about the current action matters. The character listens to Hurt and Defeated and changes
+// state; nothing here does.
 public class CharacterHealth : MonoBehaviour, ICombatTarget, IDamageable
 {
     [SerializeField, Min(1)] private int maxHealth = 100;
@@ -41,7 +42,27 @@ public class CharacterHealth : MonoBehaviour, ICombatTarget, IDamageable
         reactor = null;
     }
 
-    public bool CheckHit(HitData hit) => isActiveAndEnabled && !Vitals.Defeated;
+    IDefender defender;
+    object lastAvoidedSwing;
+
+    // A hit that finds the character invulnerable never lands, and is not recorded against the swing, so the
+    // same swing can still connect if the window closes before it ends.
+    public bool CheckHit(HitData hit)
+    {
+        if (!isActiveAndEnabled || Vitals.Defeated) return false;
+        defender ??= GetComponent<IDefender>();
+        var state = defender?.Defense ?? DefenseState.None;
+        var outcome = DefenseResolver.Resolve(state, hit.reaction?.bypass ?? DefenseBypass.None);
+        if (!DefenseResolver.Avoided(outcome)) return true;
+        // Report once per swing, not once per overlap check.
+        var swing = hit.hitDetector?.HitResponder;
+        if (!ReferenceEquals(swing, lastAvoidedSwing))
+        {
+            lastAvoidedSwing = swing;
+            Resolved?.Invoke(outcome, hit);
+        }
+        return false;
+    }
 
     public void Response(HitData hit)
     {

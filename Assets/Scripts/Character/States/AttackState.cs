@@ -11,6 +11,9 @@ public class AttackState : CharacterState
         : anim.GetCurrentAnimatorStateInfo(0);
 
     private Attack.AttackTiming phase;
+    float lastProgress;
+
+    public bool Invulnerable => phase != null && phase.invulnerable.Contains(lastProgress);
 
     public AttackState(CharacterManager _character, CharacterStateMachine _stateMachine, string _animBoolName) : base(_character, _stateMachine, _animBoolName)
     {
@@ -114,6 +117,7 @@ public class AttackState : CharacterState
         }
 
         float progress = Mathf.Clamp01(state.normalizedTime);
+        lastProgress = progress;
         if (timing != phase) BeginPhase(timing);
         motion.Animate();
         if (execution.Sample(timing, progress, character.hitbox)) character.Feedback.Swing();
@@ -128,6 +132,7 @@ public class AttackState : CharacterState
         var state = ActiveAnimation;
         var timing = attack.TimingFor(state);
         float progress = Mathf.Clamp01(state.normalizedTime);
+        lastProgress = progress;
         // Clips without a finish event can reach the end or already be blending out.
         if (execution.Finished(timing, progress, motion.ControlsGravity || attack.IsSmash))
         {
