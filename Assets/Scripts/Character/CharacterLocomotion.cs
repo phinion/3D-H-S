@@ -191,7 +191,7 @@ public class CharacterLocomotion : MonoBehaviour
     {
         var target = owner.Input.Target;
         if (!target) return false;
-        var offset = target.position - rb.position;
+        var offset = PhysicsPosition(target) - rb.position;
         TurnTowards(Vector3.ProjectOnPlane(offset, Vector3.up));
         return true;
     }
@@ -200,7 +200,7 @@ public class CharacterLocomotion : MonoBehaviour
     {
         var target = AttackTarget;
         if (!target) return;
-        Vector3 toTarget = target.position - rb.position;
+        Vector3 toTarget = PhysicsPosition(target) - rb.position;
         var planar = Vector3.ProjectOnPlane(toTarget, Vector3.up);
         float dt = Time.fixedDeltaTime;
         if (planar.sqrMagnitude > 0.001f)
@@ -233,9 +233,14 @@ public class CharacterLocomotion : MonoBehaviour
             return;
         }
 
-        var playerRotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
-        transform.rotation = playerRotation;
+        // Turn through the rigidbody so interpolation keeps the rotation smooth between physics steps.
+        rb.MoveRotation(Quaternion.Slerp(rb.rotation, targetRotation, rotationSpeed * Time.fixedDeltaTime));
     }
+
+    // The body's physics pose, matching rb.position. A target's interpolated transform lags it by up to a
+    // frame, which makes anything that steers toward it wobble.
+    static Vector3 PhysicsPosition(Transform target) =>
+        target.TryGetComponent<Rigidbody>(out var body) ? body.position : target.position;
 
     #endregion
 

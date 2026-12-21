@@ -53,7 +53,17 @@ public class EnemyLockOn : MonoBehaviour
     // Aim at the middle of the body, not the feet. Targets without a collider get a chest height guess.
     static Vector3 AimPoint(Transform target)
     {
-        if (target.TryGetComponent<Collider>(out var body) && !body.isTrigger) return body.bounds.center;
+        // Collider.bounds only changes on physics steps. The transform is interpolated, so aim through it
+        // or a moving target makes the camera and reticle stutter.
+        if (target.TryGetComponent<Collider>(out var body) && !body.isTrigger)
+        {
+            switch (body)
+            {
+                case CapsuleCollider capsule: return target.TransformPoint(capsule.center);
+                case BoxCollider box: return target.TransformPoint(box.center);
+                case SphereCollider sphere: return target.TransformPoint(sphere.center);
+            }
+        }
         return target.position + Vector3.up;
     }
 
