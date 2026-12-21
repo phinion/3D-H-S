@@ -18,8 +18,8 @@ public class PlayerAttack : PlayerState
 
     public override void Enter()
     {
-        player.objectsHit.Clear();
-        execution = new Attack.AttackExecution(player.movesManager.BeginSelected());
+        execution = new Attack.AttackExecution(player.movesManager.BeginSelected(), player.transform, player.BaseDamage);
+        player.hitbox.HitResponder = execution;
         anim.SetInteger("comboCount", player.movesManager.ComboIndex);
         if (!string.IsNullOrEmpty(attack.Anim)) anim.CrossFade(attack.Anim, 0.1f, 0, 0f);
         base.Enter();
@@ -51,6 +51,7 @@ public class PlayerAttack : PlayerState
         motion = null;
         player.movesManager.DiscardBuffer();
         player.hitbox.Phase = null;
+        player.hitbox.HitResponder = null;
         player.Feedback.EndSwing();
         if (attack.IsSmash)
         {
@@ -115,7 +116,7 @@ public class PlayerAttack : PlayerState
         float progress = Mathf.Clamp01(state.normalizedTime);
         if (timing != phase) BeginPhase(timing);
         motion.Animate();
-        if (execution.Sample(timing, progress, player.hitbox, player.transform)) player.Feedback.Swing();
+        if (execution.Sample(timing, progress, player.hitbox)) player.Feedback.Swing();
         else player.Feedback.EndSwing();
     }
 

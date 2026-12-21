@@ -48,6 +48,7 @@ public enum HurtboxMask
 
 public interface IHitResponder
 {
+    Transform Attacker { get; }
     int Damage { get; }
     public bool CheckHit(HitData _data);
 

@@ -1,21 +1,40 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Attack
 {
     // Sampling history belongs to this run, never to the shared asset.
-    public sealed class AttackExecution
+    public sealed class AttackExecution : IHitResponder
     {
         public AttackSO Move { get; }
         private AttackTiming sampled;
         private float lastTime;
 
-        public AttackExecution(AttackSO move) => Move = move;
+        public Transform Attacker { get; }
+        public int Damage { get; }
+        readonly HashSet<GameObject> hitOwners = new();
+
+        public AttackExecution(AttackSO move, Transform attacker, int baseDamage)
+        {
+            Move = move;
+            Attacker = attacker;
+            Damage = baseDamage;
+        }
+
+        // All shapes and phases of this swing share the same set of recipients.
+        public bool CheckHit(HitData hit)
+        {
+            var owner = hit.hurtbox.Owner;
+            return owner && owner != Attacker.gameObject && !hitOwners.Contains(owner);
+        }
+
+        public void Response(HitData hit) => hitOwners.Add(hit.hurtbox.Owner);
 
         public bool Finished(AttackTiming phase, float time, bool controlsGravity) =>
             (phase == Move.FinalTiming && time >= 1f) ||
             (phase == null && (controlsGravity || sampled == Move.FinalTiming));
 
-        public bool Sample(AttackTiming phase, float progress, Hitbox blade, Transform root)
+        public bool Sample(AttackTiming phase, float progress, Hitbox blade)
         {
             float previous = sampled == phase ? lastTime : -1f;
             sampled = phase;
@@ -30,7 +49,7 @@ namespace Attack
             foreach (var shape in phase.hitboxes)
                 if (shape.DamageWindowFor(phase.damage).ShouldSample(previous, progress))
                 {
-                    blade.CheckShape(shape, root);
+                    blade.CheckShape(shape, Attacker);
                     active = true;
                 }
             return active;

@@ -4495,7 +4495,6 @@ MonoBehaviour:
   anim: {fileID: 2009013804803792605}
   damage: 10
   hitbox: {fileID: 0}
-  objectsHit: []
 --- !u!114 &8216630236203811969
 MonoBehaviour:
   m_ObjectHideFlags: 0

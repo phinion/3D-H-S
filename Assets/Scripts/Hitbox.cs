@@ -125,7 +125,7 @@ public class Hitbox : MonoBehaviour, IHitDetector
         var hit = new HitData
         {
             damage = Phase?.reaction?.damage > 0 ? Phase.reaction.damage : HitResponder?.Damage ?? 0,
-            attacker = (HitResponder as Component)?.transform,
+            attacker = HitResponder?.Attacker,
             reaction = Phase?.reaction,
             hitPoint = point,
             hitNormal = normal.sqrMagnitude > 0 ? normal.normalized : Vector3.up,

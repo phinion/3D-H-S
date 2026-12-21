@@ -1,7 +1,6 @@
-using System.Collections.Generic;
 using UnityEngine;
 
-public class PlayerManager : MonoBehaviour, IHitResponder
+public class PlayerManager : MonoBehaviour
 {
     PlayerStateMachine stateMachine;
     public PlayerState ActiveState => stateMachine?.CurrentState;
@@ -29,9 +28,7 @@ public class PlayerManager : MonoBehaviour, IHitResponder
     [Header("Attacking")]
     [SerializeField] private int damage = 10;
     [HideInInspector] public Hitbox hitbox;
-    [HideInInspector] public List<GameObject> objectsHit = new List<GameObject>();
-
-    int IHitResponder.Damage { get => damage; }
+    public int BaseDamage => damage;
 
     private void Awake()
     {
@@ -58,7 +55,6 @@ public class PlayerManager : MonoBehaviour, IHitResponder
         stateMachine.Initialize(idleState);
 
         hitbox = GetComponentInChildren<Hitbox>();
-        hitbox.HitResponder = this;
         Feedback = gameObject.AddComponent<Attack.CombatFeedback>();
         HitPause = gameObject.AddComponent<Attack.HitPause>();
         hitbox.Confirmed += OnHit;
@@ -97,18 +93,5 @@ public class PlayerManager : MonoBehaviour, IHitResponder
     public void OnAnimatorMove()
     {
         if (!HitPause || !HitPause.Active) stateMachine.CurrentState.OnAnimatorMove();
-    }
-
-
-    bool IHitResponder.CheckHit(HitData _data)
-    {
-        if (_data.hurtbox.Owner == gameObject)              { return false; }
-        else if (objectsHit.Contains(_data.hurtbox.Owner))  { return false; }
-        else                                                { return true; }
-    }
-
-    void IHitResponder.Response(HitData _data)
-    {
-        objectsHit.Add(_data.hurtbox.Owner);
     }
 }

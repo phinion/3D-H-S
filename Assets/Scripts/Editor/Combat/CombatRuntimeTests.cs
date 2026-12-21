@@ -264,7 +264,8 @@ namespace CombatAuthoring.Tests
             var second = new GameObject("Second");
             try
             {
-                IHitResponder source = player.AddComponent<PlayerManager>();
+                var move = Move("UpperAttack");
+                var source = new AttackExecution(move, player.transform, 10);
                 var hit = new HitData();
                 foreach (var target in new[] { first, second })
                 {
@@ -276,6 +277,8 @@ namespace CombatAuthoring.Tests
                     Assert.IsTrue(source.CheckHit(hit));
                     source.Response(hit);
                     Assert.IsFalse(source.CheckHit(hit));
+                    Assert.IsTrue(new AttackExecution(move, player.transform, 10).CheckHit(hit));
+                    Assert.IsFalse(new AttackExecution(move, target.transform, 10).CheckHit(hit));
                 }
             }
             finally
@@ -283,6 +286,52 @@ namespace CombatAuthoring.Tests
                 Object.DestroyImmediate(player);
                 Object.DestroyImmediate(first);
                 Object.DestroyImmediate(second);
+            }
+        }
+
+        [TestCase(HurtboxType.Player)]
+        [TestCase(HurtboxType.Enemy)]
+        public void AnAttackCanHitEitherTeamWithoutAPlayerController(HurtboxType team)
+        {
+            var actor = new GameObject("Attacker");
+            var victim = new GameObject("Receiver");
+            try
+            {
+                actor.transform.position = new Vector3(500, 100, 500);
+                victim.transform.position = actor.transform.position + Vector3.forward;
+                victim.layer = 7;
+                victim.AddComponent<BoxCollider>().isTrigger = true;
+                var receiver = victim.AddComponent<EnemyDummy>();
+                var hurt = victim.AddComponent<Hurtbox>();
+                hurt.HurtResponder = receiver;
+                using var target = new SerializedObject(hurt);
+                target.FindProperty("owner").objectReferenceValue = victim;
+                target.FindProperty("hurtboxType").intValue = (int)team;
+                target.ApplyModifiedPropertiesWithoutUndo();
+
+                var blade = actor.AddComponent<Hitbox>();
+                using var data = new SerializedObject(blade);
+                data.FindProperty("layerMask").intValue = 1 << 7;
+                data.FindProperty("hurtboxMask").intValue = (int)team;
+                data.ApplyModifiedPropertiesWithoutUndo();
+                Physics.SyncTransforms();
+
+                var move = Move("UpperAttack");
+                var execution = new AttackExecution(move, actor.transform, 7);
+                blade.HitResponder = execution;
+                blade.Phase = move.timing;
+                HitData contact = null;
+                blade.Confirmed += hit => contact = hit;
+                execution.Sample(move.timing, 0.2f, blade);
+                execution.Sample(move.timing, 0.3f, blade);
+                Assert.AreEqual(15, receiver.DamageTaken);
+                Assert.AreSame(actor.transform, contact.attacker);
+                Assert.AreSame(move.timing.reaction, contact.reaction);
+            }
+            finally
+            {
+                Object.DestroyImmediate(actor);
+                Object.DestroyImmediate(victim);
             }
         }
 
