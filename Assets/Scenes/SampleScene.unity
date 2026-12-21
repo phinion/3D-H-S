@@ -5082,7 +5082,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8216630236203811969, guid: 2a3ce65c965a4ff4d807d3c146a3fb65, type: 3}
       propertyPath: jumpForce
-      value: 44
+      value: 90
       objectReference: {fileID: 0}
     - target: {fileID: 8216630236203811969, guid: 2a3ce65c965a4ff4d807d3c146a3fb65, type: 3}
       propertyPath: dodgeForce
