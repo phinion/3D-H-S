@@ -5,7 +5,6 @@ using UnityEngine;
 public class PlayerDodge : PlayerState
 {
     Vector3 normalizedMoveDir;
-    bool isRun = false;
     public int InterruptedAttackHash { get; private set; }
 
 
@@ -68,7 +67,7 @@ public class PlayerDodge : PlayerState
                 player.anim.SetInteger("comboCount", 3);
         }
 
-        isRun = input.run;
+
     }
 
     public override void Exit()
@@ -102,10 +101,6 @@ public class PlayerDodge : PlayerState
         else
         {
             player.playerLocamotion.HandleMovement(normalizedMoveDir);
-        }
-        if(!isRun)
-        {
-            player.playerLocamotion.HandleRotation(false);
         }
     }
 }

@@ -85,7 +85,7 @@ public class PlayerLocamotion : MonoBehaviour
         if (jumpInProgress && !isGrounded && rb.useGravity)
         {
             SteerJump();
-            HandleRotation(useDefault: inputManager.MovementInput != Vector2.zero);
+            if (inputManager.MovementInput != Vector2.zero) HandleRotation();
         }
         HandleMovementAnimation();
     }
@@ -130,12 +130,8 @@ public class PlayerLocamotion : MonoBehaviour
 
     public Vector3 GetNormalizedMoveDirection()
     {
-        Vector3 moveDir;
-        moveDir = cameraObject.forward * inputManager.verticalInput;
-        moveDir = moveDir + cameraObject.right * inputManager.horizontalInput;
-        moveDir.y = 0;
-        moveDir.Normalize();
-        return moveDir;
+        var input = new Vector3(inputManager.horizontalInput, 0, inputManager.verticalInput);
+        return Quaternion.Euler(0, cameraObject.eulerAngles.y, 0) * input.normalized;
     }
 
     #region Movement and Rotation given input
@@ -170,19 +166,7 @@ public class PlayerLocamotion : MonoBehaviour
         }
     }
 
-    public void HandleRotation(bool useDefault = true, bool ignoreTarget = false)
-    {
-        if (enemyTargetting && enemyTargetting.CanTrack && !ignoreTarget)
-        {
-            LockedRotation();
-        }
-        else if (useDefault)
-        {
-            BasicRotation();
-        }
-    }
-
-    private void BasicRotation()
+    public void HandleRotation()
     {
         Vector3 targetDirection = GetNormalizedMoveDirection();
 
@@ -215,12 +199,16 @@ public class PlayerLocamotion : MonoBehaviour
         rb.MovePosition(rb.position + correction.normalized * distance);
     }
 
-    private void LockedRotation()
-    {
-        Vector3 targetDirection = (enemyTargetting.currentTarget.transform.position - transform.position).normalized;
-        targetDirection.y = 0;
+    public Transform AttackTarget => enemyTargetting && enemyTargetting.CanTrack
+        ? enemyTargetting.currentTarget : null;
 
-        TurnTowards(targetDirection);
+    public void FaceAttackTarget()
+    {
+        var target = AttackTarget;
+        if (!target) return;
+        var direction = Vector3.ProjectOnPlane(target.position - rb.position, Vector3.up);
+        if (direction.sqrMagnitude > 0.001f)
+            rb.rotation = Quaternion.LookRotation(direction);
     }
 
     private void TurnTowards(Vector3 targetDirection)
