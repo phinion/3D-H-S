@@ -98,6 +98,7 @@ public class InputManager : MonoBehaviour
             playerControls = new PlayerControls();
 
             playerControls.PlayerMovement.Movement.performed += i => movementInput = i.ReadValue<Vector2>();
+            playerControls.PlayerMovement.Movement.canceled += _ => movementInput = Vector2.zero;
             playerControls.PlayerMovement.Camera.performed += i => cameraInput = i.ReadValue<Vector2>();
 
             playerControls.PlayerCombat.Dodge.performed += i => { dodge = true; dodgeUntil = Time.time + dodgeBufferSeconds; };

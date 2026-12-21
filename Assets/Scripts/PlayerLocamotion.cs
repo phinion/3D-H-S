@@ -27,6 +27,8 @@ public class PlayerLocamotion : MonoBehaviour
     private Vector3? takeoffMomentum;
     private bool jumpInProgress;
     private float airSpeed;
+    private float steeringLeft;
+    [Min(0)] public float maxAirVelocityChange = 2.4f;
 
     public float dodgeForce = 20f;
 
@@ -37,7 +39,7 @@ public class PlayerLocamotion : MonoBehaviour
 
     [Header("Jump Steering")]
     [Tooltip("How quickly input changes horizontal velocity in the air, in units per second squared.")]
-    [Min(0f)] public float airAcceleration = 18f;
+    [Min(0f)] public float airAcceleration = 5f;
     [Min(0f)] public float airRotationSpeed = 6f;
 
     [Header("Locked attacks")]
@@ -75,6 +77,7 @@ public class PlayerLocamotion : MonoBehaviour
             velocity.y = 0f;
             
             airSpeed = Mathf.Max(movementSpeed, velocity.magnitude);
+            if (!jumpInProgress) steeringLeft = maxAirVelocityChange;
             jumpInProgress = true;
             velocity.y = jumpForce / rb.mass;
             rb.linearVelocity = velocity;
@@ -314,7 +317,10 @@ public class PlayerLocamotion : MonoBehaviour
         var velocity = rb.linearVelocity;
         var horizontal = new Vector3(velocity.x, 0f, velocity.z);
         var target = GetNormalizedMoveDirection() * airSpeed;
-        var change = Vector3.ClampMagnitude(target - horizontal, airAcceleration * strength * Time.fixedDeltaTime);
+        // A double jump retains the remaining steering allowance from takeoff.
+        float step = Mathf.Min(steeringLeft, airAcceleration * strength * Time.fixedDeltaTime);
+        var change = Vector3.ClampMagnitude(target - horizontal, step);
+        steeringLeft = Mathf.Max(0, steeringLeft - change.magnitude);
         rb.linearVelocity = velocity + change;
     }
 

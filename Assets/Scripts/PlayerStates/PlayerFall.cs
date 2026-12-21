@@ -5,7 +5,7 @@ public class PlayerFall : PlayerState
     private static readonly int Land = Animator.StringToHash("Land");
     private static readonly int JumpEnd = Animator.StringToHash("Jump End");
     private static readonly int DoubleEnd = Animator.StringToHash("Double Jump End");
-    private static readonly int Idle = Animator.StringToHash("Idle");
+    private const float Recovery = 0.08f;
     private bool landing;
     private float landingStart;
 
@@ -27,7 +27,19 @@ public class PlayerFall : PlayerState
     // Start the next animation in Update, outside the landing clip's event callback.
     private void FinishLanding()
     {
-        stateMachine.ChangeState(player.movesManager.TryStartAttack() ? player.attackState : player.idleState);
+        if (input.ConsumeDodge()) stateMachine.ChangeState(player.dodgeState);
+        else if (player.movesManager.TryStartAttack()) stateMachine.ChangeState(player.attackState);
+        else if (input.jump) stateMachine.ChangeState(player.jumpState);
+        else if (input.MovementInput != Vector2.zero)
+        {
+            anim.CrossFadeInFixedTime("Base Layer.Movement", 0.08f, 0, 0);
+            stateMachine.ChangeState(player.moveState);
+        }
+        else
+        {
+            anim.CrossFadeInFixedTime("Base Layer.Idle", 0.08f, 0, 0);
+            stateMachine.ChangeState(player.idleState);
+        }
     }
 
     public override void Enter()
@@ -53,20 +65,7 @@ public class PlayerFall : PlayerState
                 return;
             }
 
-            if (isAnimationFinished)
-            {
-                FinishLanding();
-                return;
-            }
-
-            var clip = anim.IsInTransition(0) ? anim.GetNextAnimatorStateInfo(0) : anim.GetCurrentAnimatorStateInfo(0);
-            if (IsLanding(clip.shortNameHash) && clip.normalizedTime < 1f) return;
-            if (clip.shortNameHash != Idle)
-            {
-                if (Time.time - landingStart < 0.15f) return;
-                anim.CrossFadeInFixedTime("Base Layer.Idle", 0.07f, 0, 0f);
-            }
-            FinishLanding();
+            if (isAnimationFinished || Time.time - landingStart >= Recovery) FinishLanding();
             return;
         }
 

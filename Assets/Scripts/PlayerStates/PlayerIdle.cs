@@ -53,6 +53,10 @@ public class PlayerIdle : PlayerState
         {
             stateMachine.ChangeState(player.attackState);
         }
+        else if (input.jump)
+        {
+            stateMachine.ChangeState(player.jumpState);
+        }
         else if (input.MovementInput != Vector2.zero)
         {
             stateMachine.ChangeState(player.moveState);
