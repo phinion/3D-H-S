@@ -52,8 +52,11 @@ namespace Enemies
             if (brain != null) return;
             if (!profile || !profile.attack || !hitbox)
             {
-                Debug.LogError("EnemyController needs a profile with an attack and a hitbox.", this);
-                enabled = false;
+                if (Application.isPlaying)
+                {
+                    Debug.LogError("EnemyController needs a profile with an attack and a hitbox.", this);
+                    enabled = false;
+                }
                 return;
             }
             dummy = GetComponent<EnemyDummy>();
