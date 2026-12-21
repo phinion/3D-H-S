@@ -8,6 +8,7 @@ namespace CombatAuthoring.Tests
     {
         [TestCase(true, 1f, true, false, HurtExit.Stay)]   // still held, slamming or stunned
         [TestCase(false, 0f, true, false, HurtExit.Stay)]  // the frame of the hit itself
+        [TestCase(false, 0.1f, true, true, HurtExit.Stay)] // the reaction clip gets a moment to show
         [TestCase(false, 0.3f, true, false, HurtExit.Idle)]
         [TestCase(false, 0.3f, true, true, HurtExit.Move)] // stick still held
         [TestCase(false, 0.3f, false, false, HurtExit.Fall)] // hit in the air, landing comes later

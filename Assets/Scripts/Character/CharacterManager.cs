@@ -124,6 +124,9 @@ public class CharacterManager : MonoBehaviour, Attack.IDefender
     void OnOutcome(Attack.HitOutcome outcome, HitData hit)
     {
         if (outcome == Attack.HitOutcome.Hit) return;
+        // A parry shows the accept pose, then falls back into the guard loop by itself.
+        if (outcome == Attack.HitOutcome.Parried && ActiveState == defendState)
+            anim.CrossFadeInFixedTime("Base Layer.Defend.Guard Accept", 0.05f, 0, 0f);
         Feedback.Outcome(outcome, hit.hitPoint, ShowsOutcomeText);
         if (!Attack.CounterWindow.Rewards(outcome)) return;
         Counter.Open(Time.time);

@@ -5,10 +5,13 @@ namespace Enemies
 
     public static class HurtRecovery
     {
+        // Long enough for the reaction clip to show the hit before the character is let go.
+        public const float MinimumSeconds = 0.25f;
+
         // A held stick resumes walking at once, so recovering never feels like waiting for permission.
         public static HurtExit Decide(bool bodyDisabled, float elapsed, bool grounded, bool moveHeld)
         {
-            if (bodyDisabled || elapsed <= 0) return HurtExit.Stay;
+            if (bodyDisabled || elapsed < MinimumSeconds) return HurtExit.Stay;
             if (!grounded) return HurtExit.Fall;
             return moveHeld ? HurtExit.Move : HurtExit.Idle;
         }
