@@ -7,7 +7,10 @@ namespace Attack
     {
         FeedbackSettings settings;
         AudioSource sound;
-        AudioClip swish, strike, ground;
+        AudioClip swish, strike, ground, evade, perfect, block, broken, parry;
+        string label;
+        Color labelColor;
+        float labelUntil, labelLength;
         Transform cameraRig;
         Vector3 kick, applied;
         float shakeTime;
@@ -23,6 +26,11 @@ namespace Attack
             swish = Synthesize("Blade", 0.14f, 420, 0.15f);
             strike = Synthesize("Contact", 0.10f, 1700, 0.48f);
             ground = Synthesize("Impact", 0.23f, 115, 0.85f);
+            evade = Synthesize("Blade", 0.16f, 760, 0.2f);
+            perfect = Synthesize("Contact", 0.3f, 2300, 0.92f);
+            block = Synthesize("Contact", 0.12f, 760, 0.35f);
+            broken = Synthesize("Impact", 0.4f, 78, 0.9f);
+            parry = Synthesize("Contact", 0.24f, 2900, 0.96f);
         }
 
         // Short original placeholders keep feedback audible until authored clips are assigned.
@@ -68,6 +76,54 @@ namespace Attack
             effects.Burst(point, settings);
             sound.PlayOneShot(settings.hit ? settings.hit : strike, settings.volume);
             Kick(settings.cameraKick);
+        }
+
+        // Each way a hit can end sounds, looks and reads differently, so the player knows what just happened.
+        public void Outcome(HitOutcome outcome, Vector3 point, bool announce)
+        {
+            var (clip, color, text, kickAmount) = outcome switch
+            {
+                HitOutcome.Evaded => (evade, new Color(0.7f, 0.85f, 1f), "EVADED", 0f),
+                HitOutcome.PerfectEvade => (perfect, new Color(1f, 0.85f, 0.25f), "PERFECT DODGE", 0.05f),
+                HitOutcome.Blocked => (block, new Color(0.55f, 0.65f, 0.8f), "BLOCKED", 0.03f),
+                HitOutcome.GuardBroken => (broken, new Color(1f, 0.3f, 0.25f), "GUARD BROKEN", 0.12f),
+                HitOutcome.Parried => (parry, new Color(1f, 0.95f, 0.6f), "PARRY", 0.07f),
+                _ => (null, Color.white, null, 0f)
+            };
+            if (!clip) return;
+            effects.Impact(point, color);
+            sound.PlayOneShot(clip, 0.9f);
+            Kick(kickAmount);
+            if (announce) Announce(text, color, 0.7f);
+        }
+
+        // Keeps the opening on screen for as long as it lasts.
+        public void Counter(float seconds, bool announce)
+        {
+            if (announce) Announce("COUNTER!", new Color(1f, 0.85f, 0.25f), seconds);
+        }
+
+        void Announce(string text, Color color, float seconds)
+        {
+            label = text;
+            labelColor = color;
+            labelLength = seconds;
+            labelUntil = Time.unscaledTime + seconds;
+        }
+
+        void OnGUI()
+        {
+            if (string.IsNullOrEmpty(label) || Time.unscaledTime >= labelUntil) return;
+            float left = (labelUntil - Time.unscaledTime) / Mathf.Max(0.01f, labelLength);
+            var style = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = Mathf.RoundToInt(Screen.height * 0.045f),
+                fontStyle = FontStyle.Bold
+            };
+            labelColor.a = Mathf.Clamp01(left * 3f);
+            style.normal.textColor = labelColor;
+            GUI.Label(new Rect(0, Screen.height * 0.18f, Screen.width, Screen.height * 0.08f), label, style);
         }
 
         public void Impact(Vector3 point)
@@ -117,6 +173,11 @@ namespace Attack
             Destroy(swish);
             Destroy(strike);
             Destroy(ground);
+            Destroy(evade);
+            Destroy(perfect);
+            Destroy(block);
+            Destroy(broken);
+            Destroy(parry);
         }
     }
 }

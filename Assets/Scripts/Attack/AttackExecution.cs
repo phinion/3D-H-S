@@ -12,6 +12,8 @@ namespace Attack
 
         public Transform Attacker { get; }
         public int Damage { get; }
+        // Above 1 for a counterattack. Applied to each hit this swing lands.
+        public float DamageScale { get; set; } = 1f;
         readonly HashSet<GameObject> hitOwners = new();
 
         public AttackExecution(AttackSO move, Transform attacker, int baseDamage)
@@ -28,7 +30,11 @@ namespace Attack
             return owner && owner != Attacker.gameObject && !hitOwners.Contains(owner);
         }
 
-        public void Response(HitData hit) => hitOwners.Add(hit.hurtbox.Owner);
+        public void Response(HitData hit)
+        {
+            hitOwners.Add(hit.hurtbox.Owner);
+            if (DamageScale != 1f) hit.damage = Mathf.RoundToInt(hit.damage * DamageScale);
+        }
 
         public bool Finished(AttackTiming phase, float time, bool controlsGravity) =>
             (phase == Move.FinalTiming && time >= 1f) ||

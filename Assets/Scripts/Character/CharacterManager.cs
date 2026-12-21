@@ -71,6 +71,10 @@ public class CharacterManager : MonoBehaviour, Attack.IDefender
         ? new Attack.GuardState(true, Time.time - defendState.StartTime, transform.position, transform.forward, guardSettings, GuardMeter)
         : Attack.GuardState.None;
 
+    [SerializeField] private Attack.CounterSettings counterSettings = new Attack.CounterSettings();
+    Attack.CounterWindow counter;
+    public Attack.CounterWindow Counter => counter ??= new Attack.CounterWindow(counterSettings);
+
     [Header("Attacking")]
     [SerializeField] private int damage = 10;
     [HideInInspector] public Hitbox hitbox;
@@ -112,8 +116,22 @@ public class CharacterManager : MonoBehaviour, Attack.IDefender
         {
             Health.Defeated += Defeat;
             Health.Hurt += Stagger;
+            Health.Resolved += OnOutcome;
         }
     }
+
+    // Every hit that reaches this character reports what it became. Good defence opens a counter.
+    void OnOutcome(Attack.HitOutcome outcome, HitData hit)
+    {
+        if (outcome == Attack.HitOutcome.Hit) return;
+        Feedback.Outcome(outcome, hit.hitPoint, ShowsOutcomeText);
+        if (!Attack.CounterWindow.Rewards(outcome)) return;
+        Counter.Open(Time.time);
+        Feedback.Counter(counterSettings.seconds, ShowsOutcomeText);
+    }
+
+    // Only the character the player controls explains itself on screen.
+    bool ShowsOutcomeText => team == HurtboxType.Player;
 
     // A hit strong enough to interrupt. The reaction moves the body right after this returns.
     public HitData LastHit { get; private set; }
@@ -173,6 +191,7 @@ public class CharacterManager : MonoBehaviour, Attack.IDefender
         {
             Health.Defeated -= Defeat;
             Health.Hurt -= Stagger;
+            Health.Resolved -= OnOutcome;
         }
     }
 

@@ -22,6 +22,7 @@ public class AttackState : CharacterState
     public override void Enter()
     {
         execution = new Attack.AttackExecution(character.movesManager.BeginSelected(), character.transform, character.BaseDamage);
+        execution.DamageScale = character.Counter.Take(Time.time);
         character.hitbox.HitResponder = execution;
         anim.SetInteger("comboCount", character.movesManager.ComboIndex);
         if (!string.IsNullOrEmpty(attack.Anim)) anim.CrossFade(attack.Anim, 0.1f, 0, 0f);
