@@ -17,10 +17,6 @@ public class PlayerAttack : PlayerState
     private bool ControlsGravity => attack.isLauncher || attack.suspendGravity || attack.IsSmash;
     private bool diving;
     private bool smashLanded;
-    private bool lifting;
-    private float takeoffY;
-    private float riseTime;
-    private Vector3 approachVelocity;
 
     public PlayerAttack(PlayerManager _player, PlayerStateMachine _stateMachine, string _animBoolName) : base(_player, _stateMachine, _animBoolName)
     {
@@ -44,14 +40,9 @@ public class PlayerAttack : PlayerState
             anim.SetBool("smashLanded", false);
         }
 
-        if (attack.isLauncher)
-        {
-            lifting = false;
-            riseTime = 0f;
-            approachVelocity = Vector3.zero;
-        }
-
-        motion = ControlsGravity ? new Attack.SuspendedDriver(player) : new Attack.RootMotion
+        motion = attack.isLauncher ? new Attack.LaunchMotion
+            { height = attack.launchHeight, start = attack.launchStart, duration = attack.launchDuration }.Create(player)
+            : ControlsGravity ? new Attack.SuspendedDriver(player) : new Attack.RootMotion
             { forwardImpulse = attack.forwardImpulse, useRootY = attack.useRootY }.Create(player);
         motion?.Enter();
     }
@@ -109,29 +100,7 @@ public class PlayerAttack : PlayerState
             }
             return;
         }
-        if (!attack.isLauncher)
-        {
-            return;
-        }
-
-        var body = player.playerLocamotion;
-        if (!lifting)
-        {
-            if (ProgressOf(ActiveAnimation) < attack.launchStart)
-            {
-                body.SetVelocity(approachVelocity);
-                return;
-            }
-            lifting = true;
-            takeoffY = body.Height;
-        }
-
-        riseTime += Time.fixedDeltaTime;
-        var duration = Mathf.Max(Time.fixedDeltaTime, attack.launchDuration);
-        var targetY = takeoffY + Mathf.SmoothStep(0f, attack.launchHeight, riseTime / duration);
-        var maxSpeed = 2f * attack.launchHeight / duration;
-        var speed = Mathf.Clamp((targetY - body.Height) / Time.fixedDeltaTime, 0f, maxSpeed);
-        body.SetVelocity(Vector3.up * speed);
+        motion.Tick(ProgressOf(ActiveAnimation), Time.fixedDeltaTime);
     }
 
     public override void OnCollision(Collision contact)
@@ -164,12 +133,7 @@ public class PlayerAttack : PlayerState
 
     public override void OnAnimatorMove()
     {
-        if (attack.isLauncher)
-        {
-            approachVelocity = player.anim.velocity;
-            approachVelocity.y = 0f;
-        }
-        motion?.Animate();
+        motion.Animate();
 
         var state = ActiveAnimation;
         var timing = attack.TimingFor(state);
@@ -203,7 +167,7 @@ public class PlayerAttack : PlayerState
 
         bool grounded = player.playerLocamotion.isGrounded;
         bool inStartup = timing == attack.timing && progress < attack.commitTime;
-        if (attack.isLauncher && lifting && riseTime >= attack.launchDuration &&
+        if (motion.CanStartAirChain &&
             !grounded && timing.combo.Contains(progress) && moves.TryStartAttack())
         {
             stateMachine.ChangeState(this);
