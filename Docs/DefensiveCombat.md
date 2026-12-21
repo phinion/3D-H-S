@@ -52,8 +52,10 @@ Compile-checked and unit-tested only. None of this has been played in Unity yet.
 
 ## Animations
 Clips come from `M_Big_Sword/4_Damages` and `5_Revenges`, in `KatanaGruuzam.controller`. Both the player and the AI character use that controller.
-- **Hurt:** `HurtAnimations` picks a clip by the attacker's side (front, back, left, right) and the hit's weight. Heavy front hits use the big clips. Air holds use "Hurt Air" and slams use "Hurt Slam". The body is no longer turned to the attacker, because the clip shows the direction.
-- **Defeat:** "Die" plays once, then "Die Loop".
+- **Hurt:** `Hurt > Ground` is a blend tree. `hurtBig` picks small or big, `hurtVariant` picks one of two takes, and `hurtX` / `hurtY` pick the side the hit came from (x right, y front). Only the front has big clips, so big hits from other sides use the small side clips. `HurtAnimations.Pick` sets the values.
+  - **Exits:** Ground fades into Idle at 80%. Air fades into Fall when `fall` is set, or into Idle at 95%. Slam goes to Stand Up, which fades into Idle at 80%.
+  - **Air and slam:** an air hold uses "Air" and a slam uses "Slam".
+  - **Turning:** the body is not turned to face the attacker, because the clip shows the direction.
 - **Guard:** The existing Guard Start, Loop, End and Accept states now use the Revenge clips. A parry crossfades to Accept, which returns to the loop after playing through.
 - **Not wired:** the knockdown and stand-up clips, and the Revenge counter-attack clips. The old "Counter A" state now plays the Revenge guard attack but nothing triggers it yet.
 

@@ -26,33 +26,44 @@ namespace CombatAuthoring.Tests
             Assert.AreEqual(HitSide.Front, HurtAnimations.SideOf(Vector3.forward, Vector3.zero));
 
         [Test]
-        public void LightHitsUseSmallClipsAndHeavyFrontHitsUseBigOnes()
+        public void ADirectionAndWeightFeedTheBlendTree()
         {
-            Assert.AreEqual("Front Small A", HurtAnimations.Pick(HitSide.Front, new HitReaction { stun = 0.16f }, 0));
-            Assert.AreEqual("Front Small C", HurtAnimations.Pick(HitSide.Front, new HitReaction { stun = 0.16f }, 2));
-            Assert.AreEqual("Front Big B", HurtAnimations.Pick(HitSide.Front, new HitReaction { stun = 0.8f }, 1));
-            Assert.AreEqual("Back Small A", HurtAnimations.Pick(HitSide.Back, new HitReaction { stun = 0.8f }, 2), "Only the front has big clips");
+            var light = HurtAnimations.Pick(HitSide.Left, new HitReaction { stun = 0.16f }, 0);
+            Assert.AreEqual("Ground", light.State);
+            Assert.AreEqual(-1f, light.X);
+            Assert.AreEqual(0f, light.Y);
+            Assert.AreEqual(0f, light.Big);
+
+            var heavy = HurtAnimations.Pick(HitSide.Front, new HitReaction { stun = 0.8f }, 0);
+            Assert.AreEqual(0f, heavy.X);
+            Assert.AreEqual(1f, heavy.Y);
+            Assert.AreEqual(1f, heavy.Big);
+
+            Assert.AreEqual(-1f, HurtAnimations.Pick(HitSide.Back, null, 0).Y);
+            Assert.AreEqual(1f, HurtAnimations.Pick(HitSide.Right, null, 0).X);
         }
 
         [Test]
-        public void VariantsRotateAndNeverGoOutOfRange()
+        public void VariantAlternatesBetweenTwoTakes()
         {
             for (int i = -5; i < 20; i++)
-            {
-                var name = HurtAnimations.Pick(HitSide.Left, new HitReaction(), i);
-                Assert.That(name, Is.EqualTo("Left Small A").Or.EqualTo("Left Small B"));
-            }
+                Assert.That(HurtAnimations.Pick(HitSide.Left, new HitReaction(), i).Variant, Is.EqualTo(0f).Or.EqualTo(1f));
+            Assert.AreNotEqual(HurtAnimations.Pick(HitSide.Front, null, 0).Variant, HurtAnimations.Pick(HitSide.Front, null, 1).Variant);
         }
 
         [Test]
         public void AirHitsOverrideDirection()
         {
-            Assert.AreEqual("Air", HurtAnimations.Pick(HitSide.Back, new HitReaction { air = AirResponse.Hold }, 0));
-            Assert.AreEqual("Slam", HurtAnimations.Pick(HitSide.Front, new HitReaction { air = AirResponse.Slam }, 0));
+            Assert.AreEqual("Air", HurtAnimations.Pick(HitSide.Back, new HitReaction { air = AirResponse.Hold }, 0).State);
+            Assert.AreEqual("Slam", HurtAnimations.Pick(HitSide.Front, new HitReaction { air = AirResponse.Slam }, 0).State);
         }
 
         [Test]
-        public void MissingReactionFallsBackToASmallFrontClip() =>
-            Assert.AreEqual("Front Small A", HurtAnimations.Pick(HitSide.Front, null, 0));
+        public void MissingReactionFallsBackToALightFrontHit()
+        {
+            var plan = HurtAnimations.Pick(HitSide.Front, null, 0);
+            Assert.AreEqual("Ground", plan.State);
+            Assert.AreEqual(0f, plan.Big);
+        }
     }
 }

@@ -23,21 +23,37 @@ namespace Enemies
             return angle > 0 ? HitSide.Right : HitSide.Left;
         }
 
-        // Variant rotates through the clips for that hit so repeated hits do not look identical.
-        public static string Pick(HitSide side, HitReaction reaction, int variant)
+        // Variant alternates between the two takes of each clip so repeated hits do not look identical.
+        public static HurtPlan Pick(HitSide side, HitReaction reaction, int variant)
         {
-            if (reaction != null && reaction.air == AirResponse.Slam) return "Slam";
-            if (reaction != null && reaction.air != AirResponse.None) return "Air";
-            bool big = reaction != null && reaction.stun >= BigStun;
-            switch (side)
+            if (reaction != null && reaction.air == AirResponse.Slam) return new HurtPlan("Slam");
+            if (reaction != null && reaction.air != AirResponse.None) return new HurtPlan("Air");
+            // The blend tree lays the sides out as a compass: x is right of the character, y is in front of it.
+            Vector2 direction = side switch
             {
-                case HitSide.Back: return "Back Small " + Letter(variant, 2);
-                case HitSide.Left: return "Left Small " + Letter(variant, 2);
-                case HitSide.Right: return "Right Small " + Letter(variant, 2);
-                default: return big ? "Front Big " + Letter(variant, 2) : "Front Small " + Letter(variant, 3);
-            }
+                HitSide.Back => new Vector2(0, -1),
+                HitSide.Left => new Vector2(-1, 0),
+                HitSide.Right => new Vector2(1, 0),
+                _ => new Vector2(0, 1)
+            };
+            return new HurtPlan("Ground", direction.x, direction.y,
+                reaction != null && reaction.stun >= BigStun ? 1f : 0f, Mathf.Abs(variant) % 2);
         }
+    }
 
-        static char Letter(int variant, int count) => (char)('A' + Mathf.Abs(variant) % count);
+    // What the hurt sub-state machine should play: a state, and the blend values that choose the clip inside it.
+    public readonly struct HurtPlan
+    {
+        public readonly string State;
+        public readonly float X, Y, Big, Variant;
+
+        public HurtPlan(string state, float x = 0, float y = 1, float big = 0, float variant = 0)
+        {
+            State = state;
+            X = x;
+            Y = y;
+            Big = big;
+            Variant = variant;
+        }
     }
 }

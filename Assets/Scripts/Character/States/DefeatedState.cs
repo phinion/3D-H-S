@@ -19,22 +19,9 @@ public class DefeatedState : CharacterState
         anim.SetBool("jump", false);
         anim.SetBool("fall", false);
         anim.CrossFadeInFixedTime(anim.HasState(0, DieHash) ? "Base Layer.Death.Die" : "Base Layer.Idle", 0.08f);
-        settled = false;
     }
 
     static readonly int DieHash = Animator.StringToHash("Base Layer.Death.Die");
-    bool settled;
-
-    // The fall plays once, then the body stays down on the last pose of the loop.
-    public override void LogicUpdate()
-    {
-        base.LogicUpdate();
-        if (settled || !anim.HasState(0, DieHash)) return;
-        var state = anim.GetCurrentAnimatorStateInfo(0);
-        if (!state.IsName("Die") || state.normalizedTime < 0.97f) return;
-        settled = true;
-        anim.CrossFadeInFixedTime("Base Layer.Death.Die Loop", 0.1f);
-    }
 
     public override void PhysicsUpdate()
     {

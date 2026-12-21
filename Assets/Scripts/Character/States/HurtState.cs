@@ -50,7 +50,11 @@ public class HurtState : CharacterState
         {
             SetGettingUp(true);
             getUpStart = Time.time;
-            anim.CrossFadeInFixedTime("Base Layer.Hurt.Stand Up", 0.1f, 0, 0f);
+            // The knockdown clip normally hands over to Stand Up by itself. Only step in when it has not.
+            var now = anim.GetCurrentAnimatorStateInfo(0);
+            var next = anim.GetNextAnimatorStateInfo(0);
+            if (!now.IsName("Stand Up") && !(anim.IsInTransition(0) && next.IsName("Stand Up")))
+                anim.CrossFadeInFixedTime("Base Layer.Hurt.Stand Up", 0.1f, 0, 0f);
             return;
         }
         Leave(exit);
@@ -62,9 +66,10 @@ public class HurtState : CharacterState
     {
         if (!playedClip) return true;
         var info = anim.GetCurrentAnimatorStateInfo(0);
-        if (!info.IsName(clipName) || anim.IsInTransition(0)) return Time.time - startTime > MaxClipHold;
+        // The controller fades out of the clip by itself at 80%, so being past it counts as done.
+        if (!info.IsName(clipName) || anim.IsInTransition(0)) return Time.time - startTime > 0.3f;
         float progress = info.normalizedTime;
-        return progress >= 0.85f || (moveHeld && progress >= 0.5f) || Time.time - startTime > MaxClipHold;
+        return progress >= 0.8f || (moveHeld && progress >= 0.5f) || Time.time - startTime > MaxClipHold;
     }
 
     bool playedClip;
@@ -108,11 +113,19 @@ public class HurtState : CharacterState
         var side = hit?.attacker
             ? HurtAnimations.SideOf(character.transform.forward, hit.attacker.position - character.transform.position)
             : HitSide.Front;
-        var path = "Base Layer.Hurt." + HurtAnimations.Pick(side, hit?.reaction, variant++);
+        var plan = HurtAnimations.Pick(side, hit?.reaction, variant++);
+        var path = "Base Layer.Hurt." + plan.State;
         // A rig without the clip settles into idle, so the stagger still reads as a loss of control.
         playedClip = anim.HasState(0, Animator.StringToHash(path));
-        clipName = path.Substring("Base Layer.Hurt.".Length);
+        clipName = plan.State;
         if (!playedClip) path = "Base Layer.Idle";
+        else
+        {
+            anim.SetFloat("hurtX", plan.X);
+            anim.SetFloat("hurtY", plan.Y);
+            anim.SetFloat("hurtBig", plan.Big);
+            anim.SetFloat("hurtVariant", plan.Variant);
+        }
         anim.CrossFadeInFixedTime(path, 0.05f, 0, 0f);
     }
 
