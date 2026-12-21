@@ -29,7 +29,7 @@ public class PlayerFall : PlayerState
     {
         if (input.ConsumeDodge()) stateMachine.ChangeState(player.dodgeState);
         else if (player.movesManager.TryStartAttack()) stateMachine.ChangeState(player.attackState);
-        else if (input.jump) stateMachine.ChangeState(player.jumpState);
+        else if (input.Jump) stateMachine.ChangeState(player.jumpState);
         else if (input.MovementInput != Vector2.zero)
         {
             anim.CrossFadeInFixedTime("Base Layer.Move.Movement", 0.08f, 0, 0);
@@ -77,7 +77,7 @@ public class PlayerFall : PlayerState
             anim.SetBool(animBoolName, true);
         }
 
-        if (input.jump && player.AirActions.TryDoubleJump())
+        if (input.Jump && player.AirActions.TryDoubleJump())
         {
             stateMachine.ChangeState(player.jumpState);
         }

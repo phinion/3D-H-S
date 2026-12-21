@@ -77,7 +77,7 @@ public class MovesManager : MonoBehaviour
     private AttackSO ResolveOpening(bool airborne)
     {
         AttackSO first = null;
-        var presses = player.inputManager.AttackPresses;
+        var presses = player.Input.AttackPresses;
         for (int i = 0; i < presses.Count; i++)
         {
             if (presses[i].Airborne != airborne) continue;
@@ -106,7 +106,7 @@ public class MovesManager : MonoBehaviour
         AttackSO replacement = null;
         bool accepting = timing.buffer.Contains(progress);
 
-        var presses = player.inputManager.AttackPresses;
+        var presses = player.Input.AttackPresses;
         for (int i = 0; i < presses.Count; ++i)
         {
             if (inStartup)

@@ -13,6 +13,9 @@ public class PlayerManager : MonoBehaviour
 
     public MovesManager movesManager;
     public InputManager inputManager;
+    // The source of intent. States and movement read this, never the device.
+    public ICharacterInput Input => input ??= inputManager;
+    ICharacterInput input;
     public PlayerLocamotion playerLocamotion;
     public Animator anim;
 
@@ -81,7 +84,7 @@ public class PlayerManager : MonoBehaviour
         stateMachine.ChangeState(idleState);
         HitPause?.Resume();
         AirActions.Land();
-        inputManager.ClearBuffered();
+        Input.ClearBuffered();
     }
 
     private void OnHit(HitData hit)
@@ -103,9 +106,9 @@ public class PlayerManager : MonoBehaviour
     private void Update()
     {
         if (HitPause && HitPause.Active) return;
-        inputManager.HandleAllInput();
+        Input.HandleAllInput();
         stateMachine.CurrentState.LogicUpdate();
-        inputManager.EndInputFrame();
+        Input.EndInputFrame();
     }
     private void FixedUpdate()
     {

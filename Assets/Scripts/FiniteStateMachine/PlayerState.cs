@@ -7,7 +7,7 @@ public class PlayerState
 {
     protected PlayerManager player;
     protected PlayerStateMachine stateMachine;
-    protected InputManager input;
+    protected ICharacterInput input => player.Input;
     protected Animator anim;
 
     protected bool isAnimationFinished;
@@ -23,7 +23,6 @@ public class PlayerState
         this.player = _player;
         this.stateMachine = _stateMachine;
         this.animBoolName = _animBoolName;
-        input = player.inputManager;
         anim = this.player.anim;
     }
 

@@ -8,7 +8,6 @@ public class PlayerLocamotion : MonoBehaviour
     public Rigidbody rb;
 
     PlayerManager owner;
-    InputManager inputManager;
     AnimatorManager animatorManager;
     EnemyLockOn enemyTargetting;
     Transform cameraObject;
@@ -63,7 +62,6 @@ public class PlayerLocamotion : MonoBehaviour
     {
         groundMask = Physics.DefaultRaycastLayers & ~LayerMask.GetMask("Enemies", "Hurtbox");
         owner = GetComponent<PlayerManager>();
-        inputManager = GetComponent<InputManager>();
         animatorManager = GetComponentInChildren<AnimatorManager>();
         rb = GetComponent<Rigidbody>();
         cameraObject = Camera.main.transform;
@@ -150,7 +148,7 @@ public class PlayerLocamotion : MonoBehaviour
 
     public Vector3 GetNormalizedMoveDirection()
     {
-        var input = new Vector3(inputManager.horizontalInput, 0, inputManager.verticalInput);
+        var input = new Vector3(owner.Input.MovementInput.x, 0, owner.Input.MovementInput.y);
         float yaw = cameraObject.eulerAngles.y;
         if (enemyTargetting && owner.ActiveState == owner.moveState && enemyTargetting.MovementYaw is float heldYaw)
             yaw = heldYaw;
@@ -328,7 +326,7 @@ public class PlayerLocamotion : MonoBehaviour
 
     private void SteerJump()
     {
-        var strength = Mathf.Clamp01(inputManager.MovementInput.magnitude);
+        var strength = Mathf.Clamp01(owner.Input.MovementInput.magnitude);
         if (strength == 0f)
         {
             return;

@@ -34,7 +34,7 @@ public class PlayerJump : PlayerState
     public override void Enter()
     {
         base.Enter();
-        input.jump = false;
+        input.ConsumeJump();
         doubleJump = !player.AirActions.CanDoubleJump;
         player.AirActions.TakeOff();
 

@@ -53,7 +53,7 @@ public class PlayerDodge : PlayerState
     {
         base.PhysicsUpdate();
         var body = player.playerLocamotion;
-        if (!input.run) body.FaceLock();
+        if (!input.Run) body.FaceLock();
         float remaining = 1 - Mathf.Clamp01(elapsed / duration);
         body.SetVelocity(direction * (speed * remaining * remaining) + Vector3.up * body.rb.linearVelocity.y);
         elapsed += Time.fixedDeltaTime;

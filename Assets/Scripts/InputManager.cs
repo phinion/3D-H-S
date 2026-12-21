@@ -23,7 +23,7 @@ public readonly struct AttackPress
     }
 }
 
-public class InputManager : MonoBehaviour
+public class InputManager : MonoBehaviour, ICharacterInput
 {
     PlayerControls playerControls;
     AnimatorManager animatorManager;
@@ -80,6 +80,11 @@ public class InputManager : MonoBehaviour
     public bool run;
     public bool walk = false;
     public bool jump;
+    public bool Run => run;
+    public bool Walk => walk;
+    public bool Jump => jump;
+    public bool Defend => defend;
+    public void ConsumeJump() => jump = false;
 
     Vector2 movementInput;
     Vector2 cameraInput;

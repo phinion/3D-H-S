@@ -53,7 +53,7 @@ public class PlayerIdle : PlayerState
         {
             stateMachine.ChangeState(player.attackState);
         }
-        else if (input.jump)
+        else if (input.Jump)
         {
             stateMachine.ChangeState(player.jumpState);
         }
@@ -61,7 +61,7 @@ public class PlayerIdle : PlayerState
         {
             stateMachine.ChangeState(player.moveState);
         }
-        else if (input.defend)
+        else if (input.Defend)
         {
             stateMachine.ChangeState(player.defendState);
         }

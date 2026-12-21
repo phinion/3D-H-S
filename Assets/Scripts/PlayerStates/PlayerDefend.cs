@@ -31,7 +31,7 @@ public class PlayerDefend : PlayerState
     {
         base.LogicUpdate();
 
-        if (!input.defend)
+        if (!input.Defend)
         {
             player.anim.SetInteger("comboCount",1);
         }

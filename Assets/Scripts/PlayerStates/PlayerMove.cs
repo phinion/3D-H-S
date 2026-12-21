@@ -48,8 +48,8 @@ public class PlayerMove : PlayerState
         transitionToIdle = false;
         player.movesManager.ResetAvailableMoves();
 
-        player.inputManager.OnRun += OnRun;
-        player.inputManager.OnWalk += OnWalk;
+        input.OnRun += OnRun;
+        input.OnWalk += OnWalk;
 
         OnRun();
         OnWalk();
@@ -57,12 +57,12 @@ public class PlayerMove : PlayerState
 
     void OnRun()
     {
-        isRun = input.run;
+        isRun = input.Run;
     }
 
     void OnWalk()
     {
-        isWalk = input.walk;
+        isWalk = input.Walk;
     }
 
     public override void Exit()
@@ -72,8 +72,8 @@ public class PlayerMove : PlayerState
         player.anim.SetBool(animBoolName, false);
         transitionToIdle = false;
 
-        player.inputManager.OnRun -= OnRun;
-        player.inputManager.OnWalk -= OnWalk;
+        input.OnRun -= OnRun;
+        input.OnWalk -= OnWalk;
     }
 
     public override void LogicUpdate()
@@ -88,7 +88,7 @@ public class PlayerMove : PlayerState
         {
             stateMachine.ChangeState(player.attackState);
         }
-        else if (input.defend)
+        else if (input.Defend)
         {
             stateMachine.ChangeState(player.defendState);
         }
@@ -104,7 +104,7 @@ public class PlayerMove : PlayerState
             UseRootAnim = false;
             transitionToIdle = false;
         }
-        else if (input.jump && player.playerLocamotion.isGrounded)
+        else if (input.Jump && player.playerLocamotion.isGrounded)
         {
             stateMachine.ChangeState(player.jumpState);
         }
