@@ -1,6 +1,6 @@
 # Combat development — To-do
 
-**Next up · 6A** — Play the current build before changing any settings.
+**Next up · 7B** — Add health, defeat and reset while keeping an unlimited practice target.
 
 ## Phase 5 — Completed
 
@@ -14,19 +14,19 @@
 
 ## Phase 6 — Combat refinement and game feel
 
-- [ ] 6A · **Baseline playtest** — Record a hit, a miss and an interrupted combo. Note the input, expected result and actual result.
-- [ ] 6B · **Movement and commitment** — Compare close and maximum-range swings. Check sliding, rotation and when the player commits.
-- [ ] 6C · **Inputs and cancels** — Test early, on-time and late presses during landing, launcher ascent, combo windows and dodge cancels.
-- [ ] 6D · **Aerial combat** — Compare one Light, all three Lights, a dropped chain and G2. Check enemy spacing and gravity recovery.
-- [ ] 6E · **Camera and lock-on** — Cycle targets near walls, move behind cover and lose a target mid-swing. Check camera comfort.
-- [ ] 6F · **Impact feedback** — Compare light, heavy and slam attacks. Tune hitstop, kick, trails and sound one setting at a time.
-- [ ] 6G · **Regression pass** — Replay the baseline clips, run the Edit Mode suite and add coverage for any repeatable bugs.
+- [x] 6A · Establish the baseline for launcher hits, misses and aerial chains.
+- [x] 6B · Tune dash travel, dodge recovery and jump control.
+- [x] 6C · Check combo buffering, cancellation and takeoff.
+- [x] 6D · Check launcher height, aerial follow-ups and collider interactions.
+- [x] 6E · Refine camera unlock and limit low angles during launchers.
+- [ ] 6F · **Deferred** — Polish impact effects, sound and camera kick.
+- [x] 6G · Review combat ownership and run automated regression checks across all 11 saved combo paths.
 
 **Finish line** — The launcher connects reliably from a sensible distance, deliberate misses remain possible, and the player can explain why a chain ended.
 
 ## Phase 7 — Enemy combat framework
 
-- [ ] 7A · **Shared combat responsibilities** — Map what the player and first enemy actually share. Keep input and AI decisions separate.
+- [x] 7A · Share attack execution and repeat-hit prevention. Keep player input and enemy decisions separate.
 - [ ] 7B · **Health and death** — Define health, damage, defeat and reset behaviour for a fight. Preserve an unlimited practice target.
 - [ ] 7C · **Enemy states** — Connect idle, pursue, attack, recover, hurt and defeat with clear interruption rules.
 - [ ] 7D · **Detection and navigation** — Test sight, range, obstacles and loss of the player in a small arena.

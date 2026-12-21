@@ -6,7 +6,7 @@
 >
 > One character, one weapon, one intelligent enemy and one arena that stays fun for ten minutes.
 
-This is a proposed sequence. Phase 6 is the next decision. Later phases can change as playtesting shows what works.
+**Next up · 7B** — Health, defeat and reset. Impact polish (6F) can wait until the first enemy fights back.
 
 ```mermaid
 flowchart TD
@@ -19,7 +19,7 @@ flowchart TD
 
 **Still deferred** — Editor portability and plugin distribution from Phases 3 and 4. Keep project-specific dependencies easy to isolate. Revisit packaging when a second project needs the editor.
 
-## First playtest
+## Playtest reference
 
 Try the [Phase 5 combo](Phase5Combat.md) with a controller on open ground. Repeat beside a wall and with lock-on disabled. Record the first moment where the result surprises you.
 
@@ -33,7 +33,9 @@ Try the [Phase 5 combo](Phase5Combat.md) with a controller on open ground. Repea
 
 ## Phase 6 — Combat refinement and game feel
 
-Make one character and one weapon feel good against a practice dummy. Start with the current build and record what happens before tuning values.
+The technical pass is complete. Keep the scenarios below for future playtests.
+
+**6G regression results** — All 38 Unity Edit Mode tests passed after 7A. They cover all 11 saved combo routes, cancellation, takeoff and repeat hits against both teams. The next Play Mode check should repeat launcher → three aerial Lights → G2 and a deliberate miss, including lock-on near a wall.
 
 | Step | Focus | What to try |
 | --- | --- | --- |
@@ -42,7 +44,7 @@ Make one character and one weapon feel good against a practice dummy. Start with
 | 6C | Inputs and cancels | Test early, on-time and late presses during landing, launcher ascent, combo windows and dodge cancels. |
 | 6D | Aerial combat | Compare one Light, all three Lights, a dropped chain and G2. Check enemy spacing and gravity recovery. |
 | 6E | Camera and lock-on | Cycle targets near walls, move behind cover and lose a target mid-swing. Check camera comfort. |
-| 6F | Impact feedback | Compare light, heavy and slam attacks. Tune hitstop, kick, trails and sound one setting at a time. |
+| 6F | Impact feedback (deferred) | Compare light, heavy and slam attacks. Tune hitstop, kick, trails and sound one setting at a time. |
 | 6G | Regression pass | Replay the baseline clips, run the Edit Mode suite and add coverage for any repeatable bugs. |
 
 **Ready to move on when** — The launcher connects reliably from a sensible distance, deliberate misses remain possible, and the player can explain why a chain ended.
@@ -51,7 +53,7 @@ Make one character and one weapon feel good against a practice dummy. Start with
 
 Build one opponent that can find, approach and attack the player. Use that enemy to identify which combat code deserves to be shared.
 
-### Proposed ownership
+### 7A ownership review
 
 ```mermaid
 flowchart TD
@@ -65,11 +67,13 @@ flowchart TD
     G --> I[Feedback]
 ```
 
-Share the parts that behave the same in both characters. Keep decisions about when to attack in the player input or enemy AI code.
+Each swing creates an `AttackExecution` that tracks the attacker, base damage, hit windows and targets already hit. Multiple shapes can touch the same target, but only the next swing can hit it again.
+
+Player input, movement and G2 animation transitions still live in player code. The first enemy will choose its own move and supply its own movement. Keep the dummy available for practice while building the enemy states.
 
 | Step | Focus | What to try |
 | --- | --- | --- |
-| 7A | Shared combat responsibilities | Map what the player and first enemy actually share. Keep input and AI decisions separate. |
+| 7A | Shared combat responsibilities (done) | Map what the player and first enemy actually share. Keep input and AI decisions separate. |
 | 7B | Health and death | Define health, damage, defeat and reset behaviour for a fight. Preserve an unlimited practice target. |
 | 7C | Enemy states | Connect idle, pursue, attack, recover, hurt and defeat with clear interruption rules. |
 | 7D | Detection and navigation | Test sight, range, obstacles and loss of the player in a small arena. |
