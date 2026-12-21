@@ -10,8 +10,8 @@ namespace CombatAuthoring
     internal static class MotionEditor
     {
         // Dive is selected by the impact transition in Setup. Other phases can be changed freely.
-        static readonly Type[] Types = { typeof(RootMotion), typeof(SuspendMotion), typeof(LaunchMotion), typeof(StationaryMotion), typeof(DiveMotion) };
-        static readonly string[] Labels = { "Root motion", "Suspend", "Launch", "Stationary", "Dive" };
+        static readonly Type[] Types = { typeof(RootMotion), typeof(SuspendMotion), typeof(LaunchMotion), typeof(StationaryMotion), typeof(DashMotion), typeof(DiveMotion) };
+        static readonly string[] Labels = { "Root motion", "Suspend", "Launch", "Stationary", "Dash", "Dive" };
 
         static int Index(SerializedProperty p) => Math.Max(0, Array.IndexOf(Types, p.managedReferenceValue?.GetType()));
 

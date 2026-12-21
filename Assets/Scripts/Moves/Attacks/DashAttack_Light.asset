@@ -34,7 +34,7 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 10001
-      type: {class: RootMotion, ns: Attack, asm: Assembly-CSharp}
+      type: {class: DashMotion, ns: Attack, asm: Assembly-CSharp}
       data:
-        forwardImpulse: 150
-        useRootY: 0
+        distance: 2.26
+        initialSpeed: 34
