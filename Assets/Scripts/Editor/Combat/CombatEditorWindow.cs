@@ -294,6 +294,7 @@ namespace CombatAuthoring
             GUILayout.Space(6);
             EditorGUILayout.PropertyField(data.FindProperty("requiredInputs"), true);
             EditorGUILayout.PropertyField(phase.FindPropertyRelative("reaction"), true);
+            EditorGUILayout.PropertyField(data.FindProperty("feedback"), true);
             movement = EditorGUILayout.Foldout(movement, "Movement", true);
             if (movement) MotionEditor.Draw(phase);
             EditorGUILayout.EndScrollView();

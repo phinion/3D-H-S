@@ -8,6 +8,7 @@ public class Hitbox : MonoBehaviour, IHitDetector
     [SerializeField] private HurtboxMask hurtboxMask = HurtboxMask.Enemy;
 
     private Collider[] overlaps = new Collider[16];
+    public event System.Action<HitData> Confirmed;
     public AttackTiming Phase { get; set; }
     public IHitResponder HitResponder { get; set; }
 
@@ -130,6 +131,7 @@ public class Hitbox : MonoBehaviour, IHitDetector
         if (!hit.Validate()) return;
         HitResponder?.Response(hit);
         hurtbox.HurtResponder?.Response(hit);
+        Confirmed?.Invoke(hit);
     }
 
 #if UNITY_EDITOR

@@ -28,9 +28,9 @@ namespace Attack
                 {
                     if (contact.GetContact(i).normal.y < 0.5f) continue;
                     landed = true;
+                    Body.RestoreGravity();
                     if (phase.damageOnImpact)
                         Player.hitbox.CheckHit(phase.ImpactShapes, Player.transform);
-                    Body.RestoreGravity();
                     Player.AirActions.Land();
                     Player.anim.SetBool("smashLanded", true);
                     return;

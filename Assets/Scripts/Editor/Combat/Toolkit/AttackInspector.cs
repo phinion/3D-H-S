@@ -44,6 +44,7 @@ namespace CombatAuthoring
             var impact = Field(hitboxes, "impactHitboxes", phase);
 
             Field(Section("Hit reaction", false), "reaction", phase);
+            Field(Section("Feedback", false), "feedback");
             var movement = Section("Movement", false);
             MotionEditor.Build(movement, phase);
 

@@ -12,6 +12,7 @@ namespace Attack
         
         [Header("Attack selection")]
         public int priority;
+        public FeedbackSettings feedback = new FeedbackSettings();
         [Tooltip("Rotate toward the locked enemy and close a short gap during startup.")]
         public bool trackTarget = true;
         
