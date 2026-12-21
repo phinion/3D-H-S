@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Combat feedback • design and references</title>
+<style>
+body{max-width:1050px;margin:3vw auto;padding:0 3vw;background:#faf9f1;color:#112e36;font:18px/1.45 'Segoe UI',sans-serif}
+h1{font:bold clamp(32px,5vw,54px)/1 Arial;letter-spacing:-2px;margin:10px 0 16px}
+small{font:bold 15px Consolas,monospace;color:#087063}section{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+article{padding:16px;background:#deeee9;border-top:5px solid #117f70}article:nth-child(2){background:#ffebdc;border-color:#de7045}
+h2{margin:4px 0 6px;font-size:23px}a{color:#12675e;font-weight:bold}p{margin:8px 0 15px}
+svg{width:100%;background:#112e36;border-radius:6px}footer{border-top:2px solid;margin-top:16px;padding-top:12px;font-size:16px}
+@media(max-width:710px){section{display:block}}@media print{body{font-size:15px}*{print-color-adjust:exact}}
+</style>
+<small>COMBAT / 05F &nbsp; • &nbsp; RESEARCH NOTES</small>
+<h1>What should the player feel?</h1>
+<p>Read the swing before contact. Feel a hit only when it connects. Give the landing its own beat.</p>
+<section>
+<article><svg viewBox="0 0 280 134" aria-label="Tapered swing">
+<path d="M30 28Q156 -5 251 96Q153 29 30 28" fill="#76e0d0"/>
+<path d="M85 101L238 89 253 95 100 108Z" fill="ivory"/>
+<path d="M108 84L114 121" stroke="#ffac74" stroke-width="6"/></svg>
+<h2>01 &nbsp; Swing</h2>Follow the sword tip with a short taper during damage. Play one swish even on a miss.
+<p><b>Test</b> Swing into empty space. No hit flash or freeze.</p></article>
+<article><svg viewBox="0 0 280 134" aria-label="Burst at contact">
+<path d="M32 70L132 61 88 21 142 53 161 9 156 57 254 40 165 73 217 117 148 84 114 120 130 79Z" fill="#ffb071"/>
+<circle cx="145" cy="68" r="12" fill="ivory"/></svg>
+<h2>02 &nbsp; Hit</h2>On validated contact, burst sparks at the hit point. Pause both actors briefly and add a small camera kick.
+<p><b>Test</b> Cross two shapes on one enemy. Expect one hit.</p></article>
+<article><svg viewBox="0 0 280 134" aria-label="Ground impact">
+<g stroke="#7adccc" fill="none"><ellipse cx="140" cy="97" rx="107" ry="22" stroke-width="4"/><ellipse cx="140" cy="97" rx="75" ry="12"/></g>
+<path d="M129 15H151V64H170L140 94 110 64H129Z" fill="ivory"/></svg>
+<h2>03 &nbsp; Ground</h2>Keep the dive readable. Expand a ring on ground contact, even if no enemy is in range.
+<p><b>Test</b> Brush a wall. The ring waits for the floor.</p></article>
+</section>
+<h2 style="margin-top:22px">Reference → design choice</h2>
+<p><a href="https://www.youtube.com/watch?v=1TfbiDo7N4k">Genshin Impact · Diluc</a> — Follow the direction of the large sword. Our trail tapers quickly so the next swing stays visible.</p>
+<p><a href="https://www.youtube.com/watch?v=ytUO6XLh2pU">Genshin Impact · Kazuha</a> — The <a href="https://www.siliconera.com/kazuha-moveset-showcased-in-genshin-impact-collected-miscellany-video/">lift and plunge sequence</a> inspired separate ascent, descent and contact beats.</p>
+<p><a href="https://www.youtube.com/watch?v=tycbMSjDDLg">Masahiro Sakurai · Eight Hit Stop Techniques</a> — Reserve a short pause for a successful hit. Keep inputs responsive through the pause.</p>
+<p><a href="https://www.riotgames.com/en/artedu/visual-effects">Riot Games · Visual Effects</a> — Prioritize clarity. Keep the brightest accent at contact and leave the silhouette visible.</p>
+<footer>Original diagrams and effects. These are design references, not measured frame data. Tune in both editors under Feedback. <a href="CombatFlow.html">Combat flow →</a></footer>
+</html>
