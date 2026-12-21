@@ -55,6 +55,8 @@ public class PlayerState
         }*/
     }
 
+    public virtual void OnCollision(Collision contact) { }
+
     public virtual void PhysicsUpdate()
     {
         DoChecks();

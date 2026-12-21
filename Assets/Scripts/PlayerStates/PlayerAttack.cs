@@ -145,7 +145,7 @@ public class PlayerAttack : PlayerState
         body.linearVelocity = Vector3.up * speed;
     }
 
-    public void CheckSmashImpact(Collision contact)
+    public override void OnCollision(Collision contact)
     {
         if (!diving)
         {
