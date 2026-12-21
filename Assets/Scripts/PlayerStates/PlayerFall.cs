@@ -22,6 +22,11 @@ public class PlayerFall : PlayerState
     {
         if (!landing || !player.playerLocamotion.isGrounded) return;
         base.AnimationFinishTrigger();
+    }
+
+    // Start the next animation in Update, outside the landing clip's event callback.
+    private void FinishLanding()
+    {
         stateMachine.ChangeState(player.movesManager.TryStartAttack() ? player.attackState : player.idleState);
     }
 
@@ -48,6 +53,12 @@ public class PlayerFall : PlayerState
                 return;
             }
 
+            if (isAnimationFinished)
+            {
+                FinishLanding();
+                return;
+            }
+
             var clip = anim.IsInTransition(0) ? anim.GetNextAnimatorStateInfo(0) : anim.GetCurrentAnimatorStateInfo(0);
             if (IsLanding(clip.shortNameHash) && clip.normalizedTime < 1f) return;
             if (clip.shortNameHash != Idle)
@@ -55,13 +66,14 @@ public class PlayerFall : PlayerState
                 if (Time.time - landingStart < 0.15f) return;
                 anim.CrossFadeInFixedTime("Base Layer.Idle", 0.07f, 0, 0f);
             }
-            AnimationFinishTrigger();
+            FinishLanding();
             return;
         }
 
         if (landing)
         {
             player.movesManager.DiscardBuffer();
+            isAnimationFinished = false;
             landing = false;
             anim.SetBool(animBoolName, true);
         }

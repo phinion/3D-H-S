@@ -87,7 +87,7 @@ public class PlayerState
     public virtual void AnimationFinishTrigger() 
     {
         isAnimationFinished = true;
-        player.anim.SetBool(animBoolName, false);
+        if (!string.IsNullOrEmpty(animBoolName)) player.anim.SetBool(animBoolName, false);
     }
 
     public virtual void AnimationComboTrigger()
