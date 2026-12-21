@@ -17,6 +17,8 @@ public class HurtState : CharacterState
         input.ClearBuffered();
         character.movesManager.ResetAvailableMoves();
         character.locomotion.RestoreGravity();
+        // Belt and braces with DefendState.Exit: nothing may leave a flag up that pulls the controller back into guard.
+        anim.SetBool("defend", false);
         anim.SetBool("jump", false);
         anim.SetBool("fall", false);
         PlayReaction();
