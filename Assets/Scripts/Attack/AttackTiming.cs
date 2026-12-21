@@ -28,6 +28,7 @@ namespace Attack
     [Serializable]
     public class AttackTiming
     {
+        [SerializeReference] public AttackMotion motion;
         [Tooltip("Normalized clip time. Equal endpoints disable a window.")]
         public AttackWindow damage = new AttackWindow(0.15f, 0.5f);
         [Tooltip("When the next input can be stored.")]

@@ -27,6 +27,18 @@ namespace Attack
         public AttackPhaseTiming DiveTiming => IsSmash && additionalPhases.Length >= 2
             ? additionalPhases[additionalPhases.Length - 2] : null;
 
+        public MotionDriver CreateMotion(AttackTiming phase, PlayerManager player)
+        {
+            if (phase.motion != null) return phase.motion.Create(player);
+            // Support unmigrated assets until their phase settings are saved.
+            if (phase == DiveTiming) return new DiveMotion { speed = smashSpeed }.Create(player);
+            if (IsSmash && phase == FinalTiming) return new StationaryMotion().Create(player);
+            if (isLauncher) return new LaunchMotion
+                { height = launchHeight, start = launchStart, duration = launchDuration }.Create(player);
+            if (suspendGravity || IsSmash) return new SuspendedDriver(player);
+            return new RootMotion { forwardImpulse = forwardImpulse, useRootY = useRootY }.Create(player);
+        }
+
         public AttackTiming TimingFor(AnimatorStateInfo state)
         {
             if (state.shortNameHash == Animator.StringToHash(Anim))

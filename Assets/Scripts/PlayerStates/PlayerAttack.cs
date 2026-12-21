@@ -11,7 +11,6 @@ public class PlayerAttack : PlayerState
         : anim.GetCurrentAnimatorStateInfo(0);
 
 
-    private bool ControlsGravity => attack.isLauncher || attack.suspendGravity || attack.IsSmash;
     private Attack.AttackTiming phase;
 
     public PlayerAttack(PlayerManager _player, PlayerStateMachine _stateMachine, string _animBoolName) : base(_player, _stateMachine, _animBoolName)
@@ -33,18 +32,22 @@ public class PlayerAttack : PlayerState
             anim.SetBool("smashLanded", false);
         }
 
-        phase = attack.timing;
-        motion = attack.isLauncher ? new Attack.LaunchMotion
-            { height = attack.launchHeight, start = attack.launchStart, duration = attack.launchDuration }.Create(player)
-            : ControlsGravity ? new Attack.SuspendedDriver(player) : new Attack.RootMotion
-            { forwardImpulse = attack.forwardImpulse, useRootY = attack.useRootY }.Create(player);
-        motion?.Enter();
+        BeginPhase(attack.timing);
+    }
+
+    private void BeginPhase(Attack.AttackTiming next)
+    {
+        motion?.Exit();
+        phase = next;
+        motion = attack.CreateMotion(next, player);
+        motion.Enter();
     }
 
     public override void Exit()
     {
         base.Exit();
         motion?.Exit();
+        motion = null;
         if (attack.IsSmash)
         {
             anim.SetBool("smashLanded", false);
@@ -87,13 +90,7 @@ public class PlayerAttack : PlayerState
         var state = ActiveAnimation;
         var next = attack.TimingFor(state);
         if (next == null) return;
-        if (next != phase && next == attack.DiveTiming)
-        {
-            motion.Exit();
-            phase = next;
-            motion = new Attack.DiveMotion { speed = attack.smashSpeed }.Create(player);
-            motion.Enter();
-        }
+        if (next != phase) BeginPhase(next);
         motion.Tick(Mathf.Clamp01(state.normalizedTime), Time.fixedDeltaTime);
     }
 
@@ -101,7 +98,6 @@ public class PlayerAttack : PlayerState
 
     public override void OnAnimatorMove()
     {
-        motion.Animate();
 
         var state = ActiveAnimation;
         var timing = attack.TimingFor(state);
@@ -111,6 +107,8 @@ public class PlayerAttack : PlayerState
         }
 
         float progress = Mathf.Clamp01(state.normalizedTime);
+        if (timing != phase) BeginPhase(timing);
+        motion.Animate();
         execution.Sample(timing, progress, player.hitbox, player.transform);
     }
 
@@ -123,7 +121,7 @@ public class PlayerAttack : PlayerState
         var timing = attack.TimingFor(state);
         float progress = Mathf.Clamp01(state.normalizedTime);
         // Clips without a finish event can reach the end or already be blending out.
-        if (execution.Finished(timing, progress, ControlsGravity))
+        if (execution.Finished(timing, progress, motion.ControlsGravity || attack.IsSmash))
         {
             AnimationFinishTrigger();
             return;
@@ -133,6 +131,7 @@ public class PlayerAttack : PlayerState
             return;
         }
 
+        if (timing != phase) BeginPhase(timing);
         bool grounded = player.playerLocamotion.isGrounded;
         bool inStartup = timing == attack.timing && progress < attack.commitTime;
         if (motion.CanStartAirChain &&

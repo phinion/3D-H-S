@@ -10,6 +10,17 @@ namespace Attack
         public abstract MotionDriver Create(PlayerManager player);
     }
 
+    // No root displacement or gravity override during planted recovery.
+    [Serializable]
+    public sealed class StationaryMotion : AttackMotion
+    {
+        public override MotionDriver Create(PlayerManager player) => new Driver(player);
+        sealed class Driver : MotionDriver
+        {
+            public Driver(PlayerManager player) : base(player) { }
+        }
+    }
+
     public abstract class MotionDriver
     {
         protected readonly PlayerManager Player;
