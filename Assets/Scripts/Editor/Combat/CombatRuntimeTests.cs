@@ -1,5 +1,6 @@
 using Attack;
 using Moves;
+using Enemies;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -54,7 +55,7 @@ namespace CombatAuthoring.Tests
                 capsule.radius = 0.25f;
                 capsule.height = 2;
                 capsule.isTrigger = true;
-                var enemy = target.AddComponent<EnemyDummy>();
+                var enemy = target.AddComponent<EnemyBody>();
                 target.AddComponent<Hurtbox>().HurtResponder = enemy;
                 Physics.SyncTransforms();
 
@@ -133,7 +134,7 @@ namespace CombatAuthoring.Tests
             var actor = new GameObject("Target");
             try
             {
-                var dummy = actor.AddComponent<EnemyDummy>();
+                var dummy = actor.AddComponent<EnemyBody>();
                 var hit = new HitData { damage = 5, reaction = new HitReaction { strength = 2, stun = 1 } };
                 ((IHurtResponder)dummy).Response(hit);
                 hit.reaction.strength = 1;
@@ -154,7 +155,7 @@ namespace CombatAuthoring.Tests
             try
             {
                 var body = actor.AddComponent<Rigidbody>();
-                var dummy = actor.AddComponent<EnemyDummy>();
+                var dummy = actor.AddComponent<EnemyBody>();
                 using var data = new SerializedObject(dummy);
                 data.FindProperty("rb").objectReferenceValue = body;
                 data.ApplyModifiedPropertiesWithoutUndo();
@@ -301,7 +302,7 @@ namespace CombatAuthoring.Tests
                 victim.transform.position = actor.transform.position + Vector3.forward;
                 victim.layer = 7;
                 victim.AddComponent<BoxCollider>().isTrigger = true;
-                var receiver = victim.AddComponent<EnemyDummy>();
+                var receiver = victim.AddComponent<EnemyBody>();
                 var hurt = victim.AddComponent<Hurtbox>();
                 hurt.HurtResponder = receiver;
                 using var target = new SerializedObject(hurt);

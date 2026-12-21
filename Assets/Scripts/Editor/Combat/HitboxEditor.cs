@@ -124,7 +124,7 @@ namespace CombatAuthoring
             if (selected == null || !weapon) return;
             var shape = (HitboxShape)selected.boxedValue;
             if (shape.kind == HitboxKind.WeaponCollider) return;
-            var anchor = shape.anchor == HitboxAnchor.Player ? player : weapon.transform;
+            var anchor = shape.anchor == HitboxAnchor.Owner ? player : weapon.transform;
             if (handles.Draw(camera, viewport, ref shape, anchor)) selected.boxedValue = shape;
         }
     }

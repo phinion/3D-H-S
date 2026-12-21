@@ -110,6 +110,11 @@ public class EnemyLockOn : MonoBehaviour
         if (candidates.Count > 0) Select(candidates[0]);
     }
 
+    public void ClearTarget()
+    {
+        if (!ReferenceEquals(currentTarget, null)) Release();
+    }
+
     public void Cycle(int direction)
     {
         if (!enemyLocked) return;

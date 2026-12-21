@@ -3003,6 +3003,8 @@ GameObject:
   - component: {fileID: 1980083184}
   - component: {fileID: 1980083181}
   - component: {fileID: 1980083185}
+  - component: {fileID: 1980083190}
+  - component: {fileID: 1980083191}
   m_Layer: 9
   m_Name: Enemy
   m_TagString: Enemy
@@ -3066,6 +3068,7 @@ Transform:
   m_Children:
   - {fileID: 1798466450}
   - {fileID: 1776286049}
+  - {fileID: 1980083187}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!136 &1980083184
@@ -5335,3 +5338,89 @@ SceneRoots:
   - {fileID: 951496006}
   - {fileID: 810201764}
   - {fileID: 1980083183}
+--- !u!1 &1980083186
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1980083187}
+  - component: {fileID: 1980083188}
+  m_Layer: 0
+  m_Name: Hitbox
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1980083187
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1980083186}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1980083183}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1980083188
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1980083186}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52bdd110dd5f75b408c115af8b311993, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  boxCollider: {fileID: 0}
+  layerMask:
+    serializedVersion: 2
+    m_Bits: 128
+  hurtboxMask: 1
+--- !u!114 &1980083190
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1980083180}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0ab6a46a4f41da4a87152e287a40f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  profile: {fileID: 11400000, guid: c6c716c7bd767be418ebbe3ab44f82ce, type: 2}
+  hitbox: {fileID: 1980083188}
+  target: {fileID: 0}
+  targetHealth: {fileID: 0}
+  obstacles:
+    serializedVersion: 2
+    m_Bits: 65
+  eyeHeight: 1.4
+  targetHeight: 1
+  turnDegreesPerSecond: 360
+--- !u!114 &1980083191
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1980083180}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df2938aa9ebb0c249892cc60ebc106d3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  enemy: {fileID: 1980083190}
+  renderers:
+  - {fileID: 1980083185}

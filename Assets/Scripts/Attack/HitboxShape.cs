@@ -4,7 +4,8 @@ using UnityEngine;
 namespace Attack
 {
     public enum HitboxKind { WeaponCollider, Box, Sphere, Capsule }
-    public enum HitboxAnchor { Player, Weapon }
+    // Owner is whoever swings: the player or an enemy. The numeric values are serialized, so keep the order.
+    public enum HitboxAnchor { Owner, Weapon }
 
     [Serializable]
     public struct HitboxShape
