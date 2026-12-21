@@ -94,6 +94,29 @@ namespace CombatAuthoring.Tests
         }
 
         [Test]
+        public void ANewReactionDuringPauseKeepsTheNewImpulse()
+        {
+            var actor = new GameObject("Hit target");
+            try
+            {
+                var body = actor.AddComponent<Rigidbody>();
+                var dummy = actor.AddComponent<EnemyDummy>();
+                using var data = new SerializedObject(dummy);
+                data.FindProperty("rb").objectReferenceValue = body;
+                data.ApplyModifiedPropertiesWithoutUndo();
+                dummy.Pause(1);
+                Assert.IsFalse(dummy.Stunned);
+                var reaction = new HitReaction { knockback = 4, stun = 0 };
+                ((IHurtResponder)dummy).Response(new HitData { hitNormal = Vector3.left, reaction = reaction });
+                dummy.Pause(0.1f);
+                actor.GetComponent<HitPause>().Resume();
+                Assert.AreEqual(4, body.linearVelocity.x);
+                Assert.IsFalse(dummy.Stunned);
+            }
+            finally { Object.DestroyImmediate(actor); }
+        }
+
+        [Test]
         public void AerialChainReleasesOnTimeoutAndSlam()
         {
             var target = new GameObject("Juggle");

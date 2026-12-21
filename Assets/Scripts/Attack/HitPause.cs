@@ -14,6 +14,8 @@ namespace Attack
         bool frozen;
         public bool Active { get; private set; }
 
+        public float Remaining => Active ? Mathf.Max(0, until - Time.unscaledTime) : 0;
+
         public void Begin(Animator target, Rigidbody physics, float seconds)
         {
             if (seconds <= 0 || !isActiveAndEnabled) return;

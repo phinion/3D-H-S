@@ -21,8 +21,9 @@ public class EnemyDummy : MonoBehaviour, ICombatTarget
     {
         if (!isActiveAndEnabled || seconds <= 0) return;
         if (!pause) pause = gameObject.AddComponent<HitPause>();
+        float previous = pause.Remaining;
         pause.Begin(anim, rb, seconds);
-        stunUntil += seconds;
+        if (Stunned) stunUntil += pause.Remaining - previous;
     }
     public bool Juggled => air?.Holding == true;
 
@@ -45,6 +46,8 @@ public class EnemyDummy : MonoBehaviour, ICombatTarget
 
         var response = hit.reaction ?? new HitReaction();
         if (response.strength < resistance || (Stunned && response.strength < strength)) return;
+        // Restore the saved velocity before applying a new impulse during hitstop.
+        if (pause) pause.Resume();
         strength = response.strength;
         stunUntil = Time.time + response.stun;
         if (anim) anim.SetTrigger("Hurt");
