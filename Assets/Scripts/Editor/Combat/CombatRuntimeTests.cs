@@ -74,6 +74,26 @@ namespace CombatAuthoring.Tests
         }
 
         [Test]
+        public void DamageAndHitStunAreIndependent()
+        {
+            var actor = new GameObject("Target");
+            try
+            {
+                var dummy = actor.AddComponent<EnemyDummy>();
+                var hit = new HitData { damage = 5, reaction = new HitReaction { strength = 2, stun = 1 } };
+                ((IHurtResponder)dummy).Response(hit);
+                hit.reaction.strength = 1;
+                hit.reaction.stun = 0;
+                ((IHurtResponder)dummy).Response(hit);
+                Assert.AreEqual(10, dummy.DamageTaken);
+                Assert.IsTrue(dummy.Stunned);
+                hit.hitNormal = new Vector3(1, 1, 0);
+                Assert.AreEqual(Vector3.left, hit.DirectionFrom(Vector3.zero));
+            }
+            finally { Object.DestroyImmediate(actor); }
+        }
+
+        [Test]
         public void SmashImpactBelongsToDive()
         {
             var move = Move("G2Smash");
