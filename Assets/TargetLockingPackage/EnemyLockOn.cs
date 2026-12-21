@@ -23,7 +23,6 @@ public class EnemyLockOn : MonoBehaviour
     readonly RaycastHit[] contacts = new RaycastHit[32];
 
     [SerializeField] LayerMask environment = (1 << 0) | (1 << 6);
-    Vector3 aimHeading;
 
     void OnEnable() => CinemachineCore.CameraUpdatedEvent.AddListener(ProtectCamera);
 
@@ -38,21 +37,6 @@ public class EnemyLockOn : MonoBehaviour
         if (Physics.SphereCast(origin, radius, offset.normalized, out var hit, offset.magnitude,
                 environment, QueryTriggerInteraction.Ignore) && !hit.transform.IsChildOf(transform))
             cam.position = origin + offset.normalized * Mathf.Max(0, hit.distance - 0.02f);
-    }
-
-    void Aim(Vector3 target)
-    {
-        if (!enemyTarget_Locator) return;
-        if (!followCamera || !followCamera.Follow) { enemyTarget_Locator.position = target; return; }
-        var pivot = followCamera.Follow.position;
-        var delta = target - pivot;
-        var flat = Vector3.ProjectOnPlane(delta, Vector3.up);
-        if (flat.sqrMagnitude > 0.04f) aimHeading = flat.normalized;
-        else if (aimHeading == Vector3.zero) aimHeading = transform.forward;
-        // Keep a stable pitch even when the target is directly above or below us.
-        float range = Mathf.Max(5, flat.magnitude);
-        float height = Mathf.Clamp(delta.y, -0.55f * range, 0.06f * range);
-        enemyTarget_Locator.position = pivot + aimHeading * range + Vector3.up * height;
     }
 
     void Start()
@@ -120,7 +104,8 @@ public class EnemyLockOn : MonoBehaviour
         currentTarget = target;
         blockedTime = 0;
         if (lockOnCanvas) lockOnCanvas.gameObject.SetActive(true);
-        Aim(target.position);
+        if (enemyTarget_Locator) enemyTarget_Locator.position = target.position;
+        if (followCamera) followCamera.LookAt = target;
         if (acquiring && cinemachineAnimator) cinemachineAnimator.Play("TargetCamera");
     }
 
@@ -156,7 +141,7 @@ public class EnemyLockOn : MonoBehaviour
         blockedTime = Blocked(currentTarget) ? blockedTime + Time.deltaTime : 0;
         if (blockedTime > blockedGrace) { Release(); return; }
         var pos = currentTarget.position;
-        Aim(pos);
+        if (enemyTarget_Locator) enemyTarget_Locator.position = pos;
         if (lockOnCanvas)
         {
             lockOnCanvas.position = pos;

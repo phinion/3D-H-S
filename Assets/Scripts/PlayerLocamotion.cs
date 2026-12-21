@@ -47,6 +47,8 @@ public class PlayerLocamotion : MonoBehaviour
     [Min(0f)] public float airRotationSpeed = 6f;
 
     [Header("Locked attacks")]
+    [Tooltip("Opt in to attack tracking and targeted dash movement. Lock-on facing works independently.")]
+    [SerializeField] bool assistLockedAttacks;
     [Min(0)] public float turnDegreesPerSecond = 540;
     [Min(0)] public float assistDistance = 3.2f;
     [Min(0)] public float strikeDistance = 1.2f;
@@ -102,7 +104,7 @@ public class PlayerLocamotion : MonoBehaviour
         if (jumpInProgress && !isGrounded && rb.useGravity)
         {
             SteerJump();
-            if (inputManager.MovementInput != Vector2.zero) HandleRotation();
+            if (owner.ActiveState != owner.attackState) HandleRotation();
         }
         HandleMovementAnimation();
     }
@@ -184,8 +186,9 @@ public class PlayerLocamotion : MonoBehaviour
         }
     }
 
-    public void HandleRotation()
+    public void HandleRotation(bool faceLock = true)
     {
+        if (faceLock && FaceLock()) return;
         Vector3 targetDirection = GetNormalizedMoveDirection();
 
         if (targetDirection == Vector3.zero)
@@ -196,10 +199,18 @@ public class PlayerLocamotion : MonoBehaviour
         TurnTowards(targetDirection);
     }
 
+    public bool FaceLock()
+    {
+        if (!enemyTargetting || !enemyTargetting.CanTrack) return false;
+        var offset = enemyTargetting.currentTarget.position - rb.position;
+        TurnTowards(Vector3.ProjectOnPlane(offset, Vector3.up));
+        return true;
+    }
+
     public void TrackAttack(bool closeGap, bool suspended)
     {
-        if (!enemyTargetting || !enemyTargetting.CanTrack) return;
-        var target = enemyTargetting.currentTarget;
+        var target = AttackTarget;
+        if (!target) return;
         Vector3 toTarget = target.position - rb.position;
         var planar = Vector3.ProjectOnPlane(toTarget, Vector3.up);
         float dt = Time.fixedDeltaTime;
@@ -217,17 +228,8 @@ public class PlayerLocamotion : MonoBehaviour
         rb.MovePosition(rb.position + correction.normalized * distance);
     }
 
-    public Transform AttackTarget => enemyTargetting && enemyTargetting.CanTrack
+    public Transform AttackTarget => assistLockedAttacks && enemyTargetting && enemyTargetting.CanTrack
         ? enemyTargetting.currentTarget : null;
-
-    public void FaceAttackTarget()
-    {
-        var target = AttackTarget;
-        if (!target) return;
-        var direction = Vector3.ProjectOnPlane(target.position - rb.position, Vector3.up);
-        if (direction.sqrMagnitude > 0.001f)
-            rb.rotation = Quaternion.LookRotation(direction);
-    }
 
     private void TurnTowards(Vector3 targetDirection)
     {

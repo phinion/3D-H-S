@@ -20,7 +20,6 @@ public class PlayerAttack : PlayerState
     {
         player.objectsHit.Clear();
         execution = new Attack.AttackExecution(player.movesManager.BeginSelected());
-        if (attack.trackTarget) player.playerLocamotion.FaceAttackTarget();
         anim.SetInteger("comboCount", player.movesManager.ComboIndex);
         if (!string.IsNullOrEmpty(attack.Anim)) anim.CrossFade(attack.Anim, 0.1f, 0, 0f);
         base.Enter();

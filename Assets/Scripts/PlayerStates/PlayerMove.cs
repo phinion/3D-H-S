@@ -126,7 +126,7 @@ public class PlayerMove : PlayerState
         if (isRun)
         {
             player.playerLocamotion.HandleMovement(player.playerLocamotion.runningSpeed);
-            player.playerLocamotion.HandleRotation();
+            player.playerLocamotion.HandleRotation(faceLock: false);
         }
         else if (isWalk)
         {

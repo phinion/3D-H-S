@@ -70,5 +70,6 @@ public class PlayerIdle : PlayerState
     public override void PhysicsUpdate()
     {
         base.PhysicsUpdate();
+        player.playerLocamotion.FaceLock();
     }
 }
