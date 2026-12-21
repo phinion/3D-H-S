@@ -30,7 +30,11 @@ public class PlayerLocamotion : MonoBehaviour
     private float steeringLeft;
     [Min(0)] public float maxAirVelocityChange = 2.4f;
 
-    public float dodgeForce = 20f;
+    [Header("Dodge")]
+    [Min(0)] public float dodgeForce = 20f;
+    [Min(0.05f)] public float rollDuration = 0.44f;
+    [Min(0.05f)] public float spinDuration = 0.35f;
+    [Min(1)] public float spinSpeedMultiplier = 1.25f;
 
     public float movementMultiplier = 10f;
     public float groundDrag = 6f;
