@@ -16,7 +16,7 @@ namespace Attack
 
         void Awake()
         {
-            effects = new CombatEffects(transform, GetComponent<PlayerManager>().hitbox);
+            effects = new CombatEffects(transform, GetComponent<CharacterManager>().hitbox);
             sound = gameObject.AddComponent<AudioSource>();
             sound.playOnAwake = false;
             sound.spatialBlend = 0.55f;

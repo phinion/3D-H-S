@@ -2,9 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class PlayerDefend : PlayerState
+public class DefendState : CharacterState
 {
-    public PlayerDefend(PlayerManager _player, PlayerStateMachine _stateMachine, string _animBoolName) : base(_player, _stateMachine, _animBoolName)
+    public DefendState(CharacterManager _character, CharacterStateMachine _stateMachine, string _animBoolName) : base(_character, _stateMachine, _animBoolName)
     {
     }
 
@@ -12,7 +12,7 @@ public class PlayerDefend : PlayerState
     {
         base.AnimationFinishTrigger();
 
-        stateMachine.ChangeState(player.idleState);
+        stateMachine.ChangeState(character.idleState);
     }
 
     public override void Enter()
@@ -24,7 +24,7 @@ public class PlayerDefend : PlayerState
     {
         base.Exit();
 
-        player.anim.SetInteger("comboCount", 0);
+        character.anim.SetInteger("comboCount", 0);
     }
 
     public override void LogicUpdate()
@@ -33,12 +33,12 @@ public class PlayerDefend : PlayerState
 
         if (!input.Defend)
         {
-            player.anim.SetInteger("comboCount",1);
+            character.anim.SetInteger("comboCount",1);
         }
     }
     
     public override void OnAnimatorMove()
     {
-        player.playerLocamotion.RootAnimMove(player.anim.deltaPosition);
+        character.locomotion.RootAnimMove(character.anim.deltaPosition);
     }
 }

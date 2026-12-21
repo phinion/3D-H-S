@@ -29,7 +29,7 @@ public class EnemyLockOn : MonoBehaviour
     [SerializeField, Min(1)] float maxTurnSpeed = 75f;
     CinemachineStateDrivenCamera rigs;
     CinemachineInputProvider look;
-    PlayerManager player;
+    CharacterManager player;
     bool returning;
     float turnVelocity;
     Vector2 heldInput;
@@ -91,7 +91,7 @@ public class EnemyLockOn : MonoBehaviour
     void Start()
     {
         if (Camera.main) cam = Camera.main.transform;
-        player = GetComponent<PlayerManager>();
+        player = GetComponent<CharacterManager>();
         if (followCamera) look = followCamera.GetComponent<CinemachineInputProvider>();
         if (cinemachineAnimator) rigs = cinemachineAnimator.GetComponent<CinemachineStateDrivenCamera>();
         if (lockOnCanvas) lockOnCanvas.gameObject.SetActive(false);

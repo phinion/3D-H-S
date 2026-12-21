@@ -9,7 +9,7 @@ namespace Attack
         [Min(0)] public float distance = 2.26f;
         [Min(0.01f)] public float initialSpeed = 34f;
 
-        public override MotionDriver Create(PlayerManager player) => new Driver(player, this);
+        public override MotionDriver Create(CharacterManager player) => new Driver(player, this);
 
         public static float TravelLimit(float maximum, float gap, float standOff) =>
             Mathf.Clamp(gap - standOff, 0, maximum);
@@ -21,7 +21,7 @@ namespace Attack
             Transform target;
             float remaining;
 
-            public Driver(PlayerManager player, DashMotion settings) : base(player) => this.settings = settings;
+            public Driver(CharacterManager player, DashMotion settings) : base(player) => this.settings = settings;
 
             public override void Enter()
             {

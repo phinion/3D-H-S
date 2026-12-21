@@ -1,14 +1,14 @@
 using UnityEngine;
 
-public class PlayerManager : MonoBehaviour
+public class CharacterManager : MonoBehaviour
 {
-    PlayerStateMachine stateMachine;
-    public PlayerState ActiveState => stateMachine?.CurrentState;
+    CharacterStateMachine stateMachine;
+    public CharacterState ActiveState => stateMachine?.CurrentState;
 
     public Attack.CombatFeedback Feedback { get; private set; }
     public Attack.HitPause HitPause { get; private set; }
     public string CurrentState => ActiveState?.ToString();
-    public bool IsGrounded => playerLocamotion.isGrounded;
+    public bool IsGrounded => locomotion.isGrounded;
     public AirActionTracker AirActions { get; } = new();
 
     public MovesManager movesManager;
@@ -16,20 +16,22 @@ public class PlayerManager : MonoBehaviour
     // The source of intent. States and movement read this, never the device.
     public ICharacterInput Input => input ??= inputManager;
     ICharacterInput input;
-    public PlayerLocamotion playerLocamotion;
+    [UnityEngine.Serialization.FormerlySerializedAs("playerLocamotion")] public CharacterLocomotion locomotion;
     public Animator anim;
 
-    public PlayerIdle idleState { get; private set; }
-    public PlayerMove moveState { get; private set; }
-    public PlayerFall fallState { get; private set; }
-    public PlayerJump jumpState { get; private set; }
+    public IdleState idleState { get; private set; }
+    public MoveState moveState { get; private set; }
+    public FallState fallState { get; private set; }
+    public JumpState jumpState { get; private set; }
 
-    public PlayerAttack attackState { get; private set; }
-    public PlayerDefend defendState { get; private set; }
-    public PlayerDodge dodgeState { get; private set; }
-    public PlayerDefeated defeatedState { get; private set; }
-    public PlayerHealth Health { get; private set; }
+    public AttackState attackState { get; private set; }
+    public DefendState defendState { get; private set; }
+    public DodgeState dodgeState { get; private set; }
+    public DefeatedState defeatedState { get; private set; }
+    public CharacterHealth Health { get; private set; }
     public bool IsDefeated => ActiveState == defeatedState;
+    // Raised after the defeated state is entered. Player-only parts such as lock-on listen here.
+    public event System.Action Defeated;
 
     [Header("Attacking")]
     [SerializeField] private int damage = 10;
@@ -38,22 +40,22 @@ public class PlayerManager : MonoBehaviour
 
     private void Awake()
     {
-        stateMachine = new PlayerStateMachine();
+        stateMachine = new CharacterStateMachine();
 
         SetupStates();
     }
 
     private void SetupStates()
     {
-        idleState = new PlayerIdle(this, stateMachine, "");
-        moveState = new PlayerMove(this, stateMachine, "move");
-        attackState = new PlayerAttack(this, stateMachine, "attack");
-        dodgeState = new PlayerDodge(this, stateMachine, "dodge");
-        defendState = new PlayerDefend(this, stateMachine, "defend");
-        defeatedState = new PlayerDefeated(this, stateMachine, "");
+        idleState = new IdleState(this, stateMachine, "");
+        moveState = new MoveState(this, stateMachine, "move");
+        attackState = new AttackState(this, stateMachine, "attack");
+        dodgeState = new DodgeState(this, stateMachine, "dodge");
+        defendState = new DefendState(this, stateMachine, "defend");
+        defeatedState = new DefeatedState(this, stateMachine, "");
 
-        jumpState = new PlayerJump(this, stateMachine, "jump");
-        fallState = new PlayerFall(this, stateMachine, "fall");
+        jumpState = new JumpState(this, stateMachine, "jump");
+        fallState = new FallState(this, stateMachine, "fall");
     }
 
     private void Start()
@@ -65,16 +67,16 @@ public class PlayerManager : MonoBehaviour
         Feedback = gameObject.AddComponent<Attack.CombatFeedback>();
         HitPause = gameObject.AddComponent<Attack.HitPause>();
         hitbox.Confirmed += OnHit;
-        Health = GetComponent<PlayerHealth>();
+        Health = GetComponent<CharacterHealth>();
         if (Health) Health.Defeated += Defeat;
     }
 
-    // Leaving the current state cancels its attack, motion and holds. Lock-on and buffered input are cleared here.
+    // Leaving the current state cancels its attack, motion and holds. Buffered input is cleared by the state.
     public void Defeat()
     {
         if (IsDefeated) return;
-        GetComponent<EnemyLockOn>()?.ClearTarget();
         stateMachine.ChangeState(defeatedState);
+        Defeated?.Invoke();
     }
 
     // Restores full health and returns control from wherever the player currently is.
@@ -92,7 +94,7 @@ public class PlayerManager : MonoBehaviour
         var feedback = movesManager.CurrentAttack?.feedback;
         if (feedback == null) return;
         Feedback.Hit(hit.hitPoint);
-        HitPause.Begin(anim, playerLocamotion.rb, feedback.hitStop);
+        HitPause.Begin(anim, locomotion.rb, feedback.hitStop);
         if (hit.hurtbox.HurtResponder is ICombatTarget enemy)
             enemy.Pause(feedback.hitStop);
     }

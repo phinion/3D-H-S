@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class PlayerAttack : PlayerState
+public class AttackState : CharacterState
 {
 
     private Attack.AttackExecution execution;
@@ -12,15 +12,15 @@ public class PlayerAttack : PlayerState
 
     private Attack.AttackTiming phase;
 
-    public PlayerAttack(PlayerManager _player, PlayerStateMachine _stateMachine, string _animBoolName) : base(_player, _stateMachine, _animBoolName)
+    public AttackState(CharacterManager _character, CharacterStateMachine _stateMachine, string _animBoolName) : base(_character, _stateMachine, _animBoolName)
     {
     }
 
     public override void Enter()
     {
-        execution = new Attack.AttackExecution(player.movesManager.BeginSelected(), player.transform, player.BaseDamage);
-        player.hitbox.HitResponder = execution;
-        anim.SetInteger("comboCount", player.movesManager.ComboIndex);
+        execution = new Attack.AttackExecution(character.movesManager.BeginSelected(), character.transform, character.BaseDamage);
+        character.hitbox.HitResponder = execution;
+        anim.SetInteger("comboCount", character.movesManager.ComboIndex);
         if (!string.IsNullOrEmpty(attack.Anim)) anim.CrossFade(attack.Anim, 0.1f, 0, 0f);
         base.Enter();
         anim.SetBool("jump", false);
@@ -38,9 +38,9 @@ public class PlayerAttack : PlayerState
     {
         motion?.Exit();
         phase = next;
-        player.hitbox.Phase = next;
-        player.Feedback.Begin(attack.feedback);
-        motion = (next.motion ?? new Attack.RootMotion()).Create(player);
+        character.hitbox.Phase = next;
+        character.Feedback.Begin(attack.feedback);
+        motion = (next.motion ?? new Attack.RootMotion()).Create(character);
         motion.Enter();
     }
 
@@ -49,16 +49,16 @@ public class PlayerAttack : PlayerState
         base.Exit();
         motion?.Exit();
         motion = null;
-        player.movesManager.DiscardBuffer();
-        player.hitbox.Phase = null;
-        player.hitbox.HitResponder = null;
-        player.Feedback.EndSwing();
+        character.movesManager.DiscardBuffer();
+        character.hitbox.Phase = null;
+        character.hitbox.HitResponder = null;
+        character.Feedback.EndSwing();
         if (attack.IsSmash)
         {
             anim.SetBool("smashLanded", false);
         }
 
-        player.anim.ResetTrigger(animBoolName);
+        character.anim.ResetTrigger(animBoolName);
     }
 
     public override bool AcceptsAnimationEvent(AnimatorStateInfo source) =>
@@ -68,13 +68,13 @@ public class PlayerAttack : PlayerState
     {
         isAnimationFinished = true;
 
-        if (!player.playerLocamotion.isGrounded)
+        if (!character.locomotion.isGrounded)
         {
-            player.movesManager.ResetAvailableMoves();
-            stateMachine.ChangeState(player.fallState);
+            character.movesManager.ResetAvailableMoves();
+            stateMachine.ChangeState(character.fallState);
             return;
         }
-        stateMachine.ChangeState(player.idleState);
+        stateMachine.ChangeState(character.idleState);
     }
 
     // Attack chaining uses authored timing windows rather than clip events.
@@ -84,7 +84,7 @@ public class PlayerAttack : PlayerState
     {
         if (!attack.IsSmash)
         {
-            player.anim.SetTrigger(animBoolName);
+            character.anim.SetTrigger(animBoolName);
         }
     }
 
@@ -97,7 +97,7 @@ public class PlayerAttack : PlayerState
         if (next != phase) BeginPhase(next);
         float progress = Mathf.Clamp01(state.normalizedTime);
         if (attack.trackTarget)
-            player.playerLocamotion.TrackAttack(phase == attack.timing && progress < attack.commitTime &&
+            character.locomotion.TrackAttack(phase == attack.timing && progress < attack.commitTime &&
                 motion.AllowCorrection, motion.ControlsGravity);
         motion.Tick(progress, Time.fixedDeltaTime);
     }
@@ -116,15 +116,15 @@ public class PlayerAttack : PlayerState
         float progress = Mathf.Clamp01(state.normalizedTime);
         if (timing != phase) BeginPhase(timing);
         motion.Animate();
-        if (execution.Sample(timing, progress, player.hitbox)) player.Feedback.Swing();
-        else player.Feedback.EndSwing();
+        if (execution.Sample(timing, progress, character.hitbox)) character.Feedback.Swing();
+        else character.Feedback.EndSwing();
     }
 
     public override void LogicUpdate()
     {
         base.LogicUpdate();
 
-        var moves = player.movesManager;
+        var moves = character.movesManager;
         var state = ActiveAnimation;
         var timing = attack.TimingFor(state);
         float progress = Mathf.Clamp01(state.normalizedTime);
@@ -140,7 +140,7 @@ public class PlayerAttack : PlayerState
         }
 
         if (timing != phase) BeginPhase(timing);
-        bool grounded = player.playerLocamotion.isGrounded;
+        bool grounded = character.locomotion.isGrounded;
         bool inStartup = timing == attack.timing && progress < attack.commitTime;
         if (!grounded && motion.CanBufferAirChain && timing.buffer.Contains(progress))
             moves.BufferOpening(0.15f);
@@ -152,7 +152,7 @@ public class PlayerAttack : PlayerState
         }
         else if (grounded && timing.dodgeCancel.Contains(progress) && input.ConsumeDodge())
         {
-            stateMachine.ChangeState(player.dodgeState);
+            stateMachine.ChangeState(character.dodgeState);
         }
         else if (moves.TrySelectAttack(timing, progress, inStartup))
         {
@@ -161,7 +161,7 @@ public class PlayerAttack : PlayerState
         else if (grounded && timing.movementCancel.Contains(progress) && input.Move != Vector3.zero)
         {
             anim.CrossFade("Base Layer.Move.Movement", 0.2f);
-            stateMachine.ChangeState(player.moveState);
+            stateMachine.ChangeState(character.moveState);
         }
     }
 }

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class PlayerJump : PlayerState
+public class JumpState : CharacterState
 {
     private bool doubleJump;
     private static readonly int JumpStart = Animator.StringToHash("Jump Start");
@@ -9,7 +9,7 @@ public class PlayerJump : PlayerState
     public static bool IsJumpStart(int source) => source == JumpStart || source == DoubleStart;
     public bool IsTakeoff(int source) => source == (doubleJump ? DoubleStart : JumpStart);
 
-    public PlayerJump(PlayerManager _player, PlayerStateMachine _stateMachine, string _animBoolName) : base(_player, _stateMachine, _animBoolName)
+    public JumpState(CharacterManager _character, CharacterStateMachine _stateMachine, string _animBoolName) : base(_character, _stateMachine, _animBoolName)
     {
     }
 
@@ -18,7 +18,7 @@ public class PlayerJump : PlayerState
         if (canCombo) return;
         base.AnimationComboTrigger();
 
-        player.playerLocamotion.Jump();
+        character.locomotion.Jump();
     }
 
     public override bool AcceptsAnimationEvent(AnimatorStateInfo source) =>
@@ -28,19 +28,19 @@ public class PlayerJump : PlayerState
     {
         isAnimationFinished = true;
 
-        stateMachine.ChangeState(player.fallState);
+        stateMachine.ChangeState(character.fallState);
     }
 
     public override void Enter()
     {
         base.Enter();
         input.ConsumeJump();
-        doubleJump = !player.AirActions.CanDoubleJump;
-        player.AirActions.TakeOff();
+        doubleJump = !character.AirActions.CanDoubleJump;
+        character.AirActions.TakeOff();
 
         if (!doubleJump)
         {
-            player.playerLocamotion.CaptureTakeoffMomentum();
+            character.locomotion.CaptureTakeoffMomentum();
         }
         else
         {
@@ -57,7 +57,7 @@ public class PlayerJump : PlayerState
     public override void LogicUpdate()
     {
         base.LogicUpdate();
-        var movement = player.playerLocamotion;
+        var movement = character.locomotion;
         if (movement.JumpPending)
         {
             return;
@@ -74,11 +74,11 @@ public class PlayerJump : PlayerState
                 anim.SetBool(animBoolName, false);
             }
             
-            stateMachine.ChangeState(player.fallState);
+            stateMachine.ChangeState(character.fallState);
         }
-        else if (canCombo && !movement.isGrounded && player.movesManager.TryStartAttack())
+        else if (canCombo && !movement.isGrounded && character.movesManager.TryStartAttack())
         {
-            stateMachine.ChangeState(player.attackState);
+            stateMachine.ChangeState(character.attackState);
         }
     }
 }

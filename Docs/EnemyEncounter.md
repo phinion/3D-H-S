@@ -14,8 +14,8 @@ flowchart TD
     C -->|Pursue| M[EnemyMover<br/>navmesh corners, rigidbody velocity]
     C -->|Attack| R[EnemyAttackRunner<br/>clock drives AttackSO timing]
     R --> X[AttackExecution + Hitbox<br/>shared with the player]
-    X --> P[PlayerHealth<br/>Vitals, no invulnerability]
-    P -->|Defeated| PM[PlayerManager.Defeat<br/>state change cancels attack, holds, buffers]
+    X --> P[CharacterHealth<br/>Vitals, no invulnerability]
+    P -->|Defeated| PM[CharacterManager.Defeat<br/>state change cancels attack, holds, buffers]
     R --> T[EnemyTelegraph<br/>colour from damage window]
     P2[EnemyProfile<br/>reach, speed, resistance, health] --> C
 ```
@@ -48,15 +48,15 @@ stateDiagram-v2
 | `EnemyBrain` | State transitions and interruption rules | Physics, animation |
 | `EnemySenses` | Cone, line of sight, memory of last seen position | Movement |
 | `EnemyMover` | Velocity and facing along NavMesh corners (straight line without a baked NavMesh) | Hits, states |
-| `EnemyAttackRunner` | Plays an `AttackSO` on a clock through `AttackExecution` and `Hitbox` | `PlayerManager`, motion drivers |
-| `PlayerHealth` | Player damage and defeat event | Dodge state, so dodges give no invulnerability |
+| `EnemyAttackRunner` | Plays an `AttackSO` on a clock through `AttackExecution` and `Hitbox` | `CharacterManager`, motion drivers |
+| `CharacterHealth` | Player damage and defeat event | Dodge state, so dodges give no invulnerability |
 
 Rules worth remembering:
 
-- Enemy attacks reuse `AttackSO` damage windows, shapes and the per-swing `AttackExecution` (one hit per target per swing). They do not call `AttackMotion.Create`, which needs a `PlayerManager`. Enemy attack assets use `StationaryMotion`.
+- Enemy attacks reuse `AttackSO` damage windows, shapes and the per-swing `AttackExecution` (one hit per target per swing). They do not call `AttackMotion.Create`, which needs a `CharacterManager`. Enemy attack assets use `StationaryMotion`.
 - Reach scaling copies the shapes into a private `AttackTiming`. Shared assets are never written at runtime.
 - The AI stays passive while the body is stunned, held, slamming or in hit pause, so the launcher, aerial Lights and G2 keep full control.
-- Player defeat is a state change, so `PlayerAttack.Exit` and the other exits run the same cleanup as any interruption.
+- Player defeat is a state change, so `AttackState.Exit` and the other exits run the same cleanup as any interruption.
 - Windup and recovery colours come from the attack's own damage window: amber before it, red during it, blue after it.
 - The player has no hit reaction yet. Getting hit only costs health until Phase 8.
 
@@ -66,7 +66,7 @@ Rules worth remembering:
 2. Open `SampleScene`. The `Enemy` object carries `EnemyBody` (health and hit response), `EnemyController` (Grunt profile), a `Hitbox` child and `EnemyTelegraph`. The player target is found at start.
 3. For pathing around obstacles, add a NavMeshSurface and bake. Without one the enemy steers straight at the player.
 
-To add another enemy, copy `Enemy` and assign a different profile (`Grunt` or `Brute` in `Assets/Scripts/Enemy/Data`). `Player.prefab` has `PlayerHealth` and a `Player Hurtbox`, so enemy hits land.
+To add another enemy, copy `Enemy` and assign a different profile (`Grunt` or `Brute` in `Assets/Scripts/Enemy/Data`). `Player.prefab` has `CharacterHealth` and a `Player Hurtbox`, so enemy hits land.
 
 ## Test evidence
 
@@ -75,7 +75,7 @@ To add another enemy, copy `Enemy` and assign a different profile (`Grunt` or `B
 | 7B | `HealthTests`: vitals, unlimited dummy, defeat and reset, player defeat |
 | 7C | `EnemyBrainTests`: transitions, interruption from every state, hold while disabled, defeat |
 | 7D | `EnemyPerceptionTests`: cone, range, awareness, wall, memory, corners, straight steering |
-| 7E | `EnemyCombatTests`: windup has no damage, one hit per swing, next swing hits again, interrupt cancels, resisted hit, dead player, no `PlayerManager` |
+| 7E | `EnemyCombatTests`: windup has no damage, one hit per swing, next swing hits again, interrupt cancels, resisted hit, dead player, no `CharacterManager` |
 | 7F | `EnemyTelegraphTests`: stage boundaries, distinct colours, live stage sequence |
 | 7 | `EnemyIntegrationTests`: sight against a solid player body and cover, shared damageable contract, animation-driven attack progress |
 | 7G | `EnemyVariantTests`: reach, speed, resistance, shared asset unchanged, authored data, player prefab and enemy wiring |

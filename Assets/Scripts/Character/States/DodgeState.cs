@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class PlayerDodge : PlayerState
+public class DodgeState : CharacterState
 {
     Vector3 direction;
     float duration, speed, elapsed;
@@ -12,7 +12,7 @@ public class PlayerDodge : PlayerState
     public int InterruptedAttackHash { get; private set; }
 
 
-    public PlayerDodge(PlayerManager _player, PlayerStateMachine _stateMachine, string _animBoolName) : base(_player, _stateMachine, _animBoolName)
+    public DodgeState(CharacterManager _character, CharacterStateMachine _stateMachine, string _animBoolName) : base(_character, _stateMachine, _animBoolName)
     {
     }
 
@@ -30,15 +30,15 @@ public class PlayerDodge : PlayerState
 
     public override void Enter()
     {
-        var interrupted = player.movesManager.CurrentAttack;
+        var interrupted = character.movesManager.CurrentAttack;
         InterruptedAttackHash = interrupted == null ? 0 : Animator.StringToHash(interrupted.Anim);
-        player.movesManager.ResetAvailableMoves();
+        character.movesManager.ResetAvailableMoves();
         base.Enter();
 
-        var body = player.playerLocamotion;
+        var body = character.locomotion;
         direction = body.GetNormalizedMoveDirection();
-        if (direction == Vector3.zero) direction = -player.transform.forward;
-        var local = player.transform.InverseTransformDirection(direction);
+        if (direction == Vector3.zero) direction = -character.transform.forward;
+        var local = character.transform.InverseTransformDirection(direction);
         bool side = Mathf.Abs(local.x) >= Mathf.Abs(local.z);
         int clip = side ? (local.x < 0 ? 2 : 3) : (local.z > 0 ? 0 : 1);
         anim.SetInteger("comboCount", clip);
@@ -52,7 +52,7 @@ public class PlayerDodge : PlayerState
     public override void PhysicsUpdate()
     {
         base.PhysicsUpdate();
-        var body = player.playerLocamotion;
+        var body = character.locomotion;
         if (!input.Run) body.FaceLock();
         float remaining = 1 - Mathf.Clamp01(elapsed / duration);
         body.SetVelocity(direction * (speed * remaining * remaining) + Vector3.up * body.rb.linearVelocity.y);
@@ -81,7 +81,7 @@ public class PlayerDodge : PlayerState
         float blend = fullClipHash == 0 ? 0.07f : 0.1f;
         if (!moving && fullClipHash == Front) blend = 0.16f;
         anim.CrossFadeInFixedTime(moving ? "Base Layer.Move.Movement" : "Base Layer.Idle", blend);
-        stateMachine.ChangeState(moving ? player.moveState : player.idleState);
+        stateMachine.ChangeState(moving ? character.moveState : character.idleState);
     }
 
     public override void Exit()
@@ -89,7 +89,7 @@ public class PlayerDodge : PlayerState
         base.Exit();
         anim.ResetTrigger(animBoolName);
         anim.SetInteger("comboCount", 0);
-        var body = player.playerLocamotion;
+        var body = character.locomotion;
         body.SetVelocity(Vector3.up * body.rb.linearVelocity.y);
     }
 }

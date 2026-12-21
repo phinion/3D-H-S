@@ -2,7 +2,7 @@ using Attack;
 using UnityEngine;
 
 // Receives hits for the player. It never inspects the current action, so a dodge gives no invulnerability.
-public class PlayerHealth : MonoBehaviour, IHurtResponder, IDamageable
+public class CharacterHealth : MonoBehaviour, IHurtResponder, IDamageable
 {
     [SerializeField, Min(1)] private int maxHealth = 100;
 

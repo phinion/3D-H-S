@@ -2,9 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class PlayerIdle : PlayerState
+public class IdleState : CharacterState
 {
-    public PlayerIdle(PlayerManager _player, PlayerStateMachine _stateMachine, string _animBoolName) : base(_player, _stateMachine, _animBoolName)
+    public IdleState(CharacterManager _character, CharacterStateMachine _stateMachine, string _animBoolName) : base(_character, _stateMachine, _animBoolName)
     {
     }
 
@@ -27,9 +27,9 @@ public class PlayerIdle : PlayerState
     {
         base.Enter();
 
-        player.playerLocamotion.rb.linearVelocity = Vector3.zero;
+        character.locomotion.rb.linearVelocity = Vector3.zero;
 
-        player.movesManager.ResetAvailableMoves();
+        character.movesManager.ResetAvailableMoves();
     }
 
     public override void Exit()
@@ -41,35 +41,35 @@ public class PlayerIdle : PlayerState
     {
         base.LogicUpdate();
         
-        if (!player.IsGrounded)
+        if (!character.IsGrounded)
         {
-            stateMachine.ChangeState(player.fallState);
+            stateMachine.ChangeState(character.fallState);
         }
         else if (input.ConsumeDodge())
         {
-            stateMachine.ChangeState(player.dodgeState);
+            stateMachine.ChangeState(character.dodgeState);
         }
-        else if (player.movesManager.TryStartAttack())
+        else if (character.movesManager.TryStartAttack())
         {
-            stateMachine.ChangeState(player.attackState);
+            stateMachine.ChangeState(character.attackState);
         }
         else if (input.Jump)
         {
-            stateMachine.ChangeState(player.jumpState);
+            stateMachine.ChangeState(character.jumpState);
         }
         else if (input.Move != Vector3.zero)
         {
-            stateMachine.ChangeState(player.moveState);
+            stateMachine.ChangeState(character.moveState);
         }
         else if (input.Defend)
         {
-            stateMachine.ChangeState(player.defendState);
+            stateMachine.ChangeState(character.defendState);
         }
     }
 
     public override void PhysicsUpdate()
     {
         base.PhysicsUpdate();
-        player.playerLocamotion.FaceLock();
+        character.locomotion.FaceLock();
     }
 }

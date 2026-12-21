@@ -3,11 +3,11 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class PlayerState
+public class CharacterState
 {
-    protected PlayerManager player;
-    protected PlayerStateMachine stateMachine;
-    protected ICharacterInput input => player.Input;
+    protected CharacterManager character;
+    protected CharacterStateMachine stateMachine;
+    protected ICharacterInput input => character.Input;
     protected Animator anim;
 
     protected bool isAnimationFinished;
@@ -18,12 +18,12 @@ public class PlayerState
 
     protected string animBoolName;
 
-    public PlayerState(PlayerManager _player, PlayerStateMachine _stateMachine, string _animBoolName)
+    public CharacterState(CharacterManager _character, CharacterStateMachine _stateMachine, string _animBoolName)
     {
-        this.player = _player;
+        this.character = _character;
         this.stateMachine = _stateMachine;
         this.animBoolName = _animBoolName;
-        anim = this.player.anim;
+        anim = this.character.anim;
     }
 
     public virtual void Enter()
@@ -41,16 +41,16 @@ public class PlayerState
 
     public virtual void Exit()
     {
-        //player.anim.SetBool(animBoolName, false);
+        //character.anim.SetBool(animBoolName, false);
         isExitingState = true;
         canCombo = false;
     }
 
     public virtual void LogicUpdate()
     {
-        /*if (!player.playerLocamotion.isGrounded)
+        /*if (!character.locomotion.isGrounded)
         {
-            stateMachine.ChangeState(player.fallState);
+            stateMachine.ChangeState(character.fallState);
         }*/
     }
 
@@ -63,35 +63,35 @@ public class PlayerState
 
     public virtual void DoChecks()
     {
-        player.playerLocamotion.DoPhysicsChecks();
+        character.locomotion.DoPhysicsChecks();
     }
 
     public virtual void AnimationTrigger()
     {
         if(!string.IsNullOrEmpty(animBoolName))
         {
-            player.anim.SetBool(animBoolName, true);
+            character.anim.SetBool(animBoolName, true);
         }
     }
 
     public virtual void OnAnimatorMove()
     {
         //override without the base so that values are not added;
-        //player.playerLocamotion.RootAnimMove(player.anim.deltaPosition);
+        //character.locomotion.RootAnimMove(character.anim.deltaPosition);
     }
 
     public virtual bool AcceptsAnimationEvent(AnimatorStateInfo source) =>
-        !PlayerJump.IsJumpStart(source.shortNameHash) && !PlayerFall.IsLanding(source.shortNameHash);
+        !JumpState.IsJumpStart(source.shortNameHash) && !FallState.IsLanding(source.shortNameHash);
 
     public virtual void AnimationFinishTrigger() 
     {
         isAnimationFinished = true;
-        if (!string.IsNullOrEmpty(animBoolName)) player.anim.SetBool(animBoolName, false);
+        if (!string.IsNullOrEmpty(animBoolName)) character.anim.SetBool(animBoolName, false);
     }
 
     public virtual void AnimationComboTrigger()
     {
-        //player.anim.SetBool("combo", true);
+        //character.anim.SetBool("combo", true);
         canCombo = true;
     }
 

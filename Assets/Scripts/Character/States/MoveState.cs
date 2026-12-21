@@ -2,31 +2,31 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class PlayerMove : PlayerState
+public class MoveState : CharacterState
 {
     private bool UseRootAnim = false;
     bool isRun = false;
     bool isWalk = false;
     bool transitionToIdle = false;
 
-    public PlayerMove(PlayerManager _player, PlayerStateMachine _stateMachine, string _animBoolName) : base(_player, _stateMachine, _animBoolName)
+    public MoveState(CharacterManager _character, CharacterStateMachine _stateMachine, string _animBoolName) : base(_character, _stateMachine, _animBoolName)
     {
     }
     public override void AnimationFinishTrigger()
     {
         base.AnimationFinishTrigger();
 
-        Vector3 moveDirection = player.playerLocamotion.GetNormalizedMoveDirection();
+        Vector3 moveDirection = character.locomotion.GetNormalizedMoveDirection();
 
         // If no movement input, transition to idle
         if (moveDirection.sqrMagnitude > 0)
         {
-            stateMachine.ChangeState(player.moveState);
+            stateMachine.ChangeState(character.moveState);
         }
         else
         {
             Debug.Log("NO MOVEMENTE RETURNING TO IDLE");
-            stateMachine.ChangeState(player.idleState);
+            stateMachine.ChangeState(character.idleState);
         }
     }
 
@@ -38,7 +38,7 @@ public class PlayerMove : PlayerState
     public override void OnAnimatorMove()
     {
         if (UseRootAnim)
-            player.playerLocamotion.RootAnimMove(player.anim.deltaPosition);
+            character.locomotion.RootAnimMove(character.anim.deltaPosition);
     }
 
     public override void Enter()
@@ -46,7 +46,7 @@ public class PlayerMove : PlayerState
         base.Enter();
         UseRootAnim = false;
         transitionToIdle = false;
-        player.movesManager.ResetAvailableMoves();
+        character.movesManager.ResetAvailableMoves();
 
         input.OnRun += OnRun;
         input.OnWalk += OnWalk;
@@ -69,7 +69,7 @@ public class PlayerMove : PlayerState
     {
         base.Exit();
 
-        player.anim.SetBool(animBoolName, false);
+        character.anim.SetBool(animBoolName, false);
         transitionToIdle = false;
 
         input.OnRun -= OnRun;
@@ -82,31 +82,31 @@ public class PlayerMove : PlayerState
 
         if (input.ConsumeDodge())
         {
-            stateMachine.ChangeState(player.dodgeState);
+            stateMachine.ChangeState(character.dodgeState);
         }
-        else if (player.movesManager.TryStartAttack())
+        else if (character.movesManager.TryStartAttack())
         {
-            stateMachine.ChangeState(player.attackState);
+            stateMachine.ChangeState(character.attackState);
         }
         else if (input.Defend)
         {
-            stateMachine.ChangeState(player.defendState);
+            stateMachine.ChangeState(character.defendState);
         }
         else if (input.Move == Vector3.zero && transitionToIdle == false)
         {
-            player.anim.SetBool(animBoolName, false);
+            character.anim.SetBool(animBoolName, false);
             UseRootAnim = true;
             transitionToIdle = true;
         }
         else if (input.Move != Vector3.zero && UseRootAnim == true)
         {
-            player.anim.SetBool(animBoolName, true);
+            character.anim.SetBool(animBoolName, true);
             UseRootAnim = false;
             transitionToIdle = false;
         }
-        else if (input.Jump && player.playerLocamotion.isGrounded)
+        else if (input.Jump && character.locomotion.isGrounded)
         {
-            stateMachine.ChangeState(player.jumpState);
+            stateMachine.ChangeState(character.jumpState);
         }
     }
 
@@ -116,25 +116,25 @@ public class PlayerMove : PlayerState
 
         /*if (transitionToIdle)
         {
-            float movementMultiplier = player.anim.GetFloat("MovementMultiplier");
-            var speed = player.playerLocamotion.runningSpeed * movementMultiplier;
-            player.playerLocamotion.HandleMovement(speed, true);
+            float movementMultiplier = character.anim.GetFloat("MovementMultiplier");
+            var speed = character.locomotion.runningSpeed * movementMultiplier;
+            character.locomotion.HandleMovement(speed, true);
             return;
         }
         */
 
         if (isRun)
         {
-            player.playerLocamotion.HandleMovement(player.playerLocamotion.runningSpeed);
-            player.playerLocamotion.HandleRotation(faceLock: false);
+            character.locomotion.HandleMovement(character.locomotion.runningSpeed);
+            character.locomotion.HandleRotation(faceLock: false);
         }
         else if (isWalk)
         {
-            player.playerLocamotion.HandleAllMovement(player.playerLocamotion.walkingSpeed);
+            character.locomotion.HandleAllMovement(character.locomotion.walkingSpeed);
         }
         else
         {
-            player.playerLocamotion.HandleAllMovement(player.playerLocamotion.movementSpeed);
+            character.locomotion.HandleAllMovement(character.locomotion.movementSpeed);
         }
 
     }

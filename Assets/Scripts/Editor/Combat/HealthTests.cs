@@ -79,7 +79,7 @@ namespace CombatAuthoring.Tests
             var actor = new GameObject("Player");
             try
             {
-                var health = actor.AddComponent<PlayerHealth>();
+                var health = actor.AddComponent<CharacterHealth>();
                 int defeats = 0;
                 health.Defeated += () => defeats++;
                 // Nothing about a dodge or attack reaches the responder, so a hit always counts.

@@ -118,7 +118,7 @@ namespace CombatAuthoring.Tests
             var root = PrefabUtility.LoadPrefabContents("Assets/Prefabs/Player.prefab");
             try
             {
-                Assert.IsNotNull(root.GetComponent<PlayerHealth>());
+                Assert.IsNotNull(root.GetComponent<CharacterHealth>());
                 var hurtbox = root.GetComponentInChildren<Hurtbox>(true);
                 Assert.IsNotNull(hurtbox);
                 Assert.AreEqual(HurtboxType.Player, hurtbox.Type);

@@ -13,14 +13,14 @@ namespace CombatAuthoring.Tests
     public sealed class ComboRegressionTests
     {
         Scene scene;
-        PlayerManager player;
+        CharacterManager player;
         MovesManager moves;
 
         [OneTimeSetUp]
         public void Open()
         {
             scene = EditorSceneManager.OpenPreviewScene("Assets/Scenes/SampleScene.unity");
-            player = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<PlayerManager>(true))
+            player = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<CharacterManager>(true))
                 .Single(actor => actor.GetComponent<EnemyLockOn>());
             moves = player.movesManager;
             moves.Initialize(player);
@@ -37,7 +37,7 @@ namespace CombatAuthoring.Tests
         {
             player.inputManager.EndInputFrame();
             player.AirActions.Land();
-            player.playerLocamotion.isGrounded = true;
+            player.locomotion.isGrounded = true;
             moves.ResetAvailableMoves();
         }
 
@@ -69,7 +69,7 @@ namespace CombatAuthoring.Tests
             {
                 Reset();
                 var first = InputFor(path[0]);
-                player.playerLocamotion.isGrounded = !first.Airborne;
+                player.locomotion.isGrounded = !first.Airborne;
                 Press(first);
                 Assert.IsTrue(moves.TryStartAttack(), path[0].name);
                 Assert.AreSame(path[0], moves.BeginSelected());
@@ -110,7 +110,7 @@ namespace CombatAuthoring.Tests
             Press(new AttackPress(AttackType.heavy, Vector2.down, false, false, false));
             moves.BufferOpening(0.35f);
             player.inputManager.EndInputFrame();
-            player.playerLocamotion.isGrounded = false;
+            player.locomotion.isGrounded = false;
             Assert.IsFalse(moves.TryStartAttack());
             Assert.IsTrue(player.AirActions.CanAirCombo);
         }

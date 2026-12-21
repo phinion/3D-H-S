@@ -3,11 +3,11 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class PlayerLocamotion : MonoBehaviour
+public class CharacterLocomotion : MonoBehaviour
 {
     public Rigidbody rb;
 
-    PlayerManager owner;
+    CharacterManager owner;
     AnimatorManager animatorManager;
 
     [Header("Movement Settings")] public float walkingSpeed = 3f;
@@ -59,7 +59,7 @@ public class PlayerLocamotion : MonoBehaviour
     private void Awake()
     {
         groundMask = Physics.DefaultRaycastLayers & ~LayerMask.GetMask("Enemies", "Hurtbox");
-        owner = GetComponent<PlayerManager>();
+        owner = GetComponent<CharacterManager>();
         animatorManager = GetComponentInChildren<AnimatorManager>();
         rb = GetComponent<Rigidbody>();
     }

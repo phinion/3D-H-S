@@ -11,7 +11,7 @@ namespace Enemies
         [SerializeField] private EnemyProfile profile;
         [SerializeField] private Hitbox hitbox;
         [SerializeField] private Transform target;
-        [SerializeField] private PlayerHealth targetHealth;
+        [SerializeField] private CharacterHealth targetHealth;
         [SerializeField] private LayerMask obstacles = (1 << 0) | (1 << 6);
         [SerializeField, Min(0)] private float eyeHeight = 1.4f;
         [SerializeField, Min(0)] private float targetHeight = 1f;
@@ -65,7 +65,7 @@ namespace Enemies
                 return;
             }
             // Scene enemies cannot reference the player prefab instance, so unassigned targets resolve at start.
-            if (!targetHealth) targetHealth = FindFirstObjectByType<PlayerHealth>();
+            if (!targetHealth) targetHealth = FindFirstObjectByType<CharacterHealth>();
             if (!target && targetHealth) target = targetHealth.transform;
             dummy = GetComponent<EnemyBody>();
             dummy.Configure(profile.maxHealth, profile.resistance, profile.knockbackResistance);

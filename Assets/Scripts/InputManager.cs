@@ -27,11 +27,11 @@ public class InputManager : MonoBehaviour, ICharacterInput
 {
     PlayerControls playerControls;
     AnimatorManager animatorManager;
-    PlayerLocamotion playerLocamotion;
+    CharacterLocomotion locomotion;
     MovesManager movesManager;
 
     EnemyLockOn enemyTargetting;
-    PlayerManager character;
+    CharacterManager character;
     Transform cameraObject;
 
 
@@ -122,11 +122,12 @@ public class InputManager : MonoBehaviour, ICharacterInput
     private void Awake()
     {
         animatorManager = GetComponentInChildren<AnimatorManager>();
-        playerLocamotion = GetComponent<PlayerLocamotion>();
+        locomotion = GetComponent<CharacterLocomotion>();
         movesManager = GetComponent<MovesManager>();
 
         enemyTargetting = GetComponent<EnemyLockOn>();
-        character = GetComponent<PlayerManager>();
+        character = GetComponent<CharacterManager>();
+        if (character) character.Defeated += ReleaseLock;
         if (Camera.main) cameraObject = Camera.main.transform;
     }
 
@@ -140,6 +141,16 @@ public class InputManager : MonoBehaviour, ICharacterInput
             captureMouse = !captureMouse;
             ApplyCursor(captureMouse);
         }
+    }
+
+    void ReleaseLock()
+    {
+        if (enemyTargetting) enemyTargetting.ClearTarget();
+    }
+
+    private void OnDestroy()
+    {
+        if (character) character.Defeated -= ReleaseLock;
     }
 
     private void OnApplicationFocus(bool focused)
@@ -245,7 +256,7 @@ public class InputManager : MonoBehaviour, ICharacterInput
         if (Mathf.Abs(direction.y) <= movementInputDeadZone) direction.y = 0f;
         Vector2 localDirection = CharacterRelative(direction);
         presses.Add(new AttackPress(button, localDirection, playerControls.PlayerMovement.Run.IsPressed(),
-            playerControls.PlayerCombat.Dodge.IsPressed(), !playerLocamotion.isGrounded));
+            playerControls.PlayerCombat.Dodge.IsPressed(), !locomotion.isGrounded));
     }
 
     private void OnDisable()

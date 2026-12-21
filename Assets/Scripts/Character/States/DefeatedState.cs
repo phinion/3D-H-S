@@ -1,18 +1,18 @@
 using UnityEngine;
 
 // Entering this state exits the previous one, which cancels any attack, dodge or air hold it owned.
-public class PlayerDefeated : PlayerState
+public class DefeatedState : CharacterState
 {
-    public PlayerDefeated(PlayerManager _player, PlayerStateMachine _stateMachine, string _animBoolName) : base(_player, _stateMachine, _animBoolName)
+    public DefeatedState(CharacterManager _character, CharacterStateMachine _stateMachine, string _animBoolName) : base(_character, _stateMachine, _animBoolName)
     {
     }
 
     public override void Enter()
     {
         base.Enter();
-        var body = player.playerLocamotion;
-        player.HitPause?.Resume();
-        player.movesManager.ResetAvailableMoves();
+        var body = character.locomotion;
+        character.HitPause?.Resume();
+        character.movesManager.ResetAvailableMoves();
         input.ClearBuffered();
         body.RestoreGravity();
         body.SetVelocity(Vector3.zero);
@@ -24,10 +24,10 @@ public class PlayerDefeated : PlayerState
     public override void PhysicsUpdate()
     {
         base.PhysicsUpdate();
-        var body = player.playerLocamotion.rb;
+        var body = character.locomotion.rb;
         body.linearVelocity = Vector3.up * body.linearVelocity.y;
     }
 
-    // Animation events from the interrupted clip must not move a defeated player.
+    // Animation events from the interrupted clip must not move a defeated character.
     public override bool AcceptsAnimationEvent(AnimatorStateInfo source) => false;
 }

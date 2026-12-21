@@ -17,10 +17,10 @@ summary{cursor:pointer;font-weight:700}details{padding:10px 0;border-bottom:1px 
 <h2>01 &nbsp; Who owns the move?</h2>
 <div class="flow"><div><b>InputManager</b>Snapshot button, facing-relative input and airborne state.</div>
 <div><b>MovesManager</b>Match requirements. Resolve priority and combo branches.</div>
-<div><b>PlayerAttack</b>Exit the old move before starting the selected animation.</div>
+<div><b>AttackState</b>Exit the old move before starting the selected animation.</div>
 <div><b>AttackSO</b>Read the current phase, windows and shapes from the asset.</div></div>
 <aside>Before commit, a higher priority move can replace the opening. The buffer accepts a follow-up. Combo decides when it can play.</aside>
-<details><summary>Why change the old flow?</summary><p>Previously MovesManager started the next animation before PlayerAttack.Exit. PlayerAttack also owned gravity, launcher height, dive contact and hit sampling. Jump and fall shared mutable flags. A late event could interrupt the wrong move.</p></details>
+<details><summary>Why change the old flow?</summary><p>Previously MovesManager started the next animation before AttackState.Exit. AttackState also owned gravity, launcher height, dive contact and hit sampling. Jump and fall shared mutable flags. A late event could interrupt the wrong move.</p></details>
 <h2>02 &nbsp; Try the aerial chain</h2>
 <p>Q or right-stick click locks on. Tab or D-pad left / right cycles visible enemies. Directions below are relative to the character.</p>
 <section><div id="choices"><button aria-pressed="true">Full chain</button><button aria-pressed="false">Miss</button><button aria-pressed="false">Interrupt</button></div>

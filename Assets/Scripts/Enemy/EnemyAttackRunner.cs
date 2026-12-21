@@ -7,7 +7,7 @@ namespace Enemies
 
     // Plays an AttackSO on a clock instead of an animator. Hit windows, shapes and the per-swing
     // AttackExecution are the same code the player uses. It deliberately never calls AttackMotion.Create,
-    // which needs a PlayerManager; enemy attacks use StationaryMotion and the mover controls position.
+    // which needs a CharacterManager; enemy attacks use StationaryMotion and the mover controls position.
     public sealed class EnemyAttackRunner
     {
         // Forward tip of the authored shapes in metres. Profiles scale the shapes relative to this.
@@ -85,7 +85,7 @@ namespace Enemies
             if (progress >= 1f) Cancel();
         }
 
-        // Mirrors PlayerAttack.Exit: nothing may stay armed after an interruption.
+        // Mirrors AttackState.Exit: nothing may stay armed after an interruption.
         public void Cancel()
         {
             if (hitbox)

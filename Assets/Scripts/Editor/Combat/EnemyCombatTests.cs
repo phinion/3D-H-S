@@ -19,7 +19,7 @@ namespace CombatAuthoring.Tests
             public GameObject Enemy, Player;
             public EnemyController Controller;
             public EnemyBody Dummy;
-            public PlayerHealth Health;
+            public CharacterHealth Health;
             public Hitbox Hitbox;
             public EnemyProfile Profile;
             public AttackSO Attack;
@@ -74,7 +74,7 @@ namespace CombatAuthoring.Tests
                 capsule.isTrigger = true;
                 capsule.height = 2;
                 capsule.center = Vector3.up;
-                Health = Player.AddComponent<PlayerHealth>();
+                Health = Player.AddComponent<CharacterHealth>();
                 var hurtbox = Player.AddComponent<Hurtbox>();
                 Set(hurtbox, "hurtboxType", p => p.intValue = (int)HurtboxType.Player);
                 Set(hurtbox, "owner", p => p.objectReferenceValue = Player);
@@ -217,9 +217,9 @@ namespace CombatAuthoring.Tests
         [Test]
         public void EnemyRunsWithoutAPlayerManager()
         {
-            // Rig contains no PlayerManager, motion drivers or CombatFeedback. The swing still resolves.
+            // Rig contains no CharacterManager, motion drivers or CombatFeedback. The swing still resolves.
             using var rig = new Rig();
-            Assert.IsNull(rig.Enemy.GetComponentInChildren<PlayerManager>());
+            Assert.IsNull(rig.Enemy.GetComponentInChildren<CharacterManager>());
             rig.Run(2f);
             Assert.AreEqual(10, rig.Health.Vitals.Taken);
         }

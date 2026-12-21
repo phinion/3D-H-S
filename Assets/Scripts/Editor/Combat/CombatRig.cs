@@ -7,21 +7,21 @@ namespace CombatAuthoring
     {
         public static Animator FindDefault()
         {
-            var player = Object.FindAnyObjectByType<PlayerManager>();
+            var player = Object.FindAnyObjectByType<CharacterManager>();
             if (!player) return null;
             return player.anim ? player.anim : player.GetComponent<Animator>();
         }
 
         public static MovesManager MovesFor(Animator source)
         {
-            var owner = source ? source.GetComponentInParent<PlayerManager>() : null;
+            var owner = source ? source.GetComponentInParent<CharacterManager>() : null;
             return owner ? owner.movesManager : null;
         }
 
         public static Animator Clone(Animator source, GameObject holder, out Transform root, out Hitbox weapon)
         {
             // The player's scale lives above the Animator. Preserve that hierarchy for the blade.
-            var owner = source.GetComponentInParent<PlayerManager>();
+            var owner = source.GetComponentInParent<CharacterManager>();
             bool useOwner = owner && owner.anim == source;
             var model = Object.Instantiate(useOwner ? owner.gameObject : source.gameObject, holder.transform, false);
             root = model.transform;
@@ -31,7 +31,7 @@ namespace CombatAuthoring
             foreach (var body in model.GetComponentsInChildren<Rigidbody>(true)) body.isKinematic = true;
             foreach (var collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             weapon = model.GetComponentInChildren<Hitbox>(true);
-            var animator = useOwner ? model.GetComponent<PlayerManager>().anim : model.GetComponent<Animator>();
+            var animator = useOwner ? model.GetComponent<CharacterManager>().anim : model.GetComponent<Animator>();
             animator.runtimeAnimatorController = null;
             animator.applyRootMotion = false;
             animator.fireEvents = false;

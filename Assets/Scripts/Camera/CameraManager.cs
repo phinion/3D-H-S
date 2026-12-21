@@ -26,7 +26,7 @@ public class CameraManager : MonoBehaviour
         instance = this;
 
         inputManager = FindObjectOfType<InputManager>();
-        targetTransform = FindObjectOfType<PlayerManager>().transform;
+        targetTransform = FindObjectOfType<CharacterManager>().transform;
     }
 
     public void HandleAllCameraMovement()

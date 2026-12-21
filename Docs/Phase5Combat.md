@@ -36,10 +36,10 @@ flowchart LR
 | --- | --- |
 | `InputManager` | Capture the button, character-relative direction and airborne state at press time. |
 | `MovesManager` | Resolve requirements, priority and combo branches. Keep the selection separate from the active move. |
-| `PlayerAttack` | Begin the move, switch phases and clean up on exit. |
+| `AttackState` | Begin the move, switch phases and clean up on exit. |
 | `AttackExecution` | Remember the previous sample time, check damage windows and detect completion. |
 | `AirActionTracker` | Track double jumps and aerial combo availability. |
-| `PlayerLocamotion` | Apply physical movement and restore gravity. |
+| `CharacterLocomotion` | Apply physical movement and restore gravity. |
 
 **Example.** Pressing Light near the top of the launcher can select an aerial opener. The launcher keeps its movement settings until it exits.
 
@@ -47,7 +47,7 @@ flowchart LR
 
 ## 5B — Configure movement per phase
 
-Adding the launcher and smash used to mean adding more decisions to `PlayerAttack`. Now each phase chooses a movement behaviour. This is an example of the **Strategy pattern**.
+Adding the launcher and smash used to mean adding more decisions to `AttackState`. Now each phase chooses a movement behaviour. This is an example of the **Strategy pattern**.
 
 | Movement | What it does |
 | --- | --- |
