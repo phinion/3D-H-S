@@ -35,7 +35,11 @@ public class HurtState : CharacterState
                 anim.CrossFadeInFixedTime("Base Layer.Move.Movement", 0.1f, 0, 0);
                 stateMachine.ChangeState(character.moveState);
                 break;
-            case HurtExit.Idle: stateMachine.ChangeState(character.idleState); break;
+            case HurtExit.Idle:
+                // The hurt clips have no way out in the controller, so leaving has to play idle itself.
+                anim.CrossFadeInFixedTime("Base Layer.Idle", 0.15f, 0, 0);
+                stateMachine.ChangeState(character.idleState);
+                break;
         }
     }
 

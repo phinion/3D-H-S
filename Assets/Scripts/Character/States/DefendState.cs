@@ -61,7 +61,12 @@ public class DefendState : CharacterState
         {
             var riposte = character.anim.GetCurrentAnimatorStateInfo(0);
             bool done = riposte.IsName("Counter A") && !character.anim.IsInTransition(0) && riposte.normalizedTime >= 0.9f;
-            if (done || Time.time - parryStart > 1.5f) stateMachine.ChangeState(character.idleState);
+            if (done || Time.time - parryStart > 1.5f)
+            {
+                // The riposte clip has no transition out, so leaving has to play idle itself.
+                character.anim.CrossFadeInFixedTime("Base Layer.Idle", 0.15f, 0, 0);
+                stateMachine.ChangeState(character.idleState);
+            }
             return;
         }
 
