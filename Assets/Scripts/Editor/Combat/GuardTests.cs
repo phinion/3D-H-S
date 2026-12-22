@@ -97,7 +97,9 @@ namespace CombatAuthoring.Tests
         [Test]
         public void BypassFlagsChooseWhichDefencesAnAttackIgnores()
         {
+            // Two blocks of 10 have to fit without emptying the meter, which would break the guard.
             var settings = Settings();
+            settings.capacity = 40;
             var meter = new GuardMeter(settings);
             Assert.AreEqual(HitOutcome.Hit,
                 GuardResolver.Resolve(Raised(settings, meter, 0.05f), DefenseBypass.Guard, InFront, 10), "Unblockable");
@@ -139,7 +141,9 @@ namespace CombatAuthoring.Tests
         [Test]
         public void ABlockCostsChipDamageAndNeverStaggers()
         {
+            // More than the hit costs, or the guard breaks instead of blocking.
             var settings = Settings();
+            settings.capacity = 40;
             var meter = new GuardMeter(settings);
             var (actor, health, _) = Defender(Raised(settings, meter));
             var enemy = new GameObject("Attacker");

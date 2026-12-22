@@ -62,7 +62,7 @@ namespace CombatAuthoring.Tests
             rig.Think(3);
             Assert.AreEqual(EnemyState.Pursue, rig.Input.State);
             Assert.AreEqual(1f, rig.Intent.Move.z, 0.01f, "Movement is a world direction, with no camera involved");
-            Assert.AreEqual(rig.Target.transform, rig.Intent.Target);
+            Assert.AreSame(rig.Target.transform, rig.Intent.Target);
             Assert.IsEmpty(rig.Intent.AttackPresses);
         }
 

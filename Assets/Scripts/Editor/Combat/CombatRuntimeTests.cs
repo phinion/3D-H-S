@@ -210,7 +210,9 @@ namespace CombatAuthoring.Tests
                 player.transform.position = new Vector3(500, 0, 500);
                 near.transform.position = player.transform.position + Vector3.forward * 6;
                 other.transform.position = near.transform.position + Vector3.right * 3;
-                wall.transform.position = player.transform.position + Vector3.forward * 3 + Vector3.up * 0.4f;
+                // Tall enough to cut every sight line. A target only partly hidden can still be locked.
+                wall.transform.position = player.transform.position + Vector3.forward * 3;
+                wall.transform.localScale = new Vector3(1, 6, 1);
                 near.layer = other.layer = 9;
                 var targeting = player.AddComponent<EnemyLockOn>();
                 using var data = new SerializedObject(targeting);
@@ -220,10 +222,11 @@ namespace CombatAuthoring.Tests
                     System.Reflection.BindingFlags.Instance).SetValue(targeting, player.transform);
                 Physics.SyncTransforms();
                 targeting.TryTargetLock();
-                Assert.AreEqual(other.transform, targeting.currentTarget);
+                // AreEqual compares transforms by their children, so any two childless ones would pass.
+                Assert.AreSame(other.transform, targeting.currentTarget);
                 wall.SetActive(false);
                 targeting.Cycle(1);
-                Assert.AreEqual(near.transform, targeting.currentTarget);
+                Assert.AreSame(near.transform, targeting.currentTarget);
                 near.SetActive(false);
                 Assert.IsFalse(targeting.enemyLocked);
             }
