@@ -7,7 +7,10 @@ namespace CombatAuthoring
     {
         public static Animator FindDefault()
         {
-            var player = Object.FindAnyObjectByType<CharacterManager>();
+            // Enemies are characters too. The editor previews the one a person plays.
+            CharacterManager player = null;
+            foreach (var candidate in Object.FindObjectsByType<CharacterManager>(FindObjectsSortMode.None))
+                if (!candidate.GetComponent<AiInput>()) { player = candidate; break; }
             if (!player) return null;
             return player.anim ? player.anim : player.GetComponent<Animator>();
         }

@@ -54,6 +54,25 @@ namespace CombatAuthoring.Tests
         }
 
         [Test]
+        public void InvincibleCharacterReactsButNeverLosesHealth()
+        {
+            var actor = new GameObject("Training dummy");
+            try
+            {
+                actor.AddComponent<Rigidbody>();
+                var health = actor.AddComponent<CharacterHealth>();
+                int hurts = 0;
+                health.Hurt += _ => hurts++;
+                health.Invincible = true;
+                for (int i = 0; i < 50; i++) health.Response(Hit(100));
+                Assert.AreEqual(0, health.Vitals.Taken);
+                Assert.IsFalse(health.Vitals.Defeated);
+                Assert.Greater(hurts, 0, "It still flinches");
+            }
+            finally { Object.DestroyImmediate(actor); }
+        }
+
+        [Test]
         public void EveryHitReportsItsOutcome()
         {
             var actor = new GameObject("Reporting character");

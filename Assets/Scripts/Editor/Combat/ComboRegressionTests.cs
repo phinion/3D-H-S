@@ -21,7 +21,7 @@ namespace CombatAuthoring.Tests
         {
             scene = EditorSceneManager.OpenPreviewScene("Assets/Scenes/SampleScene.unity");
             player = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<CharacterManager>(true))
-                .Single(actor => actor.GetComponent<EnemyLockOn>());
+                .Single(actor => actor.GetComponent<EnemyLockOn>() && !actor.GetComponent<AiInput>());
             moves = player.movesManager;
             moves.Initialize(player);
         }

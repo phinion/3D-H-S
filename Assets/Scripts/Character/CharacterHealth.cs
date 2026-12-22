@@ -31,6 +31,8 @@ public class CharacterHealth : MonoBehaviour, ICombatTarget, IDamageable
     public bool Disabled => reactor?.Disabled == true;
     // While set, hits cost health but never stagger. Used while standing up from a knockdown.
     public bool Armored { get; set; }
+    // Hits still react, report and push, but health never drops. For training dummies.
+    public bool Invincible { get; set; }
 
     private void Awake()
     {
@@ -95,7 +97,7 @@ public class CharacterHealth : MonoBehaviour, ICombatTarget, IDamageable
 
     void Land(HitData hit, int damage, bool stagger)
     {
-        if (Vitals.Take(damage))
+        if (!Invincible && Vitals.Take(damage))
         {
             reactor?.Reset();
             Defeated?.Invoke();

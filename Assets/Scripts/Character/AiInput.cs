@@ -22,6 +22,11 @@ public sealed class AiInput : MonoBehaviour, ICharacterInput
     private float sightInterval = 0.1f;
     [SerializeField, Min(0), Tooltip("Seconds a defeated character stays before it switches off. Zero keeps it.")]
     private float despawnDelay;
+    [Header("Training dummy")]
+    [SerializeField, Tooltip("Never notices, chases or attacks anyone. It still reacts to being hit.")]
+    private bool passive;
+    [SerializeField, Tooltip("Takes hits and reacts to them but never loses health.")]
+    private bool invincible;
 
     readonly List<AttackPress> presses = new List<AttackPress>(1);
     // Built in Init: Unity forbids creating a NavMeshPath while a component is being constructed.
@@ -65,6 +70,7 @@ public sealed class AiInput : MonoBehaviour, ICharacterInput
         if (health)
         {
             health.Configure(profile.maxHealth, profile.resistance, profile.knockbackResistance);
+            health.Invincible = invincible;
             health.Hurt += OnHurt;
             health.Defeated += OnDefeated;
         }
@@ -146,6 +152,7 @@ public sealed class AiInput : MonoBehaviour, ICharacterInput
     {
         Init();
         move = Vector3.zero;
+        if (passive) return;
         if (!target) FindTarget(now);
         bool alive = target && target.gameObject.activeInHierarchy &&
                      (targetVitals == null || !targetVitals.Vitals.Defeated);
