@@ -17,6 +17,8 @@ namespace Attack
         public Animator Animator { get; set; }
         public int Resistance { get; set; }
         public float KnockbackResistance { get; set; }
+        // The reaction clip moves the body itself, so a push on top would fight it.
+        public bool CarriedByClip { get; set; }
         // Optional. A practice target leaves it empty so combos can run as long as the tester likes.
         public StunChain Chain { get; set; }
 
@@ -56,6 +58,12 @@ namespace Attack
             if (air.Begin(hit.attacker, response))
             {
                 pushing = false;
+                return;
+            }
+            if (CarriedByClip)
+            {
+                pushing = false;
+                body.linearVelocity = Vector3.up * body.linearVelocity.y;
                 return;
             }
             var push = hit.DirectionFrom(body.position) * (response.knockback * (1 - Mathf.Clamp01(KnockbackResistance)));

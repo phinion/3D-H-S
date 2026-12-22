@@ -18,6 +18,8 @@ public class DefeatedState : CharacterState
         body.SetVelocity(Vector3.zero);
         anim.SetBool("jump", false);
         anim.SetBool("fall", false);
+        // Finished off on the floor: stay down instead of standing up to die.
+        if (character.hurtState.LeftLying) return;
         anim.CrossFadeInFixedTime(anim.HasState(0, DieHash) ? "Base Layer.Death.Die" : "Base Layer.Idle", 0.08f);
     }
 

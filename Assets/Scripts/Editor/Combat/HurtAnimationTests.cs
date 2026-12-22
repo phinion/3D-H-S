@@ -55,7 +55,41 @@ namespace CombatAuthoring.Tests
         public void AirHitsOverrideDirection()
         {
             Assert.AreEqual("Air", HurtAnimations.Pick(HitSide.Back, new HitReaction { air = AirResponse.Hold }, 0).State);
-            Assert.AreEqual("Slam", HurtAnimations.Pick(HitSide.Front, new HitReaction { air = AirResponse.Slam }, 0).State);
+            Assert.AreEqual("Slam Fall", HurtAnimations.Pick(HitSide.Front, new HitReaction { air = AirResponse.Slam }, 0).State);
+        }
+
+        [Test]
+        public void ALauncherTossesTheBodyUp()
+        {
+            var plan = HurtAnimations.Pick(HitSide.Front, new HitReaction { air = AirResponse.Lift, knockdown = Knockdown.Big }, 0);
+            Assert.AreEqual("Launch", plan.State);
+            Assert.AreEqual(HurtMotion.Airborne, plan.Motion);
+        }
+
+        [TestCase(Knockdown.Fall, HitSide.Front, "Front Fall", false)]
+        [TestCase(Knockdown.Fall, HitSide.Back, "Back Fall", true)]
+        [TestCase(Knockdown.Big, HitSide.Left, "Front Big", false)]
+        [TestCase(Knockdown.Big, HitSide.Back, "Back Big", true)]
+        [TestCase(Knockdown.Smash, HitSide.Right, "Front Smash", false)]
+        [TestCase(Knockdown.Smash, HitSide.Back, "Back Smash", true)]
+        [TestCase(Knockdown.Spear, HitSide.Front, "Spear", true)]
+        [TestCase(Knockdown.Spear, HitSide.Back, "Back Fall", true)]
+        public void KnockdownsFollowTheKindAndTheSide(Knockdown kind, HitSide side, string state, bool faceDown)
+        {
+            var plan = HurtAnimations.Pick(side, new HitReaction { knockdown = kind }, 0);
+            Assert.AreEqual(state, plan.State);
+            Assert.AreEqual(HurtMotion.Knockdown, plan.Motion);
+            Assert.AreEqual(faceDown, plan.FaceDown);
+            Assert.IsFalse(plan.InPlace);
+            Assert.IsTrue(HurtAnimations.Pick(side, new HitReaction { knockdown = kind, knockback = 0 }, 0).InPlace);
+        }
+
+        [Test]
+        public void TheHeldDirectionPicksTheGetUp()
+        {
+            Assert.AreEqual(0, HurtAnimations.GetUpRoll(Vector3.right, Vector3.zero));
+            Assert.AreEqual(1, HurtAnimations.GetUpRoll(Vector3.right, Vector3.right));
+            Assert.AreEqual(-1, HurtAnimations.GetUpRoll(Vector3.right, Vector3.left));
         }
 
         [Test]

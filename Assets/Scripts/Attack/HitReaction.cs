@@ -5,6 +5,21 @@ namespace Attack
 {
     public enum AirResponse { None, Lift, Hold, Slam }
 
+    // How a grounded hit puts the body on the floor. Launchers and slams knock down by themselves.
+    // Append only: assets store the number.
+    public enum Knockdown
+    {
+        None,
+        // Loses its footing and drops where it stood.
+        Fall,
+        // Thrown several metres.
+        Big,
+        // Beaten straight into the ground.
+        Smash,
+        // Run through: folds over and falls on its face.
+        Spear
+    }
+
     // Which defences a hit ignores. Use sparingly: every bypass needs a clear tell in the attack.
     [Flags]
     public enum DefenseBypass
@@ -30,5 +45,7 @@ namespace Attack
         [Min(0.01f)] public float holdSeconds = 0.85f;
         [Min(0.1f)] public float slamSpeed = 24f;
         public DefenseBypass bypass;
+        [Tooltip("Knocks a grounded target off its feet. With zero knockback, Smash and Spear drop it on the spot.")]
+        public Knockdown knockdown;
     }
 }

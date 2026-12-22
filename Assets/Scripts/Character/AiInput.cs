@@ -147,11 +147,25 @@ public sealed class AiInput : MonoBehaviour, ICharacterInput
                    transform, target.root);
     }
 
+    // Takes turns between standing up, rolling back and rolling forward, so knockdowns do not all end alike.
+    public static Vector3 GetUpMove(int knockdowns, Vector3 forward) => (knockdowns % 3) switch
+    {
+        1 => Vector3.zero,
+        2 => -forward,
+        _ => forward
+    };
+
     // One decision step. Public so tests can drive it with explicit time.
     public void Think(float now, float dt)
     {
         Init();
         move = Vector3.zero;
+        // On the floor the stick only chooses how to get up, so even a passive character may use it.
+        if (character && character.hurtState != null && character.hurtState.IsDown)
+        {
+            move = GetUpMove(character.hurtState.Knockdowns, transform.forward);
+            return;
+        }
         if (passive) return;
         if (!target) FindTarget(now);
         bool alive = target && target.gameObject.activeInHierarchy &&

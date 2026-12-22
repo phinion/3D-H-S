@@ -29,6 +29,11 @@ public class CharacterHealth : MonoBehaviour, ICombatTarget, IDamageable
     public bool Juggled => reactor?.Juggled == true;
     // Stunned, held or slamming. Whoever drives the character must wait.
     public bool Disabled => reactor?.Disabled == true;
+    // Held in the air or being driven into the ground by an attacker.
+    public bool AirControlled => reactor != null && (reactor.Juggled || reactor.Slamming);
+    // Set from Hurt, before the reaction moves the body, when a knockdown clip does the moving.
+    public bool CarriedByClip { get => Reactor.CarriedByClip; set => Reactor.CarriedByClip = value; }
+    public float KnockbackScale => 1f - knockbackResistance;
     // While set, hits cost health but never stagger. Used while standing up from a knockdown.
     public bool Armored { get; set; }
     // Hits still react, report and push, but health never drops. For training dummies.
