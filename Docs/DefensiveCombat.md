@@ -53,11 +53,16 @@ Compile-checked and unit-tested only. None of this has been played in Unity yet.
 ## Animations
 Clips come from `M_Big_Sword/4_Damages` and `5_Revenges`, in `KatanaGruuzam.controller`. Both the player and the AI character use that controller.
 - **Hurt:** `Hurt > Ground` is a blend tree. `hurtBig` picks small or big, `hurtVariant` picks one of two takes, and `hurtX` / `hurtY` pick the side the hit came from (x right, y front). Only the front has big clips, so big hits from other sides use the small side clips. `HurtAnimations.Pick` sets the values.
-  - **Exits:** Ground fades into Idle at 80%. Air fades into Fall when `fall` is set, or into Idle at 95%. Slam goes to Stand Up, which fades into Idle at 80%.
-  - **Air and slam:** an air hold uses "Air" and a slam uses "Slam".
+  - **Exits:** Ground fades into Idle at 80%. Air goes to Knockdown > Slam Land when `knockLanded` is set, or into Fall when `fall` is set.
   - **Turning:** the body is not turned to face the attacker, because the clip shows the direction.
 - **Guard:** The existing Guard Start, Loop, End and Accept states now use the Revenge clips. A parry crossfades to Accept, which returns to the loop after playing through.
-- **Not wired:** the knockdown and stand-up clips, and the Revenge counter-attack clips. The old "Counter A" state now plays the Revenge guard attack but nothing triggers it yet.
+- **Knockdowns:** the `Knockdown` sub-state machine holds every clip in `5__KnockDown`.
+  - **Choosing one:** set `knockdown` on an attack's reaction to Fall, Big, Smash or Spear. The side picks the front or back clip, and side hits count as front. The body turns to line up with the attacker because the clips travel. With zero knockback, Smash and Spear use the in-place clips.
+  - **Launchers:** a lift plays Launch, then the Air loop. A slam plays Slam Fall. Both are cut from `Front_Smash_Double_Inplace`, and landing plays Slam Land. A launched target now lands on its back even when nothing follows up.
+  - **On the floor:** the body lies in Front Down or Back Down for 0.45 s. Hits there play the Damage clip, and can keep it down for about 3 s at most. A hit during the fall costs health but does not restart it; a launcher can still pick the body up.
+  - **Getting up:** hold towards the way the body faces to roll forward, away to roll back, or nothing to stand up in place. The AI takes turns. This part cannot be interrupted.
+  - **Attacks that use it:** Combo 3 finisher = Fall, Special E = Big, Heavy Dash = Smash, Light Dash = Spear.
+- **Not wired:** the Revenge counter-attack clips. The old "Counter A" state now plays the Revenge guard attack but nothing triggers it yet.
 
 ## Not done
 - No on-screen guard bar.

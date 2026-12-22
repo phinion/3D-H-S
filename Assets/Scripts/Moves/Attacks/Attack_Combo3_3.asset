@@ -24,6 +24,16 @@ MonoBehaviour:
     sparks: 12
     accent: {r: 1, g: 0.72, b: 0.34, a: 1}
   timing:
+    reaction:
+      damage: 0
+      knockback: 1.4
+      stun: 0.16
+      strength: 1
+      air: 0
+      holdSeconds: 0.85
+      slamSpeed: 24
+      bypass: 0
+      knockdown: 1
     motion: {rid: 10001}
     damage: {start: 0.31, end: 0.4468726}
     buffer: {start: 0.2, end: 1}

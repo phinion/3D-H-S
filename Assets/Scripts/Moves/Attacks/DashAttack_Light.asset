@@ -17,6 +17,16 @@ MonoBehaviour:
   priority: 30
   commitTime: 0
   timing:
+    reaction:
+      damage: 0
+      knockback: 1.4
+      stun: 0.16
+      strength: 1
+      air: 0
+      holdSeconds: 0.85
+      slamSpeed: 24
+      bypass: 0
+      knockdown: 4
     motion: {rid: 10001}
     damage: {start: 0, end: 0.5008081}
     buffer: {start: 0.2, end: 1}
