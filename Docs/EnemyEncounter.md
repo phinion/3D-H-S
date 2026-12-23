@@ -75,6 +75,20 @@ To make another AI character, duplicate the player in the Hierarchy, add `AiInpu
 
 For pathing around obstacles, add a NavMeshSurface and bake. Without one the AI heads straight at its target.
 
+## Enemy actions
+
+An enemy is the player character with `AiInput` pressing the buttons. What it presses is a list of **actions** on its `EnemyProfile` (`Assets/Scripts/Enemy/Data`).
+
+- **Buttons:** light or heavy, a stick direction, running for the dash attacks, and how many presses in a row (a random number between min and max).
+- **Range:** it walks up until the target is within `maxRange`. It never picks an action from inside `minRange`, and backs off to that distance during a windup.
+- **Weight:** the chance compared with the other actions. Zero turns one off.
+- **Cooldown:** seconds before the same action can be picked again.
+- **Windup:** seconds of warning with a red ring and a sound. Hitting the enemy cancels it.
+
+After an attack it stands still for `recoverSeconds`, then circles at `spacing` for a random time and picks again. An empty list falls back to single light attacks at `reach`.
+
+Distances that hit a target standing still, measured in Play mode: light and Special E about 1.7 to 2.2 m, light dash about 3 to 4 m but not every time. Heavy dash never connected, so no profile uses it. Closer than that the swing passes the target.
+
 ## Test evidence
 
 | Area | Tests (Edit Mode) |
@@ -102,6 +116,6 @@ For pathing around obstacles, add a NavMeshSurface and bake. Without one the AI 
 ## Limitations
 
 - The AI character uses the player's model, moves and animations. There is no hurt or defeat clip, so both settle into idle.
-- The AI presses Light once per approach. It does not combo, dodge, jump or defend yet.
+- The AI does not dodge, jump or defend yet.
 - Each AI looks up its target with a scene search. A shared locator comes later.
 - No baked NavMesh in `SampleScene`.

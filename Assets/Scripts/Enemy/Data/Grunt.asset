@@ -15,13 +15,46 @@ MonoBehaviour:
   maxHealth: 60
   resistance: 0
   knockbackResistance: 0
-  moveSpeed: 3.5
   sightRange: 12
   sightHalfAngle: 70
   awarenessRadius: 3
   loseSeconds: 3
-  attack: {fileID: 11400000, guid: 2e3de086bbeaff240953dcecf6bba77e, type: 2}
-  damage: 10
+  actions:
+  - name: Light combo
+    button: 0
+    stick: 0
+    running: 0
+    minHits: 1
+    maxHits: 3
+    minRange: 1.3
+    maxRange: 1.7
+    weight: 5
+    cooldown: 0
+    windup: 0
+  - name: Heavy
+    button: 1
+    stick: 0
+    running: 0
+    minHits: 1
+    maxHits: 1
+    minRange: 1.9
+    maxRange: 2.3
+    weight: 2
+    cooldown: 6
+    windup: 0.5
+  - name: Dash in
+    button: 0
+    stick: 0
+    running: 1
+    minHits: 1
+    maxHits: 1
+    minRange: 3.2
+    maxRange: 4
+    weight: 2
+    cooldown: 5
+    windup: 0.3
   reach: 1.6
-  attackSeconds: 1.4
   recoverSeconds: 0.8
+  spacing: 3.5
+  minCircleSeconds: 0.4
+  maxCircleSeconds: 1.4
