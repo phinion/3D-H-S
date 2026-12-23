@@ -7,7 +7,7 @@ namespace Attack
     {
         FeedbackSettings settings;
         AudioSource sound;
-        AudioClip swish, strike, ground, evade, perfect, block, broken, parry;
+        AudioClip swish, strike, ground, evade, perfect, block, broken, parry, warning;
         string label;
         Color labelColor;
         float labelUntil, labelLength;
@@ -31,6 +31,7 @@ namespace Attack
             block = Synthesize("Contact", 0.12f, 760, 0.35f);
             broken = Synthesize("Impact", 0.4f, 78, 0.9f);
             parry = Synthesize("Contact", 0.24f, 2900, 0.96f);
+            warning = Synthesize("Contact", 0.3f, 980, 0.9f);
         }
 
         // Short original placeholders keep feedback audible until authored clips are assigned.
@@ -95,6 +96,13 @@ namespace Attack
             sound.PlayOneShot(clip, 0.9f);
             Kick(kickAmount);
             if (announce) Announce(text, color, 0.7f);
+        }
+
+        // Says that a big attack is about to come from here.
+        public void Warn(Vector3 point)
+        {
+            effects.Impact(point, new Color(1f, 0.2f, 0.12f));
+            sound.PlayOneShot(warning, 0.8f);
         }
 
         // Keeps the opening on screen for as long as it lasts.
@@ -178,6 +186,7 @@ namespace Attack
             Destroy(block);
             Destroy(broken);
             Destroy(parry);
+            Destroy(warning);
         }
     }
 }

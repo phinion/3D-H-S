@@ -39,6 +39,11 @@ public sealed class AiInput : MonoBehaviour, ICharacterInput
     Vector3 move;
     float nextSight, nextSearch;
     bool cachedSees, known, pressPending;
+    ActionPlanner planner;
+    EnemyAction plan;
+    int hits, circleSide = 1;
+    float clock, planAfter;
+    bool walk;
 
     public EnemyProfile Profile => profile;
     public EnemyState State { get { Init(); return brain.State; } }
@@ -47,11 +52,14 @@ public sealed class AiInput : MonoBehaviour, ICharacterInput
     public Vector3 Move => move;
     public Transform Target => known ? target : null;
     public bool Run => false;
-    public bool Walk => false;
+    // It walks while circling and jogs while closing in.
+    public bool Walk => walk;
+    // What it is about to do or is doing. Null while it waits for an opening.
+    public EnemyAction Plan => plan;
     public bool Jump => false;
     public bool Defend => false;
     public event Action OnRun { add { } remove { } }
-    public event Action OnWalk { add { } remove { } }
+    public event Action OnWalk;
     public IReadOnlyList<AttackPress> AttackPresses => presses;
     public bool ConsumeDodge() => false;
     public void ConsumeJump() { }
@@ -92,6 +100,9 @@ public sealed class AiInput : MonoBehaviour, ICharacterInput
         brain = new EnemyBrain(profile.reach, profile.recoverSeconds);
         senses = new EnemySenses(profile.loseSeconds);
         path = new PathFollower();
+        planner = new ActionPlanner(profile.actions is { Length: > 0 }
+            ? profile.actions
+            : new[] { new EnemyAction { maxRange = profile.reach } });
         brain.Changed += OnStateChanged;
         if (target) targetVitals = target.GetComponentInParent<IDamageable>();
     }
@@ -110,13 +121,68 @@ public sealed class AiInput : MonoBehaviour, ICharacterInput
 
     void Despawn() => gameObject.SetActive(false);
 
-    // Deciding to attack is one button press. Which move comes out is the character's business.
     void OnStateChanged(EnemyState from, EnemyState to)
     {
-        if (to != EnemyState.Attack) return;
+        // Committing starts the cooldown, so an enemy hit out of its windup cannot retry at once.
+        if (from == EnemyState.Pursue && to is EnemyState.Windup or EnemyState.Attack) planner.Used(plan, clock);
+        switch (to)
+        {
+            case EnemyState.Windup:
+                if (character && character.Feedback) character.Feedback.Warn(transform.position + Vector3.up * targetHeight);
+                break;
+            case EnemyState.Attack:
+                Press();
+                pressPending = true;
+                break;
+            case EnemyState.Recover:
+                plan = null;
+                planAfter = clock + profile.recoverSeconds +
+                            UnityEngine.Random.Range(profile.minCircleSeconds, Mathf.Max(profile.minCircleSeconds, profile.maxCircleSeconds));
+                circleSide = UnityEngine.Random.value < 0.5f ? -1 : 1;
+                break;
+            case EnemyState.Hurt:
+            case EnemyState.Idle:
+            case EnemyState.Defeat:
+                plan = null;
+                break;
+        }
+    }
+
+    // Attacking is only button presses. Which move comes out is the character's business.
+    void Press()
+    {
         bool airborne = character && !character.IsGrounded;
-        presses.Add(new AttackPress(AttackType.light, Vector2.zero, false, false, airborne));
-        pressPending = true;
+        presses.Add(new AttackPress(plan.button, plan.Direction, plan.running, false, airborne));
+    }
+
+    // Decides once and then walks into range, rather than rolling again every frame.
+    void PlanAhead(float distance)
+    {
+        if (plan != null && distance < plan.minRange) plan = null;
+        if (plan == null && clock >= planAfter)
+        {
+            plan = planner.Pick(distance, clock, UnityEngine.Random.value);
+            if (plan != null) hits = UnityEngine.Random.Range(plan.minHits, Mathf.Max(plan.minHits, plan.maxHits) + 1);
+        }
+        brain.Reach = plan?.maxRange ?? 0;
+        brain.WindupSeconds = plan?.windup ?? 0;
+    }
+
+    // Sideways around the target, drifting in or out towards the preferred distance.
+    public static Vector3 Circle(Vector3 toTarget, float spacing, int side)
+    {
+        toTarget.y = 0;
+        if (toTarget.sqrMagnitude < 0.0001f) return Vector3.zero;
+        var towards = toTarget.normalized;
+        float drift = Mathf.Clamp(toTarget.magnitude - spacing, -1f, 1f);
+        return (Vector3.Cross(Vector3.up, towards) * side + towards * drift).normalized;
+    }
+
+    void SetWalk(bool value)
+    {
+        if (walk == value) return;
+        walk = value;
+        OnWalk?.Invoke();
     }
 
     public static bool Hostile(HurtboxType a, HurtboxType b) => (a == HurtboxType.Enemy) != (b == HurtboxType.Enemy);
@@ -159,6 +225,7 @@ public sealed class AiInput : MonoBehaviour, ICharacterInput
     public void Think(float now, float dt)
     {
         Init();
+        clock = now;
         move = Vector3.zero;
         // On the floor the stick only chooses how to get up, so even a passive character may use it.
         if (character && character.hurtState != null && character.hurtState.IsDown)
@@ -194,8 +261,30 @@ public sealed class AiInput : MonoBehaviour, ICharacterInput
         bool finished = !pressPending && !attacking;
         pressPending = false;
         bool disabled = character && (character.ActiveState == character.hurtState || character.IsDefeated);
+        if (known && brain.State is EnemyState.Idle or EnemyState.Pursue) PlanAhead(distance);
         brain.Tick(dt, new EnemyContext(known, distance, finished, disabled));
+        // Keep pressing until the combo is as long as planned. The character stores the press when its move allows.
+        if (brain.State == EnemyState.Attack && attacking && character.movesManager.ComboIndex < hits - 1) Press();
+        bool circling = !disabled && brain.State == EnemyState.Pursue && plan == null;
+        // Holds its range during the warning. Any closer and the swing would pass the target.
+        bool backing = !disabled && brain.State == EnemyState.Windup && distance < plan.minRange;
+        SetWalk(circling || backing);
+        if (backing)
+        {
+            move = transform.position - senses.LastKnown;
+            move.y = 0;
+            move.Normalize();
+        }
         if (disabled || brain.State != EnemyState.Pursue) return;
-        move = path.Direction(transform.position, senses.LastKnown, now);
+        if (!circling)
+        {
+            move = path.Direction(transform.position, senses.LastKnown, now);
+            return;
+        }
+        move = Circle(senses.LastKnown - transform.position, profile.spacing, circleSide);
+        // Turn around at walls instead of walking into them.
+        if (!Physics.Raycast(transform.position + Vector3.up * targetHeight, move, 1f, obstacles, QueryTriggerInteraction.Ignore)) return;
+        circleSide = -circleSide;
+        move = Vector3.zero;
     }
 }

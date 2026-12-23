@@ -2,7 +2,7 @@ using System;
 
 namespace Enemies
 {
-    public enum EnemyState { Idle, Pursue, Attack, Recover, Hurt, Defeat }
+    public enum EnemyState { Idle, Pursue, Attack, Recover, Hurt, Defeat, Windup }
 
     // What the enemy knows this tick. Built by the controller from senses and its own bookkeeping.
     public readonly struct EnemyContext
@@ -25,14 +25,17 @@ namespace Enemies
     // Decides which state the enemy is in. It moves nothing and touches no physics.
     //
     // Idle    -> Pursue   target known
-    // Pursue  -> Attack   within reach, Idle when the target is lost
+    // Pursue  -> Windup   within reach, or straight to Attack without a windup. Idle when the target is lost
+    // Windup  -> Attack   warning time elapsed. It is committed, so the target may step away
     // Attack  -> Recover  swing finished
     // Recover -> Pursue   recovery time elapsed (Idle when the target is lost)
     // Any     -> Hurt     accepted hit; Hurt -> Pursue/Idle once nothing disables the body
     // Any     -> Defeat   terminal until Reset
     public sealed class EnemyBrain
     {
-        readonly float reach;
+        // Set for the action it is about to do. Zero reach keeps it from attacking at all.
+        public float Reach { get; set; }
+        public float WindupSeconds { get; set; }
         readonly float recoverSeconds;
         float entered;
         float clock;
@@ -43,7 +46,7 @@ namespace Enemies
 
         public EnemyBrain(float reach, float recoverSeconds)
         {
-            this.reach = reach;
+            Reach = reach;
             this.recoverSeconds = recoverSeconds;
         }
 
@@ -65,7 +68,11 @@ namespace Enemies
                     break;
                 case EnemyState.Pursue:
                     if (!context.TargetKnown) Enter(EnemyState.Idle);
-                    else if (context.Distance <= reach) Enter(EnemyState.Attack);
+                    else if (context.Distance <= Reach)
+                        Enter(WindupSeconds > 0 ? EnemyState.Windup : EnemyState.Attack);
+                    break;
+                case EnemyState.Windup:
+                    if (TimeInState >= WindupSeconds) Enter(EnemyState.Attack);
                     break;
                 case EnemyState.Attack:
                     if (context.AttackFinished) Enter(EnemyState.Recover);

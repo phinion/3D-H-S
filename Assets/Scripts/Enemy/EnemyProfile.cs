@@ -19,7 +19,14 @@ namespace Enemies
         [Min(0), Tooltip("How long the last seen position stays valid once the target is hidden.")] public float loseSeconds = 3f;
 
         [Header("Attack")]
-        [Min(0.5f), Tooltip("Distance at which it presses attack.")] public float reach = 1.6f;
-        [Min(0), Tooltip("Pause after a swing before it closes in again.")] public float recoverSeconds = 0.8f;
+        [Tooltip("What it can do. Empty means single light attacks at the reach below.")]
+        public EnemyAction[] actions = System.Array.Empty<EnemyAction>();
+        [Min(0.5f), Tooltip("Light attack distance, only used when there are no actions.")] public float reach = 1.6f;
+        [Min(0), Tooltip("Stands still this long after attacking. This is the player's opening.")] public float recoverSeconds = 0.8f;
+
+        [Header("Between attacks")]
+        [Min(0.5f), Tooltip("Distance it circles at.")] public float spacing = 3f;
+        [Min(0), Tooltip("Shortest time it circles before attacking again.")] public float minCircleSeconds = 0.4f;
+        [Min(0), Tooltip("Longest time it circles before attacking again.")] public float maxCircleSeconds = 1.4f;
     }
 }
