@@ -1,6 +1,6 @@
 # Combat roadmap — After Phase 5
 
-[Phase 5 recap](Phase5Combat.md) · [Notion checklist](CombatTodo.md)
+[Phase 5 recap](Phase5Combat.md) · [Notion checklist](CombatTodo.md) · [Coliseum test arena](Coliseum.md)
 
 > **Target experience**
 >
