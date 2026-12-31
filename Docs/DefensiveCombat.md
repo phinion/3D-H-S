@@ -43,7 +43,7 @@ Set either to 0 to turn it off. Practice dummies ignore both, so combo testing i
 `StunLoopTests` simulates a relentless attacker and checks that a free stretch always appears.
 
 ## Manual checks
-Compile-checked and unit-tested only. None of this has been played in Unity yet.
+Not yet signed off in play.
 1. Get hit mid-attack, mid-jump and while holding a direction. Confirm you turn to the attacker and resume walking or falling.
 2. Dodge into a swing at the very start, in the middle, and late. Expect hit, perfect dodge, evade, then hit again in that order. Tune the two windows on `CharacterLocomotion`.
 3. Hold Defend facing the enemy and take hits until the guard breaks. Then stand with your back to the enemy and take one.

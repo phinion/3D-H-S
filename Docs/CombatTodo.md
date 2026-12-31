@@ -1,6 +1,6 @@
 # Combat development — To-do
 
-**Next up · 7B** — Add health, defeat and reset while keeping an unlimited practice target.
+**Next up** — Play through the [Phase 7](EnemyEncounter.md#manual-checks) and [Phase 8](DefensiveCombat.md#manual-checks) checks. 7B–7G and 8A–8E are written; a box is ticked once it has been signed off in play.
 
 ## Phase 5 — Completed
 
@@ -27,22 +27,22 @@
 ## Phase 7 — Enemy combat framework
 
 - [x] 7A · Share attack execution and repeat-hit prevention. Keep player input and enemy decisions separate.
-- [ ] 7B · **Health and death** — Define health, damage, defeat and reset behaviour for a fight. Preserve an unlimited practice target.
-- [ ] 7C · **Enemy states** — Connect idle, pursue, attack, recover, hurt and defeat with clear interruption rules.
-- [ ] 7D · **Detection and navigation** — Test sight, range, obstacles and loss of the player in a small arena.
-- [ ] 7E · **Enemy attacks** — Give the enemy one authored attack. Reuse compatible timing, motion and hit detection code.
-- [ ] 7F · **Telegraphing** — Make the windup, damage window and recovery readable enough to dodge on reaction.
-- [ ] 7G · **Enemy variation** — Change reach, speed or resistance through data and check whether the same behaviour still works.
+- [ ] 7B · **Health and death** — Define health, damage, defeat and reset behaviour for a fight. Preserve an unlimited practice target. *(written, awaiting playtest)*
+- [ ] 7C · **Enemy states** — Connect idle, pursue, windup, attack, recover, hurt and defeat with clear interruption rules. *(written, awaiting playtest)*
+- [ ] 7D · **Detection and navigation** — Test sight, range, obstacles and loss of the player in a small arena. *(written, awaiting playtest)*
+- [ ] 7E · **Enemy attacks** — Give the enemy authored attacks. Reuse compatible timing, motion and hit detection code. *(written, awaiting playtest)*
+- [ ] 7F · **Telegraphing** — Make the windup, damage window and recovery readable enough to dodge on reaction. *(written, awaiting playtest)*
+- [ ] 7G · **Enemy variation** — Change reach, speed or resistance through data and check whether the same behaviour still works. *(written, awaiting playtest)*
 
 **Finish line** — One enemy can spot the player, approach, telegraph an attack, miss, recover, take damage and die.
 
 ## Phase 8 — Defensive combat
 
-- [ ] 8A · **Taking a hit** — Implement player hurt, interruption and recovery. Test a hit during startup, suspension and landing.
-- [ ] 8B · **Dodge timing** — Author invulnerability windows and test presses just before, inside and after each window.
-- [ ] 8C · **Guard** — Define block direction, cost and guard break. Decide which attacks can bypass guard.
-- [ ] 8D · **Precision defence** — Prototype a perfect dodge or parry with distinct feedback and a counterattack opportunity.
-- [ ] 8E · **Recovery** — Test knockdown and get-up timing against repeated attacks. Check for unavoidable stun loops.
+- [ ] 8A · **Taking a hit** — Implement player hurt, interruption and recovery. Test a hit during startup, suspension and landing. *(written, awaiting playtest)*
+- [ ] 8B · **Dodge timing** — Author invulnerability windows and test presses just before, inside and after each window. *(written, awaiting playtest)*
+- [ ] 8C · **Guard** — Define block direction, cost and guard break. Decide which attacks can bypass guard. *(written, awaiting playtest)*
+- [ ] 8D · **Precision defence** — Prototype a perfect dodge or parry with distinct feedback and a counterattack opportunity. *(written, awaiting playtest)*
+- [ ] 8E · **Recovery** — Test knockdown and get-up timing against repeated attacks. Check for unavoidable stun loops. *(written, awaiting playtest)*
 
 **Finish line** — The same enemy swing can hit, miss or be avoided deliberately. Players can tell why each outcome happened.
 

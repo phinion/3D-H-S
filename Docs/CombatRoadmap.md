@@ -6,7 +6,7 @@
 >
 > One character, one weapon, one intelligent enemy and one arena that stays fun for ten minutes.
 
-**Next up · Phase 7 sign-off** — 7B–7G are written but not yet run in Unity. Run the Edit Mode suite and play the [checks in the design doc](EnemyEncounter.md#manual-checks). Impact polish (6F) can wait until the first enemy fights back. Phase 8 is written but also unplayed: see [DefensiveCombat.md](DefensiveCombat.md#manual-checks).
+**Next up · Phase 7 and 8 sign-off** — Both are written but not signed off in play. Run the Edit Mode suite, then play the [enemy checks](EnemyEncounter.md#manual-checks) and the [defence checks](DefensiveCombat.md#manual-checks). The enemy now fights back, so impact polish (6F) is no longer waiting on anything.
 
 ```mermaid
 flowchart TD
@@ -75,19 +75,21 @@ Player input, movement and G2 animation transitions still live in player code. T
 | --- | --- | --- |
 | 7A | Shared combat responsibilities (done) | Map what the player and first enemy actually share. Keep input and AI decisions separate. |
 | 7B | Health and death (code + tests written) | Define health, damage, defeat and reset behaviour for a fight. Preserve an unlimited practice target. |
-| 7C | Enemy states (code + tests written) | Connect idle, pursue, attack, recover, hurt and defeat with clear interruption rules. |
+| 7C | Enemy states (code + tests written) | Connect idle, pursue, windup, attack, recover, hurt and defeat with clear interruption rules. |
 | 7D | Detection and navigation (code + tests written) | Test sight, range, obstacles and loss of the player in a small arena. |
-| 7E | Enemy attacks (code + tests written) | Give the enemy one authored attack. Reuse compatible timing, motion and hit detection code. |
+| 7E | Enemy attacks (code + tests written) | Give the enemy authored attacks. It now picks from a weighted list of the player's moves. |
 | 7F | Telegraphing (code + tests written) | Make the windup, damage window and recovery readable enough to dodge on reaction. |
 | 7G | Enemy variation (code, assets tool and tests written) | Change reach, speed or resistance through data and check whether the same behaviour still works. |
 
-Written means committed, not yet run. See [Enemy encounter](EnemyEncounter.md) for setup, test evidence and what still needs a human.
+Written means committed, not signed off in play. See [Enemy encounter](EnemyEncounter.md) for setup, test evidence and what still needs a human.
 
 **Ready to move on when** — One enemy can spot the player, approach, telegraph an attack, miss, recover, take damage and die.
 
 ## Phase 8 — Defensive combat
 
 Give the player a reason to read enemy attacks. Begin with getting hit and dodging, then decide how much defensive depth the game needs.
+
+8A–8E are written with tests and hurt, guard, death and knockdown animations. The enemy does not block, dodge or parry yet. See [Defensive combat](DefensiveCombat.md).
 
 A **dodge cancel** determines when an attack can transition into a dodge. **Invulnerability** determines when an incoming hit can hurt the player. Keep these windows independent in the editor.
 
